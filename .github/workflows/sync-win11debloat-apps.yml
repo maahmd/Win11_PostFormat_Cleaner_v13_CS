@@ -1,0 +1,57 @@
+name: Weekly Check New Apps from Win11Debloat
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'   # Every Monday at 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  check-new-apps:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compare Apps.json with local Data/apps_db.json
+        id: compare
+        run: |
+          python3 - << 'EOF'
+          import json, urllib.request, os
+
+          url = "https://raw.githubusercontent.com/Raphire/Win11Debloat/master/Config/Languages/en-US/Apps.json"
+          with urllib.request.urlopen(url, timeout=15) as r:
+              upstream = json.loads(r.read().decode("utf-8-sig"))
+
+          with open("Data/apps_db.json", "r", encoding="utf-8") as f:
+              local = json.load(f).get("apps", {})
+
+          missing = [k for k in upstream.keys() if k not in local and k.startswith("Microsoft")]
+          with open("missing_report.txt", "w", encoding="utf-8") as out:
+              for m in missing:
+                  fn = upstream[m].get("FriendlyName", m)
+                  desc = upstream[m].get("Description", "")
+                  out.write(f"- `{m}` (**{fn}**): {desc}\n")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a") as gh:
+              gh.write(f"count={len(missing)}\n")
+          EOF
+
+      - name: Open GitHub Issue if new Microsoft apps found
+        if: steps.compare.outputs.count != '0'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const body = "تم رصد تطبيقات Microsoft جديدة في `Raphire/Win11Debloat` غير موجودة بعد في `Data/apps_db.json`:\n\n"
+              + fs.readFileSync('missing_report.txt', 'utf8')
+              + "\nراجعها وأضف ما تريده إلى `Data/apps_db.json` ثم شغّل `Tools/Update_Manifest_Hashes.ps1`.";
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: `تطبيقات جديدة للمراجعة (${{ steps.compare.outputs.count }})`,
+              body
+            });

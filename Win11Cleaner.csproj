@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>Win11Cleaner</AssemblyName>
+    <RootNamespace>Win11Cleaner</RootNamespace>
+    <Version>13.0.0</Version>
+    <AssemblyVersion>13.0.0.0</AssemblyVersion>
+    <FileVersion>13.0.0.0</FileVersion>
+    <Product>Win11 Post-Format Cleaner &amp; System Control Suite</Product>
+    <Description>Native C# + WPF-UI Windows 11 Post-Format Cleaner (OLED + Gaming + Insider Safe)</Description>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="WPF-UI" Version="3.0.5" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="8.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Data\apps_db.json" LogicalName="apps_db.json" />
+    <EmbeddedResource Include="Data\settings.json" LogicalName="settings.json" />
+    <EmbeddedResource Include="Profiles\default_profile.json" LogicalName="default_profile.json" />
+    <EmbeddedResource Include="Undo_All_Policies.reg" LogicalName="Undo_All_Policies.reg" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="Data\apps_db.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="Data\settings.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="Profiles\default_profile.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="Undo_All_Policies.reg">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+</Project>

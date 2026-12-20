@@ -1,0 +1,214 @@
+using System.IO;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Win11Cleaner.Models;
+
+namespace Win11Cleaner.Core;
+
+public static class AppxScannerService
+{
+    private sealed class DbEntry
+    {
+        public string Risk { get; set; } = "UNKNOWN";
+        public string RiskAr { get; set; } = "غير معروف";
+        public string Friendly { get; set; } = "";
+        public string Note { get; set; } = "";
+    }
+
+    private sealed class RawAppxDto
+    {
+        public string? Name { get; set; }
+        public bool IsFramework { get; set; }
+        public bool NonRemovable { get; set; }
+    }
+
+    private static (string Version, Dictionary<string, DbEntry> Map) LoadDatabase(string dbPath)
+    {
+        var map = new Dictionary<string, DbEntry>(StringComparer.OrdinalIgnoreCase);
+        string ver = "غير معروف";
+        if (!File.Exists(dbPath)) return (ver, map);
+
+        try
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(dbPath));
+            var root = doc.RootElement;
+            if (root.TryGetProperty("db_version", out var vEl) && vEl.ValueKind == JsonValueKind.String)
+                ver = vEl.GetString() ?? ver;
+
+            if (root.TryGetProperty("apps", out var appsEl) && appsEl.ValueKind == JsonValueKind.Object)
+            {
+                foreach (var prop in appsEl.EnumerateObject())
+                {
+                    var e = new DbEntry
+                    {
+                        Risk = prop.Value.TryGetProperty("Risk", out var r) ? r.GetString() ?? "UNKNOWN" : "UNKNOWN",
+                        RiskAr = prop.Value.TryGetProperty("RiskAr", out var ra) ? ra.GetString() ?? "غير معروف" : "غير معروف",
+                        Friendly = prop.Value.TryGetProperty("Friendly", out var f) ? f.GetString() ?? prop.Name : prop.Name,
+                        Note = prop.Value.TryGetProperty("Note", out var n) ? n.GetString() ?? "" : ""
+                    };
+                    map[prop.Name] = e;
+                }
+            }
+        }
+        catch { }
+
+        return (ver, map);
+    }
+
+    public static async Task<AppScanResult> ScanInstalledAppsAsync(string dbPath)
+    {
+        var (dbVer, kb) = LoadDatabase(dbPath);
+        var res = new AppScanResult { DbVersion = dbVer };
+
+        const string psQuery = @"
+            $seen = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
+            $out = New-Object System.Collections.Generic.List[object]
+            foreach ($p in (@(Get-AppxPackage -ErrorAction SilentlyContinue) + @(Get-AppxPackage -AllUsers -ErrorAction SilentlyContinue))) {
+                if ($p -and $p.Name -and $seen.Add($p.Name)) {
+                    $out.Add([PSCustomObject]@{ Name = [string]$p.Name; IsFramework = [bool]$p.IsFramework; NonRemovable = [bool]$p.NonRemovable })
+                }
+            }
+            ConvertTo-Json -InputObject @($out) -Compress
+        ";
+
+        var run = await ProcessHelper.RunPowerShellAsync(psQuery, 90_000);
+        if (string.IsNullOrWhiteSpace(run.StdOut)) return res;
+
+        string json = run.StdOut.Trim();
+        int startIdx = json.IndexOf('[');
+        if (startIdx < 0) startIdx = json.IndexOf('{');
+        if (startIdx > 0) json = json[startIdx..];
+
+        var rawList = new List<RawAppxDto>();
+        try
+        {
+            if (json.StartsWith("["))
+            {
+                var parsed = JsonSerializer.Deserialize<List<RawAppxDto>>(json);
+                if (parsed != null) rawList.AddRange(parsed);
+            }
+            else if (json.StartsWith("{"))
+            {
+                var single = JsonSerializer.Deserialize<RawAppxDto>(json);
+                if (single != null) rawList.Add(single);
+            }
+        }
+        catch { return res; }
+
+        var list = new List<InstalledAppItem>();
+        foreach (var p in rawList)
+        {
+            if (string.IsNullOrWhiteSpace(p.Name)) continue;
+            string name = p.Name;
+
+            if (kb.TryGetValue(name, out var e))
+            {
+                string note = e.Note;
+                if (p.NonRemovable && e.Risk != "DANGER") note += " [مقفل من النظام]";
+                list.Add(new InstalledAppItem
+                {
+                    Name = name,
+                    Friendly = e.Friendly,
+                    RiskCode = e.Risk,
+                    RiskAr = e.RiskAr,
+                    Note = note,
+                    IsFramework = p.IsFramework,
+                    NonRemovable = p.NonRemovable
+                });
+            }
+            else if (p.IsFramework || Regex.IsMatch(name, @"(VCLibs|UI\.Xaml|NET\.Native|WindowsAppRuntime|Services\.Store\.Engagement|WinJS|DirectX|WebView)", RegexOptions.IgnoreCase))
+            {
+                list.Add(new InstalledAppItem
+                {
+                    Name = name, Friendly = name, RiskCode = "DANGER", RiskAr = "خطر",
+                    Note = "حرج: مكتبة تشغيل (Runtime/Framework) تعتمد عليها البرامج",
+                    IsFramework = true, NonRemovable = p.NonRemovable
+                });
+            }
+            else if (p.NonRemovable || Regex.IsMatch(name, @"^(Windows\.|MicrosoftWindows\.Client\.|Microsoft\.Windows\.(Shell|Start|Search|Cloud|Assigned|Apprep|Calling|Capture|OOBE|Pinning|Print|Secure|XGpu))", RegexOptions.IgnoreCase))
+            {
+                list.Add(new InstalledAppItem
+                {
+                    Name = name, Friendly = name, RiskCode = "DANGER", RiskAr = "خطر",
+                    Note = "حرج: مكوّن أساسي في ويندوز (محمي من النظام)",
+                    IsFramework = false, NonRemovable = true
+                });
+            }
+            else if (Regex.IsMatch(name, @"(Extension|Codec|LanguageExperiencePack|LocalExperiencePack|Printer|Print)", RegexOptions.IgnoreCase))
+            {
+                list.Add(new InstalledAppItem
+                {
+                    Name = name, Friendly = name, RiskCode = "DANGER", RiskAr = "خطر",
+                    Note = "كوديك وسائط أو حزمة لغة أو دعم طابعات للنظام",
+                    IsFramework = false, NonRemovable = p.NonRemovable
+                });
+            }
+            else if (Regex.IsMatch(name, @"(Lenovo|NVIDIA|Intel|AMD|Realtek|Dolby|Nahimic|XRite|X-Rite|Synaptics|Killer|ASUS|HP\.|Dell\.|Acer\.)", RegexOptions.IgnoreCase))
+            {
+                list.Add(new InstalledAppItem
+                {
+                    Name = name, Friendly = name, RiskCode = "CAUTION", RiskAr = "حذر",
+                    Note = "أداة هاردوير أو تعريفات — أبقِها إن كنت تستخدمها",
+                    IsFramework = false, NonRemovable = p.NonRemovable
+                });
+            }
+            else if (Regex.IsMatch(name, @"(Spotify|Disney|TikTok|Instagram|Facebook|PrimeVideo|Netflix|CandyCrush|LinkedIn|AdobeNotification|Clipchamp|Solitaire|Bing)", RegexOptions.IgnoreCase))
+            {
+                list.Add(new InstalledAppItem
+                {
+                    Name = name, Friendly = name, RiskCode = "SAFE", RiskAr = "آمن",
+                    Note = "تطبيق ترويجي مثبّت مسبقاً — آمن للإزالة",
+                    IsFramework = false, NonRemovable = p.NonRemovable
+                });
+            }
+            else
+            {
+                list.Add(new InstalledAppItem
+                {
+                    Name = name, Friendly = name, RiskCode = "UNKNOWN", RiskAr = "غير معروف",
+                    Note = "تطبيق متجر خارجي أو جديد — راجعه قبل الحذف",
+                    IsFramework = false, NonRemovable = p.NonRemovable
+                });
+            }
+        }
+
+        static int OrderRank(string code) => code switch { "SAFE" => 1, "CAUTION" => 2, "UNKNOWN" => 3, _ => 4 };
+        res.Apps = list.OrderBy(a => OrderRank(a.RiskCode)).ThenBy(a => a.Friendly, StringComparer.CurrentCultureIgnoreCase).ToList();
+        return res;
+    }
+
+    public static async Task UninstallSingleAppxAsync(string packageName, string label, Action<string>? log)
+    {
+        if (string.IsNullOrWhiteSpace(label)) label = packageName;
+        string escaped = packageName.Replace("'", "''");
+        string script = $@"
+            $found = $false; $removed = $false; $err = $false
+            foreach ($p in @(Get-AppxPackage -Name '{escaped}' -ErrorAction SilentlyContinue)) {{
+                $found = $true
+                try {{ Remove-AppxPackage -Package $p.PackageFullName -ErrorAction Stop; $removed = $true }} catch {{ $err = $true }}
+            }}
+            foreach ($p in @(Get-AppxPackage -AllUsers -Name '{escaped}' -ErrorAction SilentlyContinue)) {{
+                $found = $true
+                try {{ Remove-AppxPackage -AllUsers -Package $p.PackageFullName -ErrorAction Stop; $removed = $true }} catch {{ $err = $true }}
+            }}
+            foreach ($pr in @(Get-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue | Where-Object {{ $_.DisplayName -eq '{escaped}' }})) {{
+                $found = $true
+                try {{ Remove-AppxProvisionedPackage -Online -PackageName $pr.PackageName -ErrorAction Stop | Out-Null; $removed = $true }} catch {{ $err = $true }}
+            }}
+            if (-not $found) {{ Write-Output 'NOT_FOUND' }}
+            elseif ($removed -and -not $err) {{ Write-Output 'OK' }}
+            elseif ($removed -and $err) {{ Write-Output 'PARTIAL' }}
+            else {{ Write-Output 'LOCKED' }}
+        ";
+
+        var r = await ProcessHelper.RunPowerShellAsync(script, 90_000);
+        string status = r.StdOut.Trim().Split('\n').LastOrDefault()?.Trim() ?? "";
+        switch (status)
+        {
+            case "NOT_FOUND": log?.Invoke($"[معلومة] محذوف مسبقاً أو غير مثبّت: {label}"); break;
+            case "OK": log?.Invoke($"[تم] أُزيل بنجاح: {label}"); break;
+            case "PARTIAL": log?.Invoke($"[تم] أُزيل للمستخدم الحالي (تم تجاوز بقايا النظام المحمية): {label}"); break;
+            default: log?.Invoke($"[تجاوز] محمي أو مقفل من ويندوز (مثل 0x80070490): {label}"); break;
+        }
+    }
+}

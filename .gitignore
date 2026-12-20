@@ -1,0 +1,10 @@
+# .NET build artifacts
+bin/
+obj/
+publish_out/
+.vs/
+
+# Runtime personal data
+Backups/
+Logs/
+*.user

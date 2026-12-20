@@ -1,0 +1,69 @@
+name: Build & Release Win11Cleaner (.NET 8 Self-Contained EXE)
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'رقم الإصدار للنشر (اختياري، مثال: v13.0.0 — اتركه فارغاً للبناء الاختباري فقط)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore NuGet packages (WPF-UI)
+        run: dotnet restore Win11Cleaner.csproj
+
+      - name: Publish Self-Contained Single-File EXE (win-x64)
+        run: >
+          dotnet publish Win11Cleaner.csproj
+          -c Release
+          -r win-x64
+          --self-contained true
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true
+          -o publish_out
+
+      - name: Generate SHA256SUMS.txt
+        shell: pwsh
+        run: |
+          $exe = "publish_out\Win11Cleaner.exe"
+          $hash = (Get-FileHash -Path $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  Win11Cleaner.exe" | Out-File -FilePath "publish_out\SHA256SUMS.txt" -Encoding ascii
+          Write-Host "Win11Cleaner.exe SHA-256: $hash"
+
+      - name: Upload Build Artifact (available on every push)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Win11Cleaner-win-x64
+          path: |
+            publish_out/Win11Cleaner.exe
+            publish_out/SHA256SUMS.txt
+
+      - name: Publish GitHub Release (on v* tag or manual release_tag)
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release_tag || github.ref_name }}
+          name: Win11 Post-Format Cleaner ${{ inputs.release_tag || github.ref_name }}
+          generate_release_notes: true
+          files: |
+            publish_out/Win11Cleaner.exe
+            publish_out/SHA256SUMS.txt

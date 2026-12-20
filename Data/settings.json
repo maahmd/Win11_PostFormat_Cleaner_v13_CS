@@ -1,0 +1,9 @@
+{
+  "GitHubRepo": "maahmd/Win11-PostFormat-Suite",
+  "GitHubBranch": "main",
+  "AutoCheckUpdatesOnStart": true,
+  "AutoSyncAppsDbOnStart": true,
+  "Theme": "Dark",
+  "CreateRestorePointBeforeApply": true,
+  "CreateRegistryBackupBeforeApply": true
+}

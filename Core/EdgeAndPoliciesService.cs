@@ -1,0 +1,433 @@
+using System.Diagnostics;
+using System.IO;
+using System.ServiceProcess;
+using Microsoft.Win32;
+using Win11Cleaner.Models;
+
+namespace Win11Cleaner.Core;
+
+public static class EdgeAndPoliciesService
+{
+    public static bool TestWindowsInsiderEnrolled()
+    {
+        try
+        {
+            const string path = @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\WindowsSelfHost\Applicability";
+            string? ring = RegistryHelper.GetString(path, "BranchName");
+            int? enabled = RegistryHelper.GetInt(path, "EnablePreviewBuilds");
+            return !string.IsNullOrWhiteSpace(ring) || (enabled.HasValue && enabled.Value > 0);
+        }
+        catch { return false; }
+    }
+
+    public static bool TestWebView2Intact()
+    {
+        string pf86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+        string pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+        bool folderExists = Directory.Exists(Path.Combine(pf86, @"Microsoft\EdgeWebView\Application")) ||
+                            Directory.Exists(Path.Combine(pf, @"Microsoft\EdgeWebView\Application"));
+        bool regExists = RegistryHelper.KeyExists(Registry.LocalMachine,
+            @"SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}");
+        return folderExists || regExists;
+    }
+
+    public static bool TestEdgeInstalled()
+    {
+        string pf86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+        string pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+        return File.Exists(Path.Combine(pf86, @"Microsoft\Edge\Application\msedge.exe")) ||
+               File.Exists(Path.Combine(pf, @"Microsoft\Edge\Application\msedge.exe"));
+    }
+
+    public static List<DriftItem> GetPolicyDriftStatus()
+    {
+        var results = new List<DriftItem>();
+
+        bool edgeHere = TestEdgeInstalled();
+        results.Add(new DriftItem
+        {
+            Id = "RemoveEdge",
+            Item = "متصفح Microsoft Edge",
+            Expected = "محذوف بالكامل",
+            Actual = edgeHere ? "موجود (عاد بعد التحديث أو لم يُحذف)" : "محذوف ونظيف",
+            Status = edgeHere ? "مكسور" : "سليم",
+            StatusCode = edgeHere ? "DRIFT" : "OK"
+        });
+
+        bool wvOk = TestWebView2Intact();
+        results.Add(new DriftItem
+        {
+            Id = "WebView2",
+            Item = "محرك WebView2 Runtime",
+            Expected = "مثبّت وسليم",
+            Actual = wvOk ? "مثبّت وسليم" : "غير موجود (يُنصح بتثبيته)",
+            Status = wvOk ? "سليم" : "تحذير",
+            StatusCode = wvOk ? "OK" : "WARN"
+        });
+
+        bool wuOk = RegistryHelper.GetInt(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\EdgeUpdate", "DoNotUpdateToEdgeWithChromium") == 1;
+        results.Add(new DriftItem
+        {
+            Id = "BlockEdge",
+            Item = "قفل إعادة تثبيت Edge عبر Windows Update",
+            Expected = "مفعّل (1)",
+            Actual = wuOk ? "مفعّل (1)" : "غير مفعّل",
+            Status = wuOk ? "سليم" : "مكسور",
+            StatusCode = wuOk ? "OK" : "DRIFT"
+        });
+
+        bool polOk =
+            RegistryHelper.GetInt(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\EdgeUpdate", "Install{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}") == 0 &&
+            RegistryHelper.GetInt(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\EdgeUpdate", "Update{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}") == 0;
+        results.Add(new DriftItem
+        {
+            Id = "BlockEdge",
+            Item = "قفل سياسة EdgeUpdate (لمعرّف المتصفح فقط)",
+            Expected = "مفعّل (0)",
+            Actual = polOk ? "مفعّل (0)" : "غير مفعّل",
+            Status = polOk ? "سليم" : "مكسور",
+            StatusCode = polOk ? "OK" : "DRIFT"
+        });
+
+        bool wOk =
+            RegistryHelper.GetInt(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "TaskbarDa") == 0 ||
+            RegistryHelper.GetInt(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Dsh", "AllowNewsAndInterests") == 0;
+        results.Add(new DriftItem
+        {
+            Id = "WidgetsLock",
+            Item = "قفل وإخفاء Widgets (الأخبار والاهتمامات)",
+            Expected = "معطّل (0)",
+            Actual = wOk ? "معطّل ومخفي" : "غير مقفل",
+            Status = wOk ? "سليم" : "مكسور",
+            StatusCode = wOk ? "OK" : "DRIFT"
+        });
+
+        bool copOk =
+            RegistryHelper.GetInt(@"HKEY_CURRENT_USER\Software\Policies\Microsoft\Windows\WindowsCopilot", "TurnOffWindowsCopilot") == 1 ||
+            RegistryHelper.GetInt(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WindowsCopilot", "TurnOffWindowsCopilot") == 1 ||
+            RegistryHelper.GetInt(@"HKEY_CURRENT_USER\Software\Policies\Microsoft\Windows\WindowsAI", "RemoveMicrosoftCopilotApp") == 1;
+        results.Add(new DriftItem
+        {
+            Id = "CopilotLock",
+            Item = "قفل منع Copilot وCopilotRuntime",
+            Expected = "مقفل (1)",
+            Actual = copOk ? "مقفل ومعطّل" : "غير مقفل",
+            Status = copOk ? "سليم" : "مكسور",
+            StatusCode = copOk ? "OK" : "DRIFT"
+        });
+
+        bool odOk = RegistryHelper.GetInt(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\OneDrive", "DisableFileSyncNGSC") == 1;
+        results.Add(new DriftItem
+        {
+            Id = "OneDriveLock",
+            Item = "قفل مزامنة OneDrive",
+            Expected = "معطّل (1)",
+            Actual = odOk ? "معطّل ومقفل" : "غير مقفل",
+            Status = odOk ? "سليم" : "مكسور",
+            StatusCode = odOk ? "OK" : "DRIFT"
+        });
+
+        bool recOk =
+            RegistryHelper.GetInt(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WindowsAI", "AllowRecallEnablement") == 0 ||
+            RegistryHelper.GetInt(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WindowsAI", "DisableAIDataAnalysis") == 1;
+        results.Add(new DriftItem
+        {
+            Id = "RecallLock",
+            Item = "قفل Windows Recall (منع لقطات الشاشة)",
+            Expected = "مقفل (0 / 1)",
+            Actual = recOk ? "مقفل ومعطّل" : "غير مقفل",
+            Status = recOk ? "سليم" : "مكسور",
+            StatusCode = recOk ? "OK" : "DRIFT"
+        });
+
+        string aiActual = "غير موجودة على هذا الإصدار";
+        bool aiOk = true;
+        try
+        {
+            int? startType = RegistryHelper.GetInt(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\WSAIFabricSvc", "Start");
+            if (startType.HasValue)
+            {
+                aiOk = startType.Value >= 3; // Manual (3) or Disabled (4)
+                aiActual = startType.Value switch { 2 => "Automatic (يعمل بالخلفية)", 3 => "Manual (يدوي — مثالي)", 4 => "Disabled", _ => $"Start={startType.Value}" };
+            }
+        }
+        catch { }
+        results.Add(new DriftItem
+        {
+            Id = "AISvcLock",
+            Item = "خدمة الذكاء الاصطناعي WSAIFabricSvc",
+            Expected = "يدوي (Manual)",
+            Actual = aiActual,
+            Status = aiOk ? "سليم" : "مكسور",
+            StatusCode = aiOk ? "OK" : "DRIFT"
+        });
+
+        bool ctdOk =
+            RegistryHelper.GetInt(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WindowsAI", "DisableClickToDo") == 1 ||
+            RegistryHelper.GetInt(@"HKEY_CURRENT_USER\Software\Policies\Microsoft\Windows\WindowsAI", "DisableClickToDo") == 1;
+        results.Add(new DriftItem
+        {
+            Id = "ClickToDoLock",
+            Item = "قفل وتعطيل Click to Do (التحليل التفاعلي للشاشة)",
+            Expected = "مقفل ومعطّل (1)",
+            Actual = ctdOk ? "مقفل ومعطّل" : "غير مقفل",
+            Status = ctdOk ? "سليم" : "مكسور",
+            StatusCode = ctdOk ? "OK" : "DRIFT"
+        });
+
+        bool sdOk =
+            RegistryHelper.GetInt(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize", "WaitForIdleState") == 0 &&
+            RegistryHelper.GetInt(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize", "StartupDelayInMSec") == 0;
+        results.Add(new DriftItem
+        {
+            Id = "StartupDelay",
+            Item = "إلغاء تأخير بدء التشغيل (WaitForIdleState + StartupDelay)",
+            Expected = "مفعّل (0 / 0)",
+            Actual = sdOk ? "مفعّل (0 / 0)" : "افتراضي أو أُعيد ضبطه بعد التحديث",
+            Status = sdOk ? "سليم" : "مكسور",
+            StatusCode = sdOk ? "OK" : "DRIFT"
+        });
+
+        bool ifeoHere = RegistryHelper.KeyExists(Registry.LocalMachine,
+            @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\msedge.exe");
+        results.Add(new DriftItem
+        {
+            Id = "CleanOldIfeo",
+            Item = "نظافة IFEO (عدم وجود خطافات Edge قديمة)",
+            Expected = "نظيف",
+            Actual = ifeoHere ? "توجد بقايا IFEO قديمة" : "نظيف تماماً",
+            Status = ifeoHere ? "مكسور" : "سليم",
+            StatusCode = ifeoHere ? "DRIFT" : "OK"
+        });
+
+        return results;
+    }
+
+    public static void CleanOldIfeoHooks(Action<string>? log)
+    {
+        log?.Invoke("جارٍ تنظيف بقايا IFEO وتحويل كروم القديمة...");
+        RegistryHelper.DeleteSubKeyTree(Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\msedge.exe");
+        RegistryHelper.DeleteSubKeyTree(Registry.LocalMachine, @"SOFTWARE\Classes\EdgeToChromeURL");
+        RegistryHelper.DeleteSubKeyTree(Registry.LocalMachine, @"SOFTWARE\Classes\Applications\EdgeToChrome.exe");
+        RegistryHelper.DeleteSubKeyTree(Registry.LocalMachine, @"SOFTWARE\EdgeToChrome");
+        RegistryHelper.DeleteValue(Registry.LocalMachine, @"SOFTWARE\RegisteredApplications", "EdgeToChrome");
+        try
+        {
+            if (Directory.Exists(@"C:\ProgramData\OpenWebSearch"))
+                Directory.Delete(@"C:\ProgramData\OpenWebSearch", recursive: true);
+        }
+        catch { }
+        log?.Invoke("[تم] تم تنظيف بقايا IFEO القديمة.");
+    }
+
+    public static async Task UninstallEdgeCompletelyAsync(Action<string>? log)
+    {
+        log?.Invoke("جارٍ إزالة Microsoft Edge بالكامل (مع حماية WebView2)...");
+        RegistryHelper.DeleteSubKeyTree(Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\msedge.exe");
+
+        foreach (var p in Process.GetProcessesByName("msedge"))
+        {
+            try { p.Kill(); } catch { }
+        }
+
+        RegistryHelper.SetString(@"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdateDev", "AllowUninstall", "", log);
+        RegistryHelper.SetString(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\EdgeUpdateDev", "AllowUninstall", "", log);
+        if (RegistryHelper.KeyExists(Registry.LocalMachine, @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Microsoft Edge"))
+        {
+            RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Microsoft Edge", "NoRemove", 0, log);
+        }
+
+        var setups = new List<string>();
+        foreach (string baseDir in new[]
+        {
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), @"Microsoft\Edge\Application"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), @"Microsoft\Edge\Application")
+        })
+        {
+            if (!Directory.Exists(baseDir)) continue;
+            foreach (string sub in Directory.GetDirectories(baseDir))
+            {
+                string setup = Path.Combine(sub, @"Installer\setup.exe");
+                if (File.Exists(setup)) setups.Add(setup);
+            }
+        }
+
+        if (setups.Count > 0)
+        {
+            foreach (string s in setups)
+            {
+                log?.Invoke($"تشغيل مزيل Edge الرسمي: {s}");
+                var r = await ProcessHelper.RunAsync(s, "--uninstall --system-level --verbose-logging --force-uninstall", 120_000);
+                log?.Invoke($"[معلومة] رمز انتهاء setup.exe: {r.ExitCode}");
+            }
+            await Task.Delay(1500);
+        }
+        else
+        {
+            log?.Invoke("[معلومة] لم يُعثر على setup.exe (قد يكون Edge محذوفاً بالفعل).");
+        }
+
+        await ProcessHelper.RunPowerShellAsync(@"
+            Get-AppxPackage -AllUsers -Name 'Microsoft.MicrosoftEdge.Stable' -ErrorAction SilentlyContinue | Remove-AppxPackage -AllUsers -ErrorAction SilentlyContinue
+            Get-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -eq 'Microsoft.MicrosoftEdge.Stable' } | Remove-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue | Out-Null
+        ");
+
+        foreach (string shortcut in new[]
+        {
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory), "Microsoft Edge.lnk"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Microsoft Edge.lnk")
+        })
+        {
+            try { if (File.Exists(shortcut)) File.Delete(shortcut); } catch { }
+        }
+
+        log?.Invoke(TestEdgeInstalled()
+            ? "[تنبيه] ما تزال بقايا Edge موجودة — يُنصح بإعادة التشغيل أو إعادة المحاولة."
+            : "[تم] أُزيل Microsoft Edge بنجاح وبقي WebView2 سليماً.");
+    }
+
+    public static void ApplyEdgeReinstallLock(Action<string>? log)
+    {
+        log?.Invoke("جارٍ تطبيق أقفال منع عودة Edge (تحديثات WebView2 تبقى مفعّلة)...");
+        bool ok1 = RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\EdgeUpdate", "DoNotUpdateToEdgeWithChromium", 1, log);
+        bool ok2 = RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\EdgeUpdate", "Install{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}", 0, log);
+        bool ok3 = RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\EdgeUpdate", "Update{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}", 0, log);
+        if (ok1 && ok2 && ok3) log?.Invoke("[تم] تم تفعيل أقفال منع عودة Edge بنجاح.");
+    }
+
+    public static async Task ApplyWidgetsRemovalAndLockAsync(Action<string>? log)
+    {
+        log?.Invoke("جارٍ إزالة Widgets وتطبيق الأقفال...");
+        await ProcessHelper.RunPowerShellAsync(@"
+            Get-AppxPackage -AllUsers -Name 'MicrosoftWindows.Client.WebExperience' -ErrorAction SilentlyContinue | Remove-AppxPackage -AllUsers -ErrorAction SilentlyContinue
+            Get-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -eq 'MicrosoftWindows.Client.WebExperience' } | Remove-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue | Out-Null
+        ");
+        bool okU = RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "TaskbarDa", 0, log);
+        bool okS = RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Dsh", "AllowNewsAndInterests", 0, log);
+        if (okS) log?.Invoke("[تم] تم قفل Widgets بالكامل (TaskbarDa=0 وAllowNewsAndInterests=0).");
+        else if (okU) log?.Invoke("[تم] تم إخفاء Widgets للمستخدم (TaskbarDa=0).");
+    }
+
+    public static async Task ApplyCopilotRemovalAndLockAsync(Action<string>? log)
+    {
+        log?.Invoke("جارٍ إزالة Copilot وتطبيق أقفال 2026 وCopilotRuntime...");
+        await ProcessHelper.RunPowerShellAsync(@"
+            foreach ($n in @('Microsoft.Copilot', 'Microsoft.Windows.Copilot')) {
+                Get-AppxPackage -AllUsers -Name $n -ErrorAction SilentlyContinue | Remove-AppxPackage -AllUsers -ErrorAction SilentlyContinue
+                Get-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -eq $n } | Remove-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue | Out-Null
+            }
+        ");
+        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Policies\Microsoft\Windows\WindowsCopilot", "TurnOffWindowsCopilot", 1, log);
+        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WindowsCopilot", "TurnOffWindowsCopilot", 1, log);
+        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Policies\Microsoft\Windows\WindowsAI", "RemoveMicrosoftCopilotApp", 1, log);
+        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WindowsAI", "DisableSettingsAgent", 1, log);
+        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WindowsAI", "AllowCopilotRuntime", 0, log);
+        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Policies\Microsoft\Windows\WindowsAI", "AllowCopilotRuntime", 0, log);
+        RegistryHelper.SetString(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked", "{CB3B0003-8088-4EDE-8769-8B354AB2FF8C}", "Blocked Ask Copilot");
+        log?.Invoke("[تم] تم تطبيق أقفال منع Copilot (مع بيئة التشغيل CopilotRuntime ووكيل الإعدادات وإخفاء اسأل Copilot).");
+    }
+
+    public static async Task ApplyOneDriveRemovalAndLockAsync(Action<string>? log)
+    {
+        log?.Invoke("جارٍ إزالة OneDrive وقفل المزامنة (ملفاتك المحلية محفوظة)...");
+        foreach (var p in Process.GetProcessesByName("OneDrive"))
+        {
+            try { p.Kill(); } catch { }
+        }
+
+        string winDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+        foreach (string setup in new[] { Path.Combine(winDir, @"SysWOW64\OneDriveSetup.exe"), Path.Combine(winDir, @"System32\OneDriveSetup.exe") })
+        {
+            if (File.Exists(setup))
+                await ProcessHelper.RunAsync(setup, "/uninstall", 120_000);
+        }
+        await ProcessHelper.RunAsync("winget.exe", "uninstall --id Microsoft.OneDrive --silent --accept-source-agreements --disable-interactivity", 120_000);
+        if (RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\OneDrive", "DisableFileSyncNGSC", 1, log))
+            log?.Invoke("[تم] أُزيل OneDrive وتم تفعيل قفل المزامنة.");
+    }
+
+    public static async Task ApplyRecallLockAsync(Action<string>? log)
+    {
+        log?.Invoke("جارٍ تعطيل وقفل Windows Recall (منع حفظ لقطات الشاشة)...");
+        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WindowsAI", "AllowRecallEnablement", 0, log);
+        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WindowsAI", "DisableAIDataAnalysis", 1, log);
+        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Policies\Microsoft\Windows\WindowsAI", "DisableAIDataAnalysis", 1, log);
+
+        await ProcessHelper.RunPowerShellAsync(@"
+            $f = Get-WindowsOptionalFeature -Online -FeatureName 'Recall' -ErrorAction SilentlyContinue
+            if ($f -and $f.State -eq 'Enabled') {
+                Disable-WindowsOptionalFeature -Online -FeatureName 'Recall' -NoRestart -ErrorAction SilentlyContinue | Out-Null
+            }
+        ");
+        log?.Invoke("[تم] تم تطبيق أقفال منع Windows Recall بنجاح (بدون -Remove لإبقاء التراجع فورياً).");
+    }
+
+    public static void ApplyClickToDoLock(Action<string>? log)
+    {
+        log?.Invoke("جارٍ تعطيل وقفل ميزة Click to Do...");
+        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WindowsAI", "DisableClickToDo", 1, log);
+        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Policies\Microsoft\Windows\WindowsAI", "DisableClickToDo", 1, log);
+        log?.Invoke("[تم] تم تعطيل وقفل Click to Do بنجاح.");
+    }
+
+    public static async Task ApplyAiSvcManualLockAsync(Action<string>? log)
+    {
+        try
+        {
+            using var sc = new ServiceController("WSAIFabricSvc");
+            _ = sc.Status;
+            await ProcessHelper.RunAsync("sc.exe", "config WSAIFabricSvc start= demand", 30_000);
+            if (sc.Status == ServiceControllerStatus.Running)
+            {
+                sc.Stop();
+                try { sc.WaitForStatus(ServiceControllerStatus.Stopped, TimeSpan.FromSeconds(10)); } catch { }
+            }
+            log?.Invoke("[تم] تم تحويل خدمة WSAIFabricSvc إلى التشغيل اليدوي (Manual).");
+        }
+        catch (InvalidOperationException)
+        {
+            log?.Invoke("[معلومة] خدمة WSAIFabricSvc غير موجودة على هذا الإصدار من ويندوز.");
+        }
+        catch (Exception ex)
+        {
+            log?.Invoke($"[تنبيه] تعذّر تعديل خدمة WSAIFabricSvc: {ex.Message}");
+        }
+    }
+
+    public static async Task<int> RepairDriftedPoliciesAsync(Action<string>? log)
+    {
+        var driftedIds = GetPolicyDriftStatus()
+            .Where(x => x.StatusCode == "DRIFT")
+            .Select(x => x.Id)
+            .Distinct()
+            .ToList();
+
+        if (driftedIds.Count == 0)
+        {
+            log?.Invoke("[تم] جميع الأقفال سليمة ولا يوجد أي تراجع بعد التحديث!");
+            return 0;
+        }
+
+        foreach (string id in driftedIds)
+        {
+            switch (id)
+            {
+                case "CleanOldIfeo": CleanOldIfeoHooks(log); break;
+                case "RemoveEdge": await UninstallEdgeCompletelyAsync(log); break;
+                case "BlockEdge": ApplyEdgeReinstallLock(log); break;
+                case "WidgetsLock": await ApplyWidgetsRemovalAndLockAsync(log); break;
+                case "CopilotLock": await ApplyCopilotRemovalAndLockAsync(log); break;
+                case "OneDriveLock": await ApplyOneDriveRemovalAndLockAsync(log); break;
+                case "RecallLock": await ApplyRecallLockAsync(log); break;
+                case "AISvcLock": await ApplyAiSvcManualLockAsync(log); break;
+                case "ClickToDoLock": ApplyClickToDoLock(log); break;
+                case "StartupDelay":
+                    RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize", "WaitForIdleState", 0, log);
+                    RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize", "StartupDelayInMSec", 0, log);
+                    log?.Invoke("[تم] أُعيد تثبيت قيم إلغاء تأخير بدء التشغيل (Serialize).");
+                    break;
+            }
+        }
+        return driftedIds.Count;
+    }
+}
