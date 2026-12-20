@@ -31,13 +31,23 @@ public static class RuntimePaths
         ExtractResourceIfMissing("Undo_All_Policies.reg", UndoRegPath);
     }
 
+    public static Stream? OpenEmbeddedResource(string fileName)
+    {
+        var asm = Assembly.GetExecutingAssembly();
+        string? resName = asm.GetManifestResourceNames()
+            .FirstOrDefault(n => n.Equals(fileName, StringComparison.OrdinalIgnoreCase)
+                              || n.EndsWith("." + fileName, StringComparison.OrdinalIgnoreCase));
+        return resName != null ? asm.GetManifestResourceStream(resName) : null;
+    }
+
     private static void ExtractResourceIfMissing(string logicalName, string targetPath)
     {
-        if (File.Exists(targetPath)) return;
         try
         {
-            using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(logicalName);
+            if (File.Exists(targetPath) && new FileInfo(targetPath).Length > 0) return;
+            using var stream = OpenEmbeddedResource(logicalName);
             if (stream == null) return;
+            Directory.CreateDirectory(Path.GetDirectoryName(targetPath)!);
             using var fs = File.Create(targetPath);
             stream.CopyTo(fs);
         }

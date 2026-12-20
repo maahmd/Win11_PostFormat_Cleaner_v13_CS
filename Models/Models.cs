@@ -5,7 +5,7 @@ namespace Win11Cleaner.Models;
 
 public sealed class AppSettings
 {
-    public string GitHubRepo { get; set; } = "maahmd/Win11-PostFormat-Suite";
+    public string GitHubRepo { get; set; } = "maahmd/Win11_PostFormat_Cleaner_v13_CS";
     public string GitHubBranch { get; set; } = "main";
     public bool AutoCheckUpdatesOnStart { get; set; } = true;
     public bool AutoSyncAppsDbOnStart { get; set; } = true;

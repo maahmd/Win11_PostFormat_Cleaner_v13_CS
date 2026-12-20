@@ -14,7 +14,7 @@ public static class UpdaterService
 
     private static HttpClient CreateClient()
     {
-        var c = new HttpClient { Timeout = TimeSpan.FromSeconds(25) };
+        var c = new HttpClient { Timeout = TimeSpan.FromSeconds(8) };
         c.DefaultRequestHeaders.UserAgent.ParseAdd("Win11Cleaner/13.0");
         return c;
     }

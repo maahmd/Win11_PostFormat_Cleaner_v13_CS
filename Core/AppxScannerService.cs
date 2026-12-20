@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Win11Cleaner.Models;
@@ -7,6 +8,11 @@ namespace Win11Cleaner.Core;
 
 public static class AppxScannerService
 {
+    private static readonly JsonSerializerOptions JsonOpts = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
+
     private sealed class DbEntry
     {
         public string Risk { get; set; } = "UNKNOWN";
@@ -26,11 +32,35 @@ public static class AppxScannerService
     {
         var map = new Dictionary<string, DbEntry>(StringComparer.OrdinalIgnoreCase);
         string ver = "غير معروف";
-        if (!File.Exists(dbPath)) return (ver, map);
+
+        string? rawJson = null;
+        try
+        {
+            if (File.Exists(dbPath) && new FileInfo(dbPath).Length > 10)
+                rawJson = File.ReadAllText(dbPath, Encoding.UTF8);
+        }
+        catch { }
+
+        // Fallback directly to embedded apps_db.json if file on disk is missing or unreadable
+        if (string.IsNullOrWhiteSpace(rawJson))
+        {
+            try
+            {
+                using var stream = RuntimePaths.OpenEmbeddedResource("apps_db.json");
+                if (stream != null)
+                {
+                    using var sr = new StreamReader(stream, Encoding.UTF8);
+                    rawJson = sr.ReadToEnd();
+                }
+            }
+            catch { }
+        }
+
+        if (string.IsNullOrWhiteSpace(rawJson)) return (ver, map);
 
         try
         {
-            using var doc = JsonDocument.Parse(File.ReadAllText(dbPath));
+            using var doc = JsonDocument.Parse(rawJson);
             var root = doc.RootElement;
             if (root.TryGetProperty("db_version", out var vEl) && vEl.ValueKind == JsonValueKind.String)
                 ver = vEl.GetString() ?? ver;
@@ -55,24 +85,38 @@ public static class AppxScannerService
         return (ver, map);
     }
 
-    public static async Task<AppScanResult> ScanInstalledAppsAsync(string dbPath)
+    public static async Task<AppScanResult> ScanInstalledAppsAsync(string dbPath, Action<string>? log = null)
     {
         var (dbVer, kb) = LoadDatabase(dbPath);
         var res = new AppScanResult { DbVersion = dbVer };
 
+        // Pure PowerShell 5.1 compatible script (no unquoted generic type syntax!)
         const string psQuery = @"
-            $seen = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
-            $out = New-Object System.Collections.Generic.List[object]
-            foreach ($p in (@(Get-AppxPackage -ErrorAction SilentlyContinue) + @(Get-AppxPackage -AllUsers -ErrorAction SilentlyContinue))) {
-                if ($p -and $p.Name -and $seen.Add($p.Name)) {
-                    $out.Add([PSCustomObject]@{ Name = [string]$p.Name; IsFramework = [bool]$p.IsFramework; NonRemovable = [bool]$p.NonRemovable })
+            $ProgressPreference = 'SilentlyContinue'
+            $ErrorActionPreference = 'SilentlyContinue'
+            $seen = @{}
+            $items = @(
+                foreach ($p in (@(Get-AppxPackage) + @(Get-AppxPackage -AllUsers))) {
+                    if ($p -and $p.Name -and (-not $seen.ContainsKey($p.Name))) {
+                        $seen[$p.Name] = $true
+                        [PSCustomObject]@{
+                            Name         = [string]$p.Name
+                            IsFramework  = [bool]$p.IsFramework
+                            NonRemovable = [bool]$p.NonRemovable
+                        }
+                    }
                 }
-            }
-            ConvertTo-Json -InputObject @($out) -Compress
+            )
+            if ($items.Count -eq 0) { '[]' } else { ConvertTo-Json -InputObject @($items) -Compress -Depth 3 }
         ";
 
         var run = await ProcessHelper.RunPowerShellAsync(psQuery, 90_000);
-        if (string.IsNullOrWhiteSpace(run.StdOut)) return res;
+        if (string.IsNullOrWhiteSpace(run.StdOut))
+        {
+            if (!string.IsNullOrWhiteSpace(run.StdErr))
+                log?.Invoke($"[تنبيه ماسح AppX] {run.StdErr.Trim()}");
+            return res;
+        }
 
         string json = run.StdOut.Trim();
         int startIdx = json.IndexOf('[');
@@ -84,16 +128,20 @@ public static class AppxScannerService
         {
             if (json.StartsWith("["))
             {
-                var parsed = JsonSerializer.Deserialize<List<RawAppxDto>>(json);
+                var parsed = JsonSerializer.Deserialize<List<RawAppxDto>>(json, JsonOpts);
                 if (parsed != null) rawList.AddRange(parsed);
             }
             else if (json.StartsWith("{"))
             {
-                var single = JsonSerializer.Deserialize<RawAppxDto>(json);
+                var single = JsonSerializer.Deserialize<RawAppxDto>(json, JsonOpts);
                 if (single != null) rawList.Add(single);
             }
         }
-        catch { return res; }
+        catch (Exception ex)
+        {
+            log?.Invoke($"[تنبيه ماسح AppX] تعذّرت قراءة نتيجة الفحص: {ex.Message}");
+            return res;
+        }
 
         var list = new List<InstalledAppItem>();
         foreach (var p in rawList)
@@ -182,6 +230,7 @@ public static class AppxScannerService
         if (string.IsNullOrWhiteSpace(label)) label = packageName;
         string escaped = packageName.Replace("'", "''");
         string script = $@"
+            $ProgressPreference = 'SilentlyContinue'
             $found = $false; $removed = $false; $err = $false
             foreach ($p in @(Get-AppxPackage -Name '{escaped}' -ErrorAction SilentlyContinue)) {{
                 $found = $true

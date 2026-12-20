@@ -178,35 +178,47 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
         await RunBusyAsync("جارٍ فحص النظام والأقفال والتطبيقات في الخلفية...", async () =>
         {
-            SetProgress(1, 4, "1/4: قياس الأداء وفحص الأقفال الـ 12...");
+            SetProgress(1, 3, "1/3: قياس الأداء وفحص الأقفال الـ 12...");
             var snap = await Task.Run(SystemTweaksService.GetSystemHealthSnapshot);
             var drift = await Task.Run(EdgeAndPoliciesService.GetPolicyDriftStatus);
             UpdateHealthCards(snap);
             PopulateDrift(drift);
 
-            SetProgress(2, 4, "2/4: فحص التعديلات المطبّقة (29 بنداً)...");
+            SetProgress(2, 3, "2/3: فحص التعديلات المطبّقة (29 بنداً)...");
             var tweaks = await Task.Run(() => SystemTweaksService.DetectAllTweaksAsync(selectDefaults: true));
             PopulateTweaks(tweaks);
 
-            SetProgress(3, 4, "3/4: فحص التطبيقات المثبّتة (AppX)...");
-            var scan = await Task.Run(() => AppxScannerService.ScanInstalledAppsAsync(RuntimePaths.AppsDbPath));
+            SetProgress(3, 3, "3/3: فحص التطبيقات المثبّتة (AppX)...");
+            var scan = await Task.Run(() => AppxScannerService.ScanInstalledAppsAsync(RuntimePaths.AppsDbPath, AppendLog));
             PopulateApps(scan, autoSelectSafe: true);
 
-            if (_settings.AutoCheckUpdatesOnStart || _settings.AutoSyncAppsDbOnStart)
-            {
-                SetProgress(4, 4, "4/4: فحص تحديثات GitHub...");
-                var upd = await UpdaterService.CheckUpdatesAsync(
-                    App.AppVersion, _settings.GitHubRepo, _settings.GitHubBranch,
-                    _settings.AutoSyncAppsDbOnStart, RuntimePaths.AppsDbPath, AppendLog);
-                if (upd.DbUpdated)
-                {
-                    var rescan = await Task.Run(() => AppxScannerService.ScanInstalledAppsAsync(RuntimePaths.AppsDbPath));
-                    PopulateApps(rescan, autoSelectSafe: false);
-                }
-                ShowUpdateBannerIfAvailable(upd);
-            }
-            AppendLog("[جاهز] اكتمل الفحص الشامل بنجاح.");
+            AppendLog("[جاهز] اكتمل الفحص المحلي بنجاح.");
         });
+
+        // فحص التحديثات بالخلفية بصمت بعد تحرير جميع الأزرار
+        if (_settings.AutoCheckUpdatesOnStart || _settings.AutoSyncAppsDbOnStart)
+        {
+            _ = CheckUpdatesSilentlyAsync();
+        }
+    }
+
+    private async Task CheckUpdatesSilentlyAsync()
+    {
+        try
+        {
+            var upd = await UpdaterService.CheckUpdatesAsync(
+                App.AppVersion, _settings.GitHubRepo, _settings.GitHubBranch,
+                _settings.AutoSyncAppsDbOnStart, RuntimePaths.AppsDbPath, AppendLog);
+
+            if (upd.DbUpdated && !_isBusy)
+            {
+                var rescan = await Task.Run(() => AppxScannerService.ScanInstalledAppsAsync(RuntimePaths.AppsDbPath, AppendLog));
+                if (!_isBusy)
+                    PopulateApps(rescan, autoSelectSafe: false);
+            }
+            ShowUpdateBannerIfAvailable(upd);
+        }
+        catch { }
     }
 
     // ==================== NAVIGATION & SHELL ====================
@@ -460,7 +472,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     {
         await RunBusyAsync("جارٍ إعادة فحص التطبيقات المثبّتة...", async () =>
         {
-            var scan = await Task.Run(() => AppxScannerService.ScanInstalledAppsAsync(RuntimePaths.AppsDbPath));
+            var scan = await Task.Run(() => AppxScannerService.ScanInstalledAppsAsync(RuntimePaths.AppsDbPath, AppendLog));
             PopulateApps(scan, autoSelectSafe: false);
         });
     }
@@ -504,7 +516,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
                 await Task.Run(() => AppxScannerService.UninstallSingleAppxAsync(t.Name, $"{t.Friendly} [{t.RiskAr}]", AppendLog));
             }
             SetProgress(0, 1, "إعادة فحص القائمة بعد الحذف...", indeterminate: true);
-            PopulateApps(await Task.Run(() => AppxScannerService.ScanInstalledAppsAsync(RuntimePaths.AppsDbPath)), autoSelectSafe: false);
+            PopulateApps(await Task.Run(() => AppxScannerService.ScanInstalledAppsAsync(RuntimePaths.AppsDbPath, AppendLog)), autoSelectSafe: false);
             System.Windows.MessageBox.Show("انتهى حذف التطبيقات وتحديث القائمة بنجاح!", "اكتمل", MessageBoxButton.OK, MessageBoxImage.Information);
         });
     }
@@ -626,7 +638,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
                 App.AppVersion, _settings.GitHubRepo, _settings.GitHubBranch,
                 syncAppsDb: true, RuntimePaths.AppsDbPath, AppendLog);
             if (upd.DbUpdated)
-                PopulateApps(await Task.Run(() => AppxScannerService.ScanInstalledAppsAsync(RuntimePaths.AppsDbPath)), autoSelectSafe: false);
+                PopulateApps(await Task.Run(() => AppxScannerService.ScanInstalledAppsAsync(RuntimePaths.AppsDbPath, AppendLog)), autoSelectSafe: false);
             ShowUpdateBannerIfAvailable(upd);
         });
     }
@@ -816,7 +828,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
             UpdateHealthCards(after);
             PopulateDrift(await Task.Run(EdgeAndPoliciesService.GetPolicyDriftStatus));
-            PopulateApps(await Task.Run(() => AppxScannerService.ScanInstalledAppsAsync(RuntimePaths.AppsDbPath)), autoSelectSafe: false);
+            PopulateApps(await Task.Run(() => AppxScannerService.ScanInstalledAppsAsync(RuntimePaths.AppsDbPath, AppendLog)), autoSelectSafe: false);
             var prev = new HashSet<string>(_tweaks.Where(t => t.Selected).Select(t => t.Id));
             PopulateTweaks(await Task.Run(() => SystemTweaksService.DetectAllTweaksAsync(false, prev)));
 

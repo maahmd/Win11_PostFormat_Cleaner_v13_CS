@@ -1,9 +1,9 @@
 ﻿# Install_Online.ps1 - One-Liner Bootstrapper for Win11Cleaner v13.0 (C# Self-Contained EXE)
 # Usage after fresh Windows install:
-#   irm "https://raw.githubusercontent.com/maahmd/Win11-PostFormat-Suite/main/Install_Online.ps1" | iex
+#   irm "https://raw.githubusercontent.com/maahmd/Win11_PostFormat_Cleaner_v13_CS/main/Install_Online.ps1" | iex
 
 param(
-    [string]$Repo       = "maahmd/Win11-PostFormat-Suite",
+    [string]$Repo       = "maahmd/Win11_PostFormat_Cleaner_v13_CS",
     [string]$InstallDir = "$env:USERPROFILE\Desktop\Win11_PostFormat_Suite"
 )
 
