@@ -7,7 +7,7 @@ namespace Win11Cleaner;
 
 public partial class App : Application
 {
-    public const string AppVersion = "13.0.1";
+    public const string AppVersion = "13.0.2";
 
     private async void Application_Startup(object sender, StartupEventArgs e)
     {

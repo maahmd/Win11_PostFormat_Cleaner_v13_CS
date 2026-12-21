@@ -392,14 +392,17 @@ private async void Window_Loaded(object sender, RoutedEventArgs e)
                t.StatusText.Contains(q, StringComparison.OrdinalIgnoreCase);
     }
 
-    private void ShowUpdateBannerIfAvailable(UpdateCheckResult upd)
-    {
-        if (!upd.HasAppUpdate) return;
-        _pendingUpdate = upd;
-        txtUpdateBannerMsg.Text = $"يتوفر إصدار جديد: v{upd.RemoteVersion} (الحالي: v{App.AppVersion}) — {upd.Changelog}";
-        brdUpdateBanner.Visibility = Visibility.Visible;
-    }
-
+private void ShowUpdateBannerIfAvailable(UpdateCheckResult upd)
+{
+    if (!upd.HasAppUpdate) return;
+    _pendingUpdate = upd;
+    string notes = (upd.Changelog ?? "").Replace("**", "").Split('\n')[0].Trim();
+    if (notes.Length > 70) notes = notes[..70] + "...";
+    txtUpdateBannerMsg.Text = string.IsNullOrEmpty(notes)
+        ? $"يتوفر إصدار جديد: v{upd.RemoteVersion} (الحالي: v{App.AppVersion})"
+        : $"يتوفر إصدار جديد: v{upd.RemoteVersion} (الحالي: v{App.AppVersion}) — {notes}";
+    brdUpdateBanner.Visibility = Visibility.Visible;
+}
     private async Task RunSafetyNetAsync()
     {
         if (chkAutoRegBackup.IsChecked == true)
