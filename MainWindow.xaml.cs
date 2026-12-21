@@ -167,41 +167,64 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     }
 
     // ==================== STARTUP ====================
-    private async void Window_Loaded(object sender, RoutedEventArgs e)
+private async void Window_Loaded(object sender, RoutedEventArgs e)
+{
+    AppendLog($"مرحباً بك في منظّف ومتحكّم ويندوز 11 الشامل v{App.AppVersion} (نسخة C# + WPF-UI الأصلية).");
+    if (_isInsider)
     {
-        AppendLog($"مرحباً بك في منظّف ومتحكّم ويندوز 11 الشامل v{App.AppVersion} (نسخة C# + WPF-UI الأصلية).");
-        if (_isInsider)
+        brdInsiderPill.Visibility = Visibility.Visible;
+        AppendLog("[حماية Insider] تم اكتشاف اشتراك Windows Insider — تم تفعيل الحماية التلقائية لمنع تعطيل Telemetry.");
+    }
+
+    // شريط تقدم خفيف فقط بدون قفل الأزرار — كل الأزرار جاهزة ومفعّلة فوراً
+    pbMain.IsIndeterminate = true;
+    txtAsyncStatus.Text = "جارٍ تحميل القوائم في الخلفية...";
+
+    try
+    {
+        // تشغيل الفحوصات الثلاثة بالتوازي (Parallel) لتقليل زمن التحميل للنصف
+        var healthAndDriftTask = Task.Run(() =>
         {
-            brdInsiderPill.Visibility = Visibility.Visible;
-            AppendLog("[حماية Insider] تم اكتشاف اشتراك Windows Insider — تم تفعيل الحماية التلقائية لمنع تعطيل Telemetry.");
-        }
-
-        await RunBusyAsync("جارٍ فحص النظام والأقفال والتطبيقات في الخلفية...", async () =>
-        {
-            SetProgress(1, 3, "1/3: قياس الأداء وفحص الأقفال الـ 12...");
-            var snap = await Task.Run(SystemTweaksService.GetSystemHealthSnapshot);
-            var drift = await Task.Run(EdgeAndPoliciesService.GetPolicyDriftStatus);
-            UpdateHealthCards(snap);
-            PopulateDrift(drift);
-
-            SetProgress(2, 3, "2/3: فحص التعديلات المطبّقة (29 بنداً)...");
-            var tweaks = await Task.Run(() => SystemTweaksService.DetectAllTweaksAsync(selectDefaults: true));
-            PopulateTweaks(tweaks);
-
-            SetProgress(3, 3, "3/3: فحص التطبيقات المثبّتة (AppX)...");
-            var scan = await Task.Run(() => AppxScannerService.ScanInstalledAppsAsync(RuntimePaths.AppsDbPath, AppendLog));
-            PopulateApps(scan, autoSelectSafe: true);
-
-            AppendLog("[جاهز] اكتمل الفحص المحلي بنجاح.");
+            var snap = SystemTweaksService.GetSystemHealthSnapshot();
+            var drift = EdgeAndPoliciesService.GetPolicyDriftStatus();
+            return (snap, drift);
         });
 
-        // فحص التحديثات بالخلفية بصمت بعد تحرير جميع الأزرار
-        if (_settings.AutoCheckUpdatesOnStart || _settings.AutoSyncAppsDbOnStart)
+        var tweaksTask = Task.Run(() => SystemTweaksService.DetectAllTweaksAsync(selectDefaults: true));
+        var appsTask = Task.Run(() => AppxScannerService.ScanInstalledAppsAsync(RuntimePaths.AppsDbPath, AppendLog));
+
+        // تعبئة الصفحة الأولى (الأقفال والرام) فوراً خلال أجزاء من الثانية
+        var (snap, drift) = await healthAndDriftTask;
+        UpdateHealthCards(snap);
+        PopulateDrift(drift);
+
+        var tweaks = await tweaksTask;
+        PopulateTweaks(tweaks);
+
+        var scan = await appsTask;
+        PopulateApps(scan, autoSelectSafe: true);
+
+        AppendLog("[جاهز] اكتمل الفحص المحلي السريع بنجاح.");
+    }
+    catch (Exception ex)
+    {
+        AppendLog($"[تنبيه] {ex.Message}");
+    }
+    finally
+    {
+        if (!_isBusy)
         {
-            _ = CheckUpdatesSilentlyAsync();
+            pbMain.IsIndeterminate = false;
+            pbMain.Value = 0;
+            txtAsyncStatus.Text = "جاهز — تطبيق C# أصلي غير متزامن (Async/Await)";
         }
     }
 
+    if (_settings.AutoCheckUpdatesOnStart || _settings.AutoSyncAppsDbOnStart)
+    {
+        _ = CheckUpdatesSilentlyAsync();
+    }
+}
     private async Task CheckUpdatesSilentlyAsync()
     {
         try
