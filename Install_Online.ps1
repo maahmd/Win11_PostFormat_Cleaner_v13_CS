@@ -1,14 +1,13 @@
-﻿# Install_Online.ps1 - One-Liner Bootstrapper for Win11Cleaner v13.0 (C# Self-Contained EXE)
+# Install_Online.ps1 - One-Liner Bootstrapper for Win11Cleaner v13.0.1 (C# Self-Contained EXE)
 # Usage after fresh Windows install:
 #   irm "https://raw.githubusercontent.com/maahmd/Win11_PostFormat_Cleaner_v13_CS/main/Install_Online.ps1" | iex
 
-param(
-    [string]$Repo       = "maahmd/Win11_PostFormat_Cleaner_v13_CS",
-    [string]$InstallDir = "$env:USERPROFILE\Desktop\Win11_PostFormat_Suite"
-)
+$Repo       = "maahmd/Win11_PostFormat_Cleaner_v13_CS"
+$InstallDir = "$env:USERPROFILE\Desktop\Win11_PostFormat_Suite"
 
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-$headers = @{ "User-Agent" = "Win11Cleaner-Bootstrap/13.0" }
+$ProgressPreference = 'SilentlyContinue'
+$headers = @{ "User-Agent" = "Win11Cleaner-Bootstrap/13.0.1" }
 
 Write-Host "Fetching latest GitHub Release from $Repo..." -ForegroundColor Cyan
 $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/latest" -Headers $headers -ErrorAction Stop
@@ -24,7 +23,8 @@ Write-Host "Downloading Win11Cleaner $($rel.tag_name)..." -ForegroundColor Cyan
 Invoke-WebRequest -Uri $exeAsset.browser_download_url -OutFile $destExe -UseBasicParsing -ErrorAction Stop
 
 if ($shaAsset) {
-    $sums = (Invoke-WebRequest -Uri $shaAsset.browser_download_url -UseBasicParsing -ErrorAction Stop).Content
+    $shaResp = Invoke-WebRequest -Uri $shaAsset.browser_download_url -UseBasicParsing -ErrorAction Stop
+    $sums = if ($shaResp.Content -is [byte[]]) { [System.Text.Encoding]::UTF8.GetString($shaResp.Content) } else { [string]$shaResp.Content }
     $actual = (Get-FileHash -Path $destExe -Algorithm SHA256).Hash.ToLowerInvariant()
     if ($sums -notmatch $actual) {
         Remove-Item -LiteralPath $destExe -Force -ErrorAction SilentlyContinue
