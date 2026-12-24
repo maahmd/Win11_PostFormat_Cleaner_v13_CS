@@ -8,3 +8,8 @@ publish_out/
 Backups/
 Logs/
 *.user
+
+# Upstream check temp report & Python cache
+missing_report.md
+__pycache__/
+

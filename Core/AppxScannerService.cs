@@ -143,22 +143,38 @@ public static class AppxScannerService
             return res;
         }
 
+        var prefixEntries = kb
+            .Where(kv => kv.Key.EndsWith('*'))
+            .Select(kv => (Prefix: kv.Key.TrimEnd('*'), Entry: kv.Value))
+            .ToList();
+
         var list = new List<InstalledAppItem>();
         foreach (var p in rawList)
         {
             if (string.IsNullOrWhiteSpace(p.Name)) continue;
             string name = p.Name;
 
-            if (kb.TryGetValue(name, out var e))
+            DbEntry? matchedEntry = null;
+            if (kb.TryGetValue(name, out var exact))
             {
-                string note = e.Note;
-                if (p.NonRemovable && e.Risk != "DANGER") note += " [مقفل من النظام]";
+                matchedEntry = exact;
+            }
+            else
+            {
+                var pref = prefixEntries.FirstOrDefault(pe => name.StartsWith(pe.Prefix, StringComparison.OrdinalIgnoreCase));
+                if (pref.Entry != null) matchedEntry = pref.Entry;
+            }
+
+            if (matchedEntry != null)
+            {
+                string note = matchedEntry.Note;
+                if (p.NonRemovable && matchedEntry.Risk != "DANGER") note += " [مقفل من النظام]";
                 list.Add(new InstalledAppItem
                 {
                     Name = name,
-                    Friendly = e.Friendly,
-                    RiskCode = e.Risk,
-                    RiskAr = e.RiskAr,
+                    Friendly = matchedEntry.Friendly.Contains("Workloads") ? $"{matchedEntry.Friendly} ({name.Split('.').Last()})" : matchedEntry.Friendly,
+                    RiskCode = matchedEntry.Risk,
+                    RiskAr = matchedEntry.RiskAr,
                     Note = note,
                     IsFramework = p.IsFramework,
                     NonRemovable = p.NonRemovable
@@ -191,12 +207,12 @@ public static class AppxScannerService
                     IsFramework = false, NonRemovable = p.NonRemovable
                 });
             }
-            else if (Regex.IsMatch(name, @"(Lenovo|NVIDIA|Intel|AMD|Realtek|Dolby|Nahimic|XRite|X-Rite|Synaptics|Killer|ASUS|HP\.|Dell\.|Acer\.)", RegexOptions.IgnoreCase))
+            else if (Regex.IsMatch(name, @"(Lenovo|E046963F\.|E0469640\.|NVIDIA|Intel|AMD|Realtek|Dolby|Nahimic|XRite|X-Rite|Synaptics|Killer|ASUS|B9ECED6F\.|HP\.|AD2F1837\.|Dell\.|DellInc\.|Acer|SAMSUNGELECTRONICS|9426MICRO-STAR|LGElectronics)", RegexOptions.IgnoreCase))
             {
                 list.Add(new InstalledAppItem
                 {
                     Name = name, Friendly = name, RiskCode = "CAUTION", RiskAr = "حذر",
-                    Note = "أداة هاردوير أو تعريفات — أبقِها إن كنت تستخدمها",
+                    Note = "أداة هاردوير أو تعريفات مصنّع — أبقِها إن كنت تستخدمها",
                     IsFramework = false, NonRemovable = p.NonRemovable
                 });
             }

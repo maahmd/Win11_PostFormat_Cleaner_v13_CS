@@ -105,6 +105,7 @@ public static class EdgeAndPoliciesService
         bool copOk =
             RegistryHelper.GetInt(@"HKEY_CURRENT_USER\Software\Policies\Microsoft\Windows\WindowsCopilot", "TurnOffWindowsCopilot") == 1 ||
             RegistryHelper.GetInt(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WindowsCopilot", "TurnOffWindowsCopilot") == 1 ||
+            RegistryHelper.GetInt(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WindowsAI", "RemoveMicrosoftCopilotApp") == 1 ||
             RegistryHelper.GetInt(@"HKEY_CURRENT_USER\Software\Policies\Microsoft\Windows\WindowsAI", "RemoveMicrosoftCopilotApp") == 1;
         results.Add(new DriftItem
         {
@@ -220,9 +221,54 @@ public static class EdgeAndPoliciesService
         log?.Invoke("[تم] تم تنظيف بقايا IFEO القديمة.");
     }
 
+    private static async Task UnlockNonEeaEdgeUninstallPolicyAsync(Action<string>? log)
+    {
+        // Enables Edge uninstall policy {1bca278a-5d11-4acf-ad2f-f9ab6d7f93a6} in IntegratedServicesRegionPolicySet.json
+        // for non-EEA regions (Middle East / global) on Win11 24H2/25H2/26H2, with backup + TrustedInstaller ACL restoration.
+        const string psUnlock = @"
+            $ErrorActionPreference = 'Stop'
+            $jsonPath = Join-Path $env:SystemRoot 'System32\IntegratedServicesRegionPolicySet.json'
+            if (-not (Test-Path -LiteralPath $jsonPath)) { Write-Output 'NO_FILE'; exit 0 }
+            $bakPath = ""$jsonPath.win11cleaner.bak""
+            try {
+                takeown.exe /f ""$jsonPath"" | Out-Null
+                icacls.exe ""$jsonPath"" /grant ""*S-1-5-32-544:F"" | Out-Null
+                if (-not (Test-Path -LiteralPath $bakPath)) {
+                    Copy-Item -LiteralPath $jsonPath -Destination $bakPath -Force
+                }
+                $raw = Get-Content -LiteralPath $jsonPath -Raw -Encoding UTF8
+                $obj = $raw | ConvertFrom-Json
+                $changed = $false
+                foreach ($pol in $obj.policies) {
+                    if ($pol.'$comment' -like '*Edge is uninstallable*' -or $pol.guid -eq '{1bca278a-5d11-4acf-ad2f-f9ab6d7f93a6}') {
+                        $pol.defaultState = 'enabled'
+                        if ($pol.PSObject.Properties['conditions'] -and $pol.conditions.PSObject.Properties['region']) {
+                            $pol.conditions.region.enabled = @()
+                            $pol.conditions.region.disabled = @()
+                        }
+                        $changed = $true
+                    }
+                }
+                if ($changed) {
+                    $newJson = $obj | ConvertTo-Json -Depth 12
+                    [System.IO.File]::WriteAllText($jsonPath, $newJson, (New-Object System.Text.UTF8Encoding($false)))
+                }
+                Write-Output 'UNLOCKED'
+            } catch {
+                Write-Output ""ERR:$($_.Exception.Message)""
+            } finally {
+                icacls.exe ""$jsonPath"" /setowner ""NT SERVICE\TrustedInstaller"" 2>$null | Out-Null
+                icacls.exe ""$jsonPath"" /reset 2>$null | Out-Null
+            }
+        ";
+        var res = await ProcessHelper.RunPowerShellAsync(psUnlock, 30_000);
+        if (res.StdOut.Contains("UNLOCKED", StringComparison.OrdinalIgnoreCase))
+            log?.Invoke("[تم] تم فتح قفل المنطقة الجغرافية لإزالة Edge بأمان (مع حفظ نسخة احتياطية وإرجاع ملكية TrustedInstaller).");
+    }
+
     public static async Task UninstallEdgeCompletelyAsync(Action<string>? log)
     {
-        log?.Invoke("جارٍ إزالة Microsoft Edge بالكامل (مع حماية WebView2)...");
+        log?.Invoke("جارٍ إزالة Microsoft Edge بالكامل (مع فك قفل المنطقة خارج أوروبا وحماية WebView2 100%)...");
         RegistryHelper.DeleteSubKeyTree(Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\msedge.exe");
 
         foreach (var p in Process.GetProcessesByName("msedge"))
@@ -230,8 +276,10 @@ public static class EdgeAndPoliciesService
             try { p.Kill(); } catch { }
         }
 
-        RegistryHelper.SetString(@"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdateDev", "AllowUninstall", "", log);
-        RegistryHelper.SetString(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\EdgeUpdateDev", "AllowUninstall", "", log);
+        await UnlockNonEeaEdgeUninstallPolicyAsync(log);
+
+        RegistryHelper.SetString(@"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdateDev", "AllowUninstall", "1", log);
+        RegistryHelper.SetString(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\EdgeUpdateDev", "AllowUninstall", "1", log);
         if (RegistryHelper.KeyExists(Registry.LocalMachine, @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Microsoft Edge"))
         {
             RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Microsoft Edge", "NoRemove", 0, log);
@@ -257,8 +305,12 @@ public static class EdgeAndPoliciesService
             foreach (string s in setups)
             {
                 log?.Invoke($"تشغيل مزيل Edge الرسمي: {s}");
-                var r = await ProcessHelper.RunAsync(s, "--uninstall --system-level --verbose-logging --force-uninstall", 120_000);
+                var r = await ProcessHelper.RunAsync(s, "--uninstall --msedge --system-level --verbose-logging --force-uninstall", 120_000);
                 log?.Invoke($"[معلومة] رمز انتهاء setup.exe: {r.ExitCode}");
+                if (TestEdgeInstalled())
+                {
+                    await ProcessHelper.RunAsync(s, "--uninstall --system-level --verbose-logging --force-uninstall", 120_000);
+                }
             }
             await Task.Delay(1500);
         }
@@ -268,9 +320,17 @@ public static class EdgeAndPoliciesService
         }
 
         await ProcessHelper.RunPowerShellAsync(@"
-            Get-AppxPackage -AllUsers -Name 'Microsoft.MicrosoftEdge.Stable' -ErrorAction SilentlyContinue | Remove-AppxPackage -AllUsers -ErrorAction SilentlyContinue
-            Get-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -eq 'Microsoft.MicrosoftEdge.Stable' } | Remove-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue | Out-Null
+            foreach ($pkg in @('Microsoft.MicrosoftEdge.Stable', 'Microsoft.Edge.GameAssist')) {
+                Get-AppxPackage -AllUsers -Name $pkg -ErrorAction SilentlyContinue | Remove-AppxPackage -AllUsers -ErrorAction SilentlyContinue
+                Get-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -eq $pkg } | Remove-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue | Out-Null
+            }
         ");
+
+        if (!TestEdgeInstalled())
+        {
+            // Clean orphan Settings -> Installed Apps ghost entry once msedge.exe is confirmed gone
+            RegistryHelper.DeleteSubKeyTree(Registry.LocalMachine, @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Microsoft Edge");
+        }
 
         foreach (string shortcut in new[]
         {
@@ -283,7 +343,7 @@ public static class EdgeAndPoliciesService
 
         log?.Invoke(TestEdgeInstalled()
             ? "[تنبيه] ما تزال بقايا Edge موجودة — يُنصح بإعادة التشغيل أو إعادة المحاولة."
-            : "[تم] أُزيل Microsoft Edge بنجاح وبقي WebView2 سليماً.");
+            : "[تم] أُزيل Microsoft Edge (وطبقة Game Assist) بنجاح وبقي WebView2 سليماً 100%.");
     }
 
     public static void ApplyEdgeReinstallLock(Action<string>? log)
@@ -312,19 +372,20 @@ public static class EdgeAndPoliciesService
     {
         log?.Invoke("جارٍ إزالة Copilot وتطبيق أقفال 2026 وCopilotRuntime...");
         await ProcessHelper.RunPowerShellAsync(@"
-            foreach ($n in @('Microsoft.Copilot', 'Microsoft.Windows.Copilot')) {
+            foreach ($n in @('Microsoft.Copilot', 'Microsoft.Windows.Copilot', 'Microsoft.Windows.Ai.Copilot.Provider')) {
                 Get-AppxPackage -AllUsers -Name $n -ErrorAction SilentlyContinue | Remove-AppxPackage -AllUsers -ErrorAction SilentlyContinue
                 Get-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -eq $n } | Remove-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue | Out-Null
             }
         ");
         RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Policies\Microsoft\Windows\WindowsCopilot", "TurnOffWindowsCopilot", 1, log);
         RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WindowsCopilot", "TurnOffWindowsCopilot", 1, log);
+        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WindowsAI", "RemoveMicrosoftCopilotApp", 1, log);
         RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Policies\Microsoft\Windows\WindowsAI", "RemoveMicrosoftCopilotApp", 1, log);
         RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WindowsAI", "DisableSettingsAgent", 1, log);
         RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WindowsAI", "AllowCopilotRuntime", 0, log);
         RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Policies\Microsoft\Windows\WindowsAI", "AllowCopilotRuntime", 0, log);
-        RegistryHelper.SetString(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked", "{CB3B0003-8088-4EDE-8769-8B354AB2FF8C}", "Blocked Ask Copilot");
-        log?.Invoke("[تم] تم تطبيق أقفال منع Copilot (مع بيئة التشغيل CopilotRuntime ووكيل الإعدادات وإخفاء اسأل Copilot).");
+        RegistryHelper.SetString(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked", "{CB3B0003-8088-4EDE-8769-8B354AB2FF8C}", "Blocked Ask Copilot", log);
+        log?.Invoke("[تم] تم تطبيق أقفال منع Copilot (على مستوى الجهاز والمستخدم + CopilotRuntime ووكيل الإعدادات).");
     }
 
     public static async Task ApplyOneDriveRemovalAndLockAsync(Action<string>? log)
@@ -382,7 +443,11 @@ public static class EdgeAndPoliciesService
                 sc.Stop();
                 try { sc.WaitForStatus(ServiceControllerStatus.Stopped, TimeSpan.FromSeconds(10)); } catch { }
             }
-            log?.Invoke("[تم] تم تحويل خدمة WSAIFabricSvc إلى التشغيل اليدوي (Manual).");
+            foreach (var proc in Process.GetProcessesByName("WorkloadsSessionHost"))
+            {
+                try { proc.Kill(entireProcessTree: true); } catch { }
+            }
+            log?.Invoke("[تم] تم تحويل خدمة WSAIFabricSvc إلى اليدوي (Manual) وإنهاء عمليات WorkloadsSessionHost لتحرير الرام.");
         }
         catch (InvalidOperationException)
         {

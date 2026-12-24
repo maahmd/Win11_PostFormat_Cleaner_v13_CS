@@ -228,13 +228,14 @@ public static class SystemTweaksService
     {
         var lid = await ProcessHelper.RunAsync("powercfg.exe", "/query SCHEME_CURRENT SUB_BUTTONS 5ca83367-6e45-459f-a27b-476b1d01c936", 10_000);
         var mon = await ProcessHelper.RunAsync("powercfg.exe", "/query SCHEME_CURRENT SUB_VIDEO VIDEOIDLE", 10_000);
-        return lid.StdOut.Contains("0x00000000") && mon.StdOut.Contains("0x0000012c");
+        return lid.StdOut.Contains("0x00000000", StringComparison.OrdinalIgnoreCase) &&
+               mon.StdOut.Contains("0x0000012c", StringComparison.OrdinalIgnoreCase);
     }
 
     private static async Task<bool> CheckModernStandbyNetOffAsync()
     {
         var q = await ProcessHelper.RunAsync("powercfg.exe", "/query SCHEME_CURRENT SUB_NONE F15576E8-98B7-4186-B944-EAFA664402D9", 10_000);
-        return q.StdOut.Contains("0x00000000");
+        return q.StdOut.Contains("0x00000000", StringComparison.OrdinalIgnoreCase);
     }
 
     public static async Task<bool> InvokeTweakAsync(string id, bool apply, bool isInsider, Action<string>? log)
@@ -256,8 +257,8 @@ public static class SystemTweaksService
                     string[] paintVals = { "DisableCocreator", "DisableGenerativeFill", "DisableImageCreator", "DisableGenerativeErase", "DisableRemoveBackground" };
                     if (apply)
                     {
-                        foreach (var v in paintVals) RegistryHelper.SetDword(pKey, v, 1);
-                        RegistryHelper.SetDword(nKey, "DisableAIFeatures", 1);
+                        foreach (var v in paintVals) RegistryHelper.SetDword(pKey, v, 1, log);
+                        RegistryHelper.SetDword(nKey, "DisableAIFeatures", 1, log);
                     }
                     else
                     {
@@ -271,11 +272,11 @@ public static class SystemTweaksService
                     const string ovKey = @"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\FeatureManagement\Overrides\8\1694661260";
                     if (apply)
                     {
-                        RegistryHelper.SetDword(ovKey, "EnabledState", 1);
-                        RegistryHelper.SetDword(ovKey, "EnabledStateOptions", 0);
-                        RegistryHelper.SetDword(ovKey, "Variant", 0);
-                        RegistryHelper.SetDword(ovKey, "VariantPayload", 0);
-                        RegistryHelper.SetDword(ovKey, "VariantPayloadKind", 0);
+                        RegistryHelper.SetDword(ovKey, "EnabledState", 1, log);
+                        RegistryHelper.SetDword(ovKey, "EnabledStateOptions", 0, log);
+                        RegistryHelper.SetDword(ovKey, "Variant", 0, log);
+                        RegistryHelper.SetDword(ovKey, "VariantPayload", 0, log);
+                        RegistryHelper.SetDword(ovKey, "VariantPayloadKind", 0, log);
                     }
                     else
                     {
@@ -287,11 +288,11 @@ public static class SystemTweaksService
                 {
                     int off = apply ? 0 : 1;
                     int restrict = apply ? 1 : 0;
-                    RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Input\Settings", "InsightsEnabled", off);
-                    RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Input\TIPC", "Enabled", off);
-                    RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\InputPersonalization", "RestrictImplicitInkCollection", restrict);
-                    RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\InputPersonalization", "RestrictImplicitTextCollection", restrict);
-                    RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\InputPersonalization\TrainedDataStore", "HarvestContacts", off);
+                    RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Input\Settings", "InsightsEnabled", off, log);
+                    RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Input\TIPC", "Enabled", off, log);
+                    RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\InputPersonalization", "RestrictImplicitInkCollection", restrict, log);
+                    RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\InputPersonalization", "RestrictImplicitTextCollection", restrict, log);
+                    RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\InputPersonalization\TrainedDataStore", "HarvestContacts", off, log);
                     break;
                 }
                 case "DisableSuggestionsAds":
@@ -306,18 +307,18 @@ public static class SystemTweaksService
                         "SubscribedContent-338388Enabled", "SubscribedContent-338389Enabled", "SubscribedContent-338393Enabled",
                         "SubscribedContent-353694Enabled", "SubscribedContent-353696Enabled", "SubscribedContent-353698Enabled"
                     };
-                    foreach (var v in cdmVals) RegistryHelper.SetDword(cdm, v, val);
-                    RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "ShowSyncProviderNotifications", val);
-                    RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\UserProfileEngagement", "ScoobeSystemSettingEnabled", val);
-                    RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo", "Enabled", val);
-                    RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Privacy", "TailoredExperiencesWithDiagnosticDataEnabled", val);
-                    RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\CDP", "EnablePromotionalAppsForShare", val);
+                    foreach (var v in cdmVals) RegistryHelper.SetDword(cdm, v, val, log);
+                    RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "ShowSyncProviderNotifications", val, log);
+                    RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\UserProfileEngagement", "ScoobeSystemSettingEnabled", val, log);
+                    RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo", "Enabled", val, log);
+                    RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Privacy", "TailoredExperiencesWithDiagnosticDataEnabled", val, log);
+                    RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\CDP", "EnablePromotionalAppsForShare", val, log);
 
                     if (apply)
                     {
-                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\CloudContent", "DisableConsumerAccountStateContent", 1);
-                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\CloudContent", "DisableGetStarted", 1);
-                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\Explorer", "HideRecommendedPersonalizedSites", 1);
+                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\CloudContent", "DisableConsumerAccountStateContent", 1, log);
+                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\CloudContent", "DisableGetStarted", 1, log);
+                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\Explorer", "HideRecommendedPersonalizedSites", 1, log);
                     }
                     else
                     {
@@ -333,10 +334,10 @@ public static class SystemTweaksService
                     RegistryHelper.DeleteValue(Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\Windows Search", "DisableSearchHighlights");
                     if (apply)
                     {
-                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Policies\Microsoft\Windows\Explorer", "DisableSearchBoxSuggestions", 1);
-                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Search", "BingSearchEnabled", 0);
-                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\Windows Search", "AllowCortana", 0);
-                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\Windows Search", "ConnectedSearchUseWeb", 0);
+                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Policies\Microsoft\Windows\Explorer", "DisableSearchBoxSuggestions", 1, log);
+                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Search", "BingSearchEnabled", 0, log);
+                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\Windows Search", "AllowCortana", 0, log);
+                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\Windows Search", "ConnectedSearchUseWeb", 0, log);
                     }
                     else
                     {
@@ -352,8 +353,8 @@ public static class SystemTweaksService
                     const string ser = @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize";
                     if (apply)
                     {
-                        RegistryHelper.SetDword(ser, "WaitForIdleState", 0);
-                        RegistryHelper.SetDword(ser, "StartupDelayInMSec", 0);
+                        RegistryHelper.SetDword(ser, "WaitForIdleState", 0, log);
+                        RegistryHelper.SetDword(ser, "StartupDelayInMSec", 0, log);
                     }
                     else
                     {
@@ -366,8 +367,8 @@ public static class SystemTweaksService
                 {
                     if (apply)
                     {
-                        RegistryHelper.SetString(@"HKEY_CURRENT_USER\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32", "", "");
-                        RegistryHelper.SetString(@"HKEY_CURRENT_USER\Software\Classes\CLSID\{51668040-5e31-4023-bbe3-149163bd80f1}\InprocServer32", "", "");
+                        RegistryHelper.SetString(@"HKEY_CURRENT_USER\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32", "", "", log);
+                        RegistryHelper.SetString(@"HKEY_CURRENT_USER\Software\Classes\CLSID\{51668040-5e31-4023-bbe3-149163bd80f1}\InprocServer32", "", "", log);
                     }
                     else
                     {
@@ -381,23 +382,23 @@ public static class SystemTweaksService
                     const string adv = @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced";
                     if (apply)
                     {
-                        RegistryHelper.SetDword(adv, "TaskbarAl", 0);
-                        RegistryHelper.SetDword(adv, "TaskbarSi", 0);
-                        RegistryHelper.SetDword(adv, "ShowTaskViewButton", 0);
-                        RegistryHelper.SetDword(adv, "TaskbarBadges", 0);
-                        RegistryHelper.SetDword(adv, "LastActiveClick", 1);
-                        RegistryHelper.SetDword(adv + @"\TaskbarDeveloperSettings", "TaskbarEndTask", 1);
-                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Search", "SearchboxTaskbarMode", 1);
+                        RegistryHelper.SetDword(adv, "TaskbarAl", 0, log);
+                        RegistryHelper.SetDword(adv, "TaskbarSi", 0, log);
+                        RegistryHelper.SetDword(adv, "ShowTaskViewButton", 0, log);
+                        RegistryHelper.SetDword(adv, "TaskbarBadges", 0, log);
+                        RegistryHelper.SetDword(adv, "LastActiveClick", 1, log);
+                        RegistryHelper.SetDword(adv + @"\TaskbarDeveloperSettings", "TaskbarEndTask", 1, log);
+                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Search", "SearchboxTaskbarMode", 1, log);
                     }
                     else
                     {
-                        RegistryHelper.SetDword(adv, "TaskbarAl", 1);
-                        RegistryHelper.SetDword(adv, "TaskbarSi", 1);
-                        RegistryHelper.SetDword(adv, "ShowTaskViewButton", 1);
-                        RegistryHelper.SetDword(adv, "TaskbarBadges", 1);
+                        RegistryHelper.SetDword(adv, "TaskbarAl", 1, log);
+                        RegistryHelper.SetDword(adv, "TaskbarSi", 1, log);
+                        RegistryHelper.SetDword(adv, "ShowTaskViewButton", 1, log);
+                        RegistryHelper.SetDword(adv, "TaskbarBadges", 1, log);
                         RegistryHelper.DeleteValue(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "LastActiveClick");
-                        RegistryHelper.SetDword(adv + @"\TaskbarDeveloperSettings", "TaskbarEndTask", 0);
-                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Search", "SearchboxTaskbarMode", 2);
+                        RegistryHelper.SetDword(adv + @"\TaskbarDeveloperSettings", "TaskbarEndTask", 0, log);
+                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Search", "SearchboxTaskbarMode", 2, log);
                     }
                     break;
                 }
@@ -406,18 +407,18 @@ public static class SystemTweaksService
                     const string adv = @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced";
                     if (apply)
                     {
-                        RegistryHelper.SetDword(adv, "Start_IrisRecommendations", 0);
-                        RegistryHelper.SetDword(adv, "Start_AccountNotifications", 0);
-                        RegistryHelper.SetDword(adv, "Start_TrackProgs", 0);
+                        RegistryHelper.SetDword(adv, "Start_IrisRecommendations", 0, log);
+                        RegistryHelper.SetDword(adv, "Start_AccountNotifications", 0, log);
+                        RegistryHelper.SetDword(adv, "Start_TrackProgs", 0, log);
                         RegistryHelper.DeleteValue(Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\Explorer", "HideRecentlyAddedApps");
                         RegistryHelper.DeleteValue(Registry.CurrentUser, @"Software\Policies\Microsoft\Windows\Explorer", "HideRecentlyAddedApps");
-                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Start", "ShowRecentList", 1);
+                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Start", "ShowRecentList", 1, log);
                     }
                     else
                     {
-                        RegistryHelper.SetDword(adv, "Start_IrisRecommendations", 1);
-                        RegistryHelper.SetDword(adv, "Start_AccountNotifications", 1);
-                        RegistryHelper.SetDword(adv, "Start_TrackProgs", 1);
+                        RegistryHelper.SetDword(adv, "Start_IrisRecommendations", 1, log);
+                        RegistryHelper.SetDword(adv, "Start_AccountNotifications", 1, log);
+                        RegistryHelper.SetDword(adv, "Start_TrackProgs", 1, log);
                     }
                     break;
                 }
@@ -426,14 +427,14 @@ public static class SystemTweaksService
                     const string adv = @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced";
                     if (apply)
                     {
-                        RegistryHelper.SetDword(adv, "LaunchTo", 1);
-                        RegistryHelper.SetDword(adv, "HideFileExt", 0);
-                        RegistryHelper.SetString(@"HKEY_CURRENT_USER\Control Panel\Keyboard", "InitialKeyboardIndicators", "2");
+                        RegistryHelper.SetDword(adv, "LaunchTo", 1, log);
+                        RegistryHelper.SetDword(adv, "HideFileExt", 0, log);
+                        RegistryHelper.SetString(@"HKEY_CURRENT_USER\Control Panel\Keyboard", "InitialKeyboardIndicators", "2", log);
                     }
                     else
                     {
-                        RegistryHelper.SetDword(adv, "LaunchTo", 2);
-                        RegistryHelper.SetDword(adv, "HideFileExt", 1);
+                        RegistryHelper.SetDword(adv, "LaunchTo", 2, log);
+                        RegistryHelper.SetDword(adv, "HideFileExt", 1, log);
                     }
                     break;
                 }
@@ -444,59 +445,59 @@ public static class SystemTweaksService
                     const string sp = @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel";
                     if (apply)
                     {
-                        RegistryHelper.SetDword(pers, "AppsUseLightTheme", 0);
-                        RegistryHelper.SetDword(pers, "SystemUsesLightTheme", 0);
-                        RegistryHelper.SetDword(adv, "HideIcons", 0);
-                        RegistryHelper.SetDword(sp, "{20D04FE0-3AEA-1069-A2D8-08002B30309D}", 0);
-                        RegistryHelper.SetDword(sp, "{645FF040-5081-101B-9F08-00AA002F954E}", 0);
-                        RegistryHelper.SetDword(sp, "{2cc5ca98-6485-489a-920e-b3e88a6ccce3}", 1);
-                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Authentication\LogonUI\BootAnimation", "DisableStartupSound", 1);
+                        RegistryHelper.SetDword(pers, "AppsUseLightTheme", 0, log);
+                        RegistryHelper.SetDword(pers, "SystemUsesLightTheme", 0, log);
+                        RegistryHelper.SetDword(adv, "HideIcons", 0, log);
+                        RegistryHelper.SetDword(sp, "{20D04FE0-3AEA-1069-A2D8-08002B30309D}", 0, log);
+                        RegistryHelper.SetDword(sp, "{645FF040-5081-101B-9F08-00AA002F954E}", 0, log);
+                        RegistryHelper.SetDword(sp, "{2cc5ca98-6485-489a-920e-b3e88a6ccce3}", 1, log);
+                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Authentication\LogonUI\BootAnimation", "DisableStartupSound", 1, log);
                     }
                     else
                     {
-                        RegistryHelper.SetDword(pers, "AppsUseLightTheme", 1);
-                        RegistryHelper.SetDword(pers, "SystemUsesLightTheme", 1);
+                        RegistryHelper.SetDword(pers, "AppsUseLightTheme", 1, log);
+                        RegistryHelper.SetDword(pers, "SystemUsesLightTheme", 1, log);
                         RegistryHelper.DeleteValue(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel", "{2cc5ca98-6485-489a-920e-b3e88a6ccce3}");
-                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Authentication\LogonUI\BootAnimation", "DisableStartupSound", 0);
+                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Authentication\LogonUI\BootAnimation", "DisableStartupSound", 0, log);
                     }
                     break;
                 }
                 case "HideExplorerClutter":
                 {
                     int val = apply ? 0 : 1;
-                    RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Classes\CLSID\{e88865ea-0e1c-4e20-9aa6-edcd0212c87c}", "System.IsPinnedToNameSpaceTree", val);
-                    RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Classes\CLSID\{018D5C66-4533-4307-9B53-224DE2ED1FE6}", "System.IsPinnedToNameSpaceTree", val);
+                    RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Classes\CLSID\{e88865ea-0e1c-4e20-9aa6-edcd0212c87c}", "System.IsPinnedToNameSpaceTree", val, log);
+                    RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Classes\CLSID\{018D5C66-4533-4307-9B53-224DE2ED1FE6}", "System.IsPinnedToNameSpaceTree", val, log);
                     break;
                 }
                 case "DisableAccessibilityShortcuts":
                 {
-                    RegistryHelper.SetString(@"HKEY_CURRENT_USER\Control Panel\Accessibility\StickyKeys", "Flags", apply ? "506" : "510");
-                    RegistryHelper.SetString(@"HKEY_CURRENT_USER\Control Panel\Accessibility\Keyboard Response", "Flags", apply ? "122" : "126");
-                    RegistryHelper.SetString(@"HKEY_CURRENT_USER\Control Panel\Accessibility\ToggleKeys", "Flags", apply ? "58" : "62");
-                    RegistryHelper.SetString(@"HKEY_CURRENT_USER\Control Panel\Accessibility\MouseKeys", "Flags", apply ? "58" : "62");
-                    RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Narrator\NoRoam", "WinEnterLaunchEnabled", apply ? 0 : 1);
+                    RegistryHelper.SetString(@"HKEY_CURRENT_USER\Control Panel\Accessibility\StickyKeys", "Flags", apply ? "506" : "510", log);
+                    RegistryHelper.SetString(@"HKEY_CURRENT_USER\Control Panel\Accessibility\Keyboard Response", "Flags", apply ? "122" : "126", log);
+                    RegistryHelper.SetString(@"HKEY_CURRENT_USER\Control Panel\Accessibility\ToggleKeys", "Flags", apply ? "58" : "62", log);
+                    RegistryHelper.SetString(@"HKEY_CURRENT_USER\Control Panel\Accessibility\MouseKeys", "Flags", apply ? "58" : "62", log);
+                    RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Narrator\NoRoam", "WinEnterLaunchEnabled", apply ? 0 : 1, log);
                     break;
                 }
                 case "GamingPipelineClean":
                 {
                     if (apply)
                     {
-                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\GameDVR", "AllowGameDVR", 0);
-                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\GameDVR", "AppCaptureEnabled", 0);
-                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\GameDVR", "HistoricalCaptureEnabled", 0);
-                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\System\GameConfigStore", "GameDVR_Enabled", 0);
-                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\GameBar", "AutoGameModeEnabled", 1);
-                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\GameBar", "UseNexusForGameBarEnabled", 0);
-                        RegistryHelper.SetString(@"HKEY_CURRENT_USER\Software\Microsoft\DirectX\UserGpuPreferences", "DirectXUserGlobalSettings", "SwapEffectUpgradeEnable=1;VRROptimizeEnable=1;AutoHDREnable=1;");
-                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\GraphicsDrivers", "HwSchMode", 2);
+                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\GameDVR", "AllowGameDVR", 0, log);
+                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\GameDVR", "AppCaptureEnabled", 0, log);
+                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\GameDVR", "HistoricalCaptureEnabled", 0, log);
+                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\System\GameConfigStore", "GameDVR_Enabled", 0, log);
+                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\GameBar", "AutoGameModeEnabled", 1, log);
+                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\GameBar", "UseNexusForGameBarEnabled", 0, log);
+                        RegistryHelper.SetString(@"HKEY_CURRENT_USER\Software\Microsoft\DirectX\UserGpuPreferences", "DirectXUserGlobalSettings", "SwapEffectUpgradeEnable=1;VRROptimizeEnable=1;AutoHDREnable=1;", log);
+                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\GraphicsDrivers", "HwSchMode", 2, log);
                     }
                     else
                     {
                         RegistryHelper.DeleteValue(Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\GameDVR", "AllowGameDVR");
-                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\GameDVR", "AppCaptureEnabled", 1);
-                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\System\GameConfigStore", "GameDVR_Enabled", 1);
-                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\GameBar", "UseNexusForGameBarEnabled", 1);
-                        RegistryHelper.SetString(@"HKEY_CURRENT_USER\Software\Microsoft\DirectX\UserGpuPreferences", "DirectXUserGlobalSettings", "SwapEffectUpgradeEnable=1;VRROptimizeEnable=1;AutoHDREnable=0;");
+                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\GameDVR", "AppCaptureEnabled", 1, log);
+                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\System\GameConfigStore", "GameDVR_Enabled", 1, log);
+                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\GameBar", "UseNexusForGameBarEnabled", 1, log);
+                        RegistryHelper.SetString(@"HKEY_CURRENT_USER\Software\Microsoft\DirectX\UserGpuPreferences", "DirectXUserGlobalSettings", "SwapEffectUpgradeEnable=1;VRROptimizeEnable=1;AutoHDREnable=0;", log);
                     }
                     break;
                 }
@@ -505,14 +506,14 @@ public static class SystemTweaksService
                     const string dg = @"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\DeviceGuard";
                     if (apply)
                     {
-                        RegistryHelper.SetDword(dg, "EnableVirtualizationBasedSecurity", 0);
-                        RegistryHelper.SetDword(dg + @"\Scenarios\HypervisorEnforcedCodeIntegrity", "Enabled", 0);
-                        RegistryHelper.SetDword(dg + @"\Scenarios\KernelShadowStacks", "Enabled", 0);
+                        RegistryHelper.SetDword(dg, "EnableVirtualizationBasedSecurity", 0, log);
+                        RegistryHelper.SetDword(dg + @"\Scenarios\HypervisorEnforcedCodeIntegrity", "Enabled", 0, log);
+                        RegistryHelper.SetDword(dg + @"\Scenarios\KernelShadowStacks", "Enabled", 0, log);
                     }
                     else
                     {
-                        RegistryHelper.SetDword(dg, "EnableVirtualizationBasedSecurity", 1);
-                        RegistryHelper.SetDword(dg + @"\Scenarios\HypervisorEnforcedCodeIntegrity", "Enabled", 1);
+                        RegistryHelper.SetDword(dg, "EnableVirtualizationBasedSecurity", 1, log);
+                        RegistryHelper.SetDword(dg + @"\Scenarios\HypervisorEnforcedCodeIntegrity", "Enabled", 1, log);
                         RegistryHelper.DeleteValue(Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\KernelShadowStacks", "Enabled");
                     }
                     break;
@@ -521,8 +522,8 @@ public static class SystemTweaksService
                 {
                     if (apply)
                     {
-                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\GraphicsDrivers", "CABCOption", 0);
-                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\VideoSettings", "EnableHDRForPlayback", 1);
+                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\GraphicsDrivers", "CABCOption", 0, log);
+                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\VideoSettings", "EnableHDRForPlayback", 1, log);
                         try
                         {
                             using var mds = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\GraphicsDrivers\MonitorDataStore", writable: false);
@@ -538,8 +539,20 @@ public static class SystemTweaksService
                     }
                     else
                     {
-                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\GraphicsDrivers", "CABCOption", 2);
-                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\VideoSettings", "EnableHDRForPlayback", 0);
+                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\GraphicsDrivers", "CABCOption", 2, log);
+                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\VideoSettings", "EnableHDRForPlayback", 0, log);
+                        try
+                        {
+                            using var mds = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\GraphicsDrivers\MonitorDataStore", writable: false);
+                            if (mds != null)
+                            {
+                                foreach (string sub in mds.GetSubKeyNames())
+                                {
+                                    RegistryHelper.DeleteValue(Registry.LocalMachine, $@"SYSTEM\CurrentControlSet\Control\GraphicsDrivers\MonitorDataStore\{sub}", "AutoColorManagementEnabled");
+                                }
+                            }
+                        }
+                        catch { }
                     }
                     break;
                 }
@@ -586,7 +599,9 @@ public static class SystemTweaksService
                         };
                     foreach (var c in cmds) await ProcessHelper.RunAsync("powercfg.exe", c, 15_000);
                     if (apply)
-                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\FlyoutMenuSettings", "ShowHibernateOption", 0);
+                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\FlyoutMenuSettings", "ShowHibernateOption", 0, log);
+                    else
+                        RegistryHelper.DeleteValue(Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\FlyoutMenuSettings", "ShowHibernateOption");
                     break;
                 }
                 case "DisableModernStandbyNet":
@@ -607,60 +622,63 @@ public static class SystemTweaksService
                     break;
                 }
                 case "DisableFastStartup":
-                    RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Session Manager\Power", "HiberbootEnabled", apply ? 0 : 1);
+                    RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Session Manager\Power", "HiberbootEnabled", apply ? 0 : 1, log);
                     break;
 
                 case "DisableUacPrompts":
                 {
                     const string uac = @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System";
-                    RegistryHelper.SetDword(uac, "ConsentPromptBehaviorAdmin", apply ? 0 : 5);
-                    RegistryHelper.SetDword(uac, "PromptOnSecureDesktop", apply ? 0 : 1);
-                    RegistryHelper.SetDword(uac, "EnableLUA", 1);
+                    RegistryHelper.SetDword(uac, "ConsentPromptBehaviorAdmin", apply ? 0 : 5, log);
+                    RegistryHelper.SetDword(uac, "PromptOnSecureDesktop", apply ? 0 : 1, log);
+                    RegistryHelper.SetDword(uac, "EnableLUA", 1, log);
                     break;
                 }
                 case "KeepCommDucking80":
-                    RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Multimedia\Audio", "UserDuckingPreference", apply ? 1 : 3);
+                    RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Multimedia\Audio", "UserDuckingPreference", apply ? 1 : 3, log);
                     break;
 
                 case "WinhanceExtrasUserPrefs":
                 {
                     const string ssKey = @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy";
                     const string pvKey = @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows Photo Viewer\Capabilities\FileAssociations";
+                    string[] photoExts = { ".bmp", ".dib", ".gif", ".jfif", ".jpe", ".jpeg", ".jpg", ".jxr", ".png", ".tif", ".tiff", ".wdp" };
                     if (apply)
                     {
                         await ProcessHelper.RunPowerShellAsync("Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope LocalMachine -Force -ErrorAction SilentlyContinue", 15_000);
-                        RegistryHelper.SetDword(ssKey, "01", 1);
-                        RegistryHelper.SetDword(ssKey, "2048", 7);
-                        RegistryHelper.SetDword(ssKey, "04", 1);
-                        RegistryHelper.SetDword(ssKey, "08", 1);
-                        RegistryHelper.SetDword(ssKey, "256", 30);
-                        RegistryHelper.SetDword(ssKey, "32", 0);
-                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control", "ServicesPipeTimeout", 30000);
+                        RegistryHelper.SetDword(ssKey, "01", 1, log);
+                        RegistryHelper.SetDword(ssKey, "2048", 7, log);
+                        RegistryHelper.SetDword(ssKey, "04", 1, log);
+                        RegistryHelper.SetDword(ssKey, "08", 1, log);
+                        RegistryHelper.SetDword(ssKey, "256", 30, log);
+                        RegistryHelper.SetDword(ssKey, "32", 0, log);
+                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control", "ServicesPipeTimeout", 30000, log);
                         await ProcessHelper.RunAsync("schtasks.exe", "/Change /TN \"\\Microsoft\\Windows\\Maps\\MapsUpdateTask\" /Disable", 15_000);
-                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\DWM", "AlwaysHibernateThumbnails", 0);
-                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\Windows.SystemToast.StartupApp", "Enabled", 0);
-                        foreach (string ext in new[] { ".bmp", ".dib", ".gif", ".jfif", ".jpe", ".jpeg", ".jpg", ".jxr", ".png", ".tif", ".tiff", ".wdp" })
-                            RegistryHelper.SetString(pvKey, ext, "PhotoViewer.FileAssoc.Tiff");
+                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\DWM", "AlwaysHibernateThumbnails", 0, log);
+                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\Windows.SystemToast.StartupApp", "Enabled", 0, log);
+                        foreach (string ext in photoExts)
+                            RegistryHelper.SetString(pvKey, ext, "PhotoViewer.FileAssoc.Tiff", log);
                     }
                     else
                     {
-                        RegistryHelper.SetDword(ssKey, "01", 0);
+                        RegistryHelper.SetDword(ssKey, "01", 0, log);
                         RegistryHelper.DeleteValue(Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Control", "ServicesPipeTimeout");
                         await ProcessHelper.RunAsync("schtasks.exe", "/Change /TN \"\\Microsoft\\Windows\\Maps\\MapsUpdateTask\" /Enable", 15_000);
-                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\DWM", "AlwaysHibernateThumbnails", 1);
-                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\Windows.SystemToast.StartupApp", "Enabled", 1);
+                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\DWM", "AlwaysHibernateThumbnails", 1, log);
+                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\Windows.SystemToast.StartupApp", "Enabled", 1, log);
+                        foreach (string ext in photoExts)
+                            RegistryHelper.DeleteValue(Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows Photo Viewer\Capabilities\FileAssociations", ext);
                     }
                     break;
                 }
                 case "DisableBitlockerAuto":
-                    if (apply) RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\BitLocker", "PreventDeviceEncryption", 1);
+                    if (apply) RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\BitLocker", "PreventDeviceEncryption", 1, log);
                     else RegistryHelper.DeleteValue(Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Control\BitLocker", "PreventDeviceEncryption");
                     break;
 
                 case "DisableDeliveryOpt":
                     if (apply)
                     {
-                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization", "DODownloadMode", 0);
+                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization", "DODownloadMode", 0, log);
                         RegistryHelper.SetDword(@"HKEY_USERS\S-1-5-20\Software\Microsoft\Windows\CurrentVersion\DeliveryOptimization\Settings", "DownloadMode", 0);
                     }
                     else
@@ -671,27 +689,27 @@ public static class SystemTweaksService
                     break;
 
                 case "PreventAutoReboot":
-                    if (apply) RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU", "NoAutoRebootWithLoggedOnUsers", 1);
+                    if (apply) RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU", "NoAutoRebootWithLoggedOnUsers", 1, log);
                     else RegistryHelper.DeleteValue(Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU", "NoAutoRebootWithLoggedOnUsers");
                     break;
 
                 case "FixMpoOverlayMinFps":
-                    if (apply) RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\Dwm", "OverlayMinFPS", 0);
+                    if (apply) RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\Dwm", "OverlayMinFPS", 0, log);
                     else RegistryHelper.DeleteValue(Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows\Dwm", "OverlayMinFPS");
                     break;
 
                 case "HideSettingsHomePage":
-                    if (apply) RegistryHelper.SetString(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer", "SettingsPageVisibility", "hide:home");
+                    if (apply) RegistryHelper.SetString(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer", "SettingsPageVisibility", "hide:home", log);
                     else RegistryHelper.DeleteValue(Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer", "SettingsPageVisibility");
                     break;
 
                 case "DisableDriverUpdatesWU":
-                    if (apply) RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate", "ExcludeWUDriversInQualityUpdate", 1);
+                    if (apply) RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate", "ExcludeWUDriversInQualityUpdate", 1, log);
                     else RegistryHelper.DeleteValue(Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate", "ExcludeWUDriversInQualityUpdate");
                     break;
 
                 case "DisableTelemetryOptional":
-                    if (apply) RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\DataCollection", "AllowTelemetry", 0);
+                    if (apply) RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\DataCollection", "AllowTelemetry", 0, log);
                     else RegistryHelper.DeleteValue(Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\DataCollection", "AllowTelemetry");
                     break;
             }
@@ -752,7 +770,7 @@ public static class SystemTweaksService
     }
 
     public static async Task<double> InvokeDeepCleanupAsync(
-        bool cleanTempWu, bool cleanShaders, bool cleanDelivWer, bool flushDns, bool runDism, Action<string>? log)
+        bool cleanTempWu, bool cleanShaders, bool cleanDelivWer, bool flushDns, bool runDism, Action<string>? log, bool runSfc = false)
     {
         long total = 0;
         string winDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
@@ -817,9 +835,44 @@ public static class SystemTweaksService
             log?.Invoke($"[تم] انتهى تنظيف WinSxS عبر DISM (رمز الانتهاء: {r.ExitCode}).");
         }
 
+        if (runSfc)
+        {
+            log?.Invoke("تشغيل فحص سلامة ملفات النظام (sfc /scannow) — قد يستغرق بضع دقائق...");
+            var r = await ProcessHelper.RunAsync("sfc.exe", "/scannow", 360_000);
+            log?.Invoke($"[تم] اكتمل فحص سلامة ملفات النظام SFC (رمز الانتهاء: {r.ExitCode}).");
+        }
+
         double mb = Math.Round(total / (1024.0 * 1024.0), 2);
         log?.Invoke($"[تم] اكتمل التنظيف العميق — تم تحرير {mb} MB من الملفات المؤقتة والكاش.");
         return mb;
+    }
+
+    public static string? SaveHealthComparisonReport(
+        string logsDir, SystemHealthSnapshot before, SystemHealthSnapshot after, string operationTitle)
+    {
+        try
+        {
+            Directory.CreateDirectory(logsDir);
+            string path = Path.Combine(logsDir, $"Report_{DateTime.Now:yyyyMMdd_HHmmss}.txt");
+            double ramDiffMb = Math.Round((before.UsedRamGB - after.UsedRamGB) * 1024.0, 1);
+            int procDiff = before.Processes - after.Processes;
+            double diskDiffGb = Math.Round(after.CFreeGB - before.CFreeGB, 2);
+
+            string content =
+                $"============================================================{Environment.NewLine}" +
+                $"  Win11 Post-Format Cleaner v{App.AppVersion} — By {App.AuthorName} ({App.AuthorEmail}){Environment.NewLine}" +
+                $"  تقرير مقارنة الأداء: {operationTitle}{Environment.NewLine}" +
+                $"  التاريخ: {DateTime.Now:yyyy-MM-dd HH:mm:ss}{Environment.NewLine}" +
+                $"============================================================{Environment.NewLine}" +
+                $"• استهلاك الرام (قبل -> بعد): {before.UsedRamGB} GB ({before.RamPercent}%) -> {after.UsedRamGB} GB ({after.RamPercent}%) | الوفر: {ramDiffMb} MB{Environment.NewLine}" +
+                $"• العمليات النشطة (قبل -> بعد): {before.Processes} -> {after.Processes} | الفرق: {procDiff}{Environment.NewLine}" +
+                $"• المساحة الحرة على C: (قبل -> بعد): {before.CFreeGB} GB -> {after.CFreeGB} GB | الزيادة: {diskDiffGb} GB{Environment.NewLine}" +
+                $"• حالة خدمة WSAIFabricSvc: {before.WSAIFabric} -> {after.WSAIFabric}{Environment.NewLine}";
+
+            File.WriteAllText(path, content, System.Text.Encoding.UTF8);
+            return path;
+        }
+        catch { return null; }
     }
 
     public static async Task<string?> GenerateSleepStudyReportAsync(string logsDir, Action<string>? log)

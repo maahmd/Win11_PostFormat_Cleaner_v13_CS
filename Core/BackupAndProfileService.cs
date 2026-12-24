@@ -72,7 +72,14 @@ public static class BackupAndProfileService
             ("12_WindowsUpdatePolicy.reg", @"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate"),
             ("13_DeliveryOptPolicy.reg",   @"HKLM\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization"),
             ("14_PaintPolicies.reg",       @"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Paint"),
-            ("15_NotepadPolicies.reg",     @"HKLM\SOFTWARE\Policies\WindowsNotepad")
+            ("15_NotepadPolicies.reg",     @"HKLM\SOFTWARE\Policies\WindowsNotepad"),
+            ("16_DeviceGuard_VBS.reg",     @"HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard"),
+            ("17_SystemPolicies_UAC.reg",  @"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System"),
+            ("18_GraphicsDrivers_OLED.reg",@"HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers"),
+            ("19_SessionManagerPower.reg", @"HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Power"),
+            ("20_ExplorerSerialize.reg",   @"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize"),
+            ("21_GameDVRPolicy.reg",       @"HKLM\SOFTWARE\Policies\Microsoft\Windows\GameDVR"),
+            ("22_DirectXUserGpuPrefs.reg", @"HKCU\Software\Microsoft\DirectX\UserGpuPreferences")
         };
 
         int exported = 0;
@@ -85,6 +92,7 @@ public static class BackupAndProfileService
 
         const string restoreBat =
             "@echo off\r\n" +
+            "chcp 65001 >nul\r\n" +
             "net session >nul 2>&1\r\n" +
             "if %errorlevel% neq 0 (\r\n" +
             "    powershell -NoProfile -Command \"Start-Process -FilePath '%~f0' -Verb RunAs\"\r\n" +
@@ -97,8 +105,8 @@ public static class BackupAndProfileService
             "echo Done! Please restart Windows.\r\n" +
             "pause\r\n";
 
-        File.WriteAllText(Path.Combine(dir, "Restore_This_Backup.bat"), restoreBat, Encoding.ASCII);
-        log?.Invoke($"[تم] تم حفظ نسخة احتياطية للريجستري ({exported} مفاتيح) في: Backups\\Backup_{stamp}");
+        await File.WriteAllTextAsync(Path.Combine(dir, "Restore_This_Backup.bat"), restoreBat, new UTF8Encoding(false));
+        log?.Invoke($"[تم] تم حفظ نسخة احتياطية موسّعة للريجستري ({exported} مفتاحاً) في: Backups\\Backup_{stamp}");
         return dir;
     }
 

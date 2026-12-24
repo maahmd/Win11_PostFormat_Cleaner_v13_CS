@@ -8,11 +8,18 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>Win11Cleaner</AssemblyName>
     <RootNamespace>Win11Cleaner</RootNamespace>
-    <Version>13.0.2</Version>
-    <AssemblyVersion>13.0.2.0</AssemblyVersion>
-    <FileVersion>13.0.2.0</FileVersion>
+    <Version>13.1.0</Version>
+    <InformationalVersion>13.1.0</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <AssemblyVersion>13.1.0.0</AssemblyVersion>
+    <FileVersion>13.1.0.0</FileVersion>
+    <Authors>Mohamad Saad (maahmd@gmail.com)</Authors>
+    <Company>Mohamad Saad</Company>
+    <Copyright>Copyright © 2026 Mohamad Saad (maahmd@gmail.com)</Copyright>
+    <PackageProjectUrl>https://github.com/maahmd/Win11_PostFormat_Cleaner_v13_CS</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/maahmd/Win11_PostFormat_Cleaner_v13_CS</RepositoryUrl>
     <Product>Win11 Post-Format Cleaner &amp; System Control Suite</Product>
-    <Description>Native C# + WPF-UI Windows 11 Post-Format Cleaner (OLED + Gaming + Insider Safe)</Description>
+    <Description>Native C# + WPF-UI Windows 11 Post-Format Cleaner by Mohamad Saad (OLED + Gaming + Insider Safe)</Description>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
 

@@ -1,7 +1,7 @@
 {
-  "SchemaVersion": "13.0",
+  "SchemaVersion": "13.1",
   "ProfileName": "بروفايل التنظيف والتحكم النهائي (Winhance + OLED + Auto HDR + Insider Safe)",
-  "CreatedAt": "2026-12-21",
+  "CreatedAt": "2026-12-24",
   "Policies": {
     "RemoveEdge": true,
     "BlockEdge": true,
@@ -57,6 +57,8 @@
     "Microsoft.OutlookForWindows",
     "Microsoft.Copilot",
     "Microsoft.Windows.Copilot",
+    "Microsoft.Windows.Ai.Copilot.Provider",
+    "Microsoft.Edge.GameAssist",
     "MicrosoftWindows.Client.WebExperience",
     "MicrosoftCorporationII.QuickAssist"
   ]

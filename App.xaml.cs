@@ -7,7 +7,17 @@ namespace Win11Cleaner;
 
 public partial class App : Application
 {
-    public const string AppVersion = "13.0.2";
+    public const string AuthorName = "Mohamad Saad";
+    public const string AuthorEmail = "maahmd@gmail.com";
+    public const string RepoUrl = "https://github.com/maahmd/Win11_PostFormat_Cleaner_v13_CS";
+
+    public static string AppVersion { get; } = ResolveVersion();
+
+    private static string ResolveVersion()
+    {
+        var v = typeof(App).Assembly.GetName().Version;
+        return v != null ? $"{v.Major}.{v.Minor}.{Math.Max(0, v.Build)}" : "13.1.0";
+    }
 
     private async void Application_Startup(object sender, StartupEventArgs e)
     {

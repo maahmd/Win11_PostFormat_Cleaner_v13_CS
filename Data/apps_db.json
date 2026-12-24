@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "db_version": "2026.12.19",
+  "db_version": "2026.12.23",
   "apps": {
     "Microsoft.BingNews": {
       "Risk": "SAFE",
@@ -248,6 +248,66 @@
       "Friendly": "Microsoft Edge (مكوّن المتجر)",
       "Note": "بقايا متصفح Edge (يحافظ على WebView2)"
     },
+    "Microsoft.Edge.GameAssist": {
+      "Risk": "SAFE",
+      "RiskAr": "آمن",
+      "Friendly": "Microsoft Edge Game Assist (طبقة ألعاب Edge)",
+      "Note": "طبقة متصفح Edge الخفية داخل الألعاب في 24H2/25H2 — آمنة تماماً للإزالة"
+    },
+    "Microsoft.Windows.Ai.Copilot.Provider": {
+      "Risk": "SAFE",
+      "RiskAr": "آمن",
+      "Friendly": "مزوّد ذكاء Copilot (Copilot Provider)",
+      "Note": "حزمة مزوّد Copilot التكميلية في ويندوز — آمنة للإزالة"
+    },
+    "Microsoft.MicrosoftPCManager": {
+      "Risk": "SAFE",
+      "RiskAr": "آمن",
+      "Friendly": "Microsoft PC Manager (نسخة المتجر)",
+      "Note": "أداة تنظيف ترويجية من مايكروسوفت — آمنة للإزالة"
+    },
+    "Microsoft.Office.ActionsServer": {
+      "Risk": "SAFE",
+      "RiskAr": "آمن",
+      "Friendly": "خادم إجراءات ذكاء أوفيس (Office Actions Server)",
+      "Note": "خدمة خلفية لإجراءات الذكاء الاصطناعي في Office — آمنة للإزالة"
+    },
+    "aimgr": {
+      "Risk": "SAFE",
+      "RiskAr": "آمن",
+      "Friendly": "مدير ذكاء أوفيس المحلي (Office AI Manager)",
+      "Note": "وسيط طلبات الذكاء الاصطناعي المحلية لتطبيقات Office — آمن للإزالة"
+    },
+    "Microsoft.WritingAssistant": {
+      "Risk": "SAFE",
+      "RiskAr": "آمن",
+      "Friendly": "مساعد الكتابة الذكي (Office Writing Assistant)",
+      "Note": "مساعد ذكاء اصطناعي لإعادة الصياغة في Office — آمن للإزالة"
+    },
+    "Microsoft.NetworkSpeedTest": {
+      "Risk": "SAFE",
+      "RiskAr": "آمن",
+      "Friendly": "اختبار سرعة الشبكة (Network Speed Test)",
+      "Note": "تطبيق قياس سرعة اتصال إضافي — آمن للإزالة"
+    },
+    "Microsoft.Office.Sway": {
+      "Risk": "SAFE",
+      "RiskAr": "آمن",
+      "Friendly": "عروض Office Sway",
+      "Note": "تطبيق عروض تفاعلية سحابي — آمن للإزالة"
+    },
+    "MicrosoftCorporationII.Windows365": {
+      "Risk": "SAFE",
+      "RiskAr": "آمن",
+      "Friendly": "تطبيق Windows App (Windows 365 السحابي)",
+      "Note": "عميل الحوسبة السحابية البديل لـ Remote Desktop — آمن إن لم تستخدمه"
+    },
+    "Microsoft.OneDriveSync": {
+      "Risk": "SAFE",
+      "RiskAr": "آمن",
+      "Friendly": "عميل مزامنة OneDrive (نسخة المتجر)",
+      "Note": "حزمة المتجر لـ OneDrive — آمنة للإزالة إن لم تستخدم السحابة"
+    },
     "Microsoft.YourPhone": {
       "Risk": "CAUTION",
       "RiskAr": "حذر",
@@ -367,6 +427,78 @@
       "RiskAr": "حذر",
       "Friendly": "OneNote (نسخة المتجر)",
       "Note": "تطبيق ملاحظات — احذفه فقط إن لم تستخدمه"
+    },
+    "Microsoft.SurfaceHub": {
+      "Risk": "CAUTION",
+      "RiskAr": "حذر",
+      "Friendly": "إعدادات أجهزة Surface",
+      "Note": "خاص بأجهزة Microsoft Surface فقط — آمن للإزالة على باقي الحواسيب"
+    },
+    "Microsoft.OneDrive.Photos": {
+      "Risk": "CAUTION",
+      "RiskAr": "حذر",
+      "Friendly": "ملحق صور OneDrive",
+      "Note": "مزامنة سحابة OneDrive داخل تطبيق الصور — اختياري"
+    },
+    "Microsoft.Edge": {
+      "Risk": "CAUTION",
+      "RiskAr": "حذر",
+      "Friendly": "متصفح Microsoft Edge (واجهة النظام)",
+      "Note": "يُفضّل اجتثاثه بالكامل عبر قسم (Edge والذكاء) مع حماية WebView2"
+    },
+    "Microsoft.OneDrive": {
+      "Risk": "CAUTION",
+      "RiskAr": "حذر",
+      "Friendly": "سحابة Microsoft OneDrive",
+      "Note": "يُفضّل إيقافه عبر قفل OneDrive في قسم (Edge والذكاء)"
+    },
+    "MicrosoftWindows.Client.AIX": {
+      "Risk": "CAUTION",
+      "RiskAr": "حذر",
+      "Friendly": "منصة ذكاء ويندوز (Windows AI Experience)",
+      "Note": "متقدم (لا يُعاد من المتجر): يغذي Click to Do وCopilot في النظام"
+    },
+    "MicrosoftWindows.Client.CoPilot": {
+      "Risk": "CAUTION",
+      "RiskAr": "حذر",
+      "Friendly": "عميل Copilot النظامي (Shell Client)",
+      "Note": "متقدم (لا يُعاد من المتجر): مكوّن تكامل زر Copilot في الواجهة"
+    },
+    "WindowsWorkload.*": {
+      "Risk": "CAUTION",
+      "RiskAr": "حذر",
+      "Friendly": "نماذج الذكاء الاصطناعي المحلية (AI Workloads)",
+      "Note": "متقدم (لا يُعاد من المتجر): نماذج OCR والصور المغذية لخدمة WSAIFabricSvc"
+    },
+    "MicrosoftWindows.Voiess": {
+      "Risk": "CAUTION",
+      "RiskAr": "حذر",
+      "Friendly": "حزمة صوت Copilot+ PC (Voiess)",
+      "Note": "متقدم (أجهزة NPU): حزمة ذكاء صوتي غير قابلة لإعادة التثبيت من المتجر"
+    },
+    "MicrosoftWindows.Speion": {
+      "Risk": "CAUTION",
+      "RiskAr": "حذر",
+      "Friendly": "حزمة نطق Copilot+ PC (Speion)",
+      "Note": "متقدم (أجهزة NPU): حزمة تعرف صوتي غير قابلة لإعادة التثبيت من المتجر"
+    },
+    "MicrosoftWindows.Livtop": {
+      "Risk": "CAUTION",
+      "RiskAr": "حذر",
+      "Friendly": "حزمة ترجمة Copilot+ PC (Livtop)",
+      "Note": "متقدم (أجهزة NPU): حزمة ترجمة حية غير قابلة لإعادة التثبيت من المتجر"
+    },
+    "MicrosoftWindows.InpApp": {
+      "Risk": "CAUTION",
+      "RiskAr": "حذر",
+      "Friendly": "حزمة إدخال Copilot+ PC (InpApp)",
+      "Note": "متقدم (أجهزة NPU): حزمة إدخال ذكي غير قابلة لإعادة التثبيت من المتجر"
+    },
+    "MicrosoftWindows.Filons": {
+      "Risk": "CAUTION",
+      "RiskAr": "حذر",
+      "Friendly": "حزمة ملفات Copilot+ PC (Filons)",
+      "Note": "متقدم (أجهزة NPU): حزمة إجراءات ملفات ذكية غير قابلة لإعادة التثبيت"
     },
     "Microsoft.WindowsStore": {
       "Risk": "DANGER",

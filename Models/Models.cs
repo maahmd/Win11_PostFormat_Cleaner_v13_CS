@@ -127,7 +127,7 @@ public sealed class PolicySelections
 
 public sealed class UserProfileModel
 {
-    public string SchemaVersion { get; set; } = "13.0";
+    public string SchemaVersion { get; set; } = "13.1";
     public string ProfileName { get; set; } = "default_profile";
     public string CreatedAt { get; set; } = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
     public PolicySelections Policies { get; set; } = new();

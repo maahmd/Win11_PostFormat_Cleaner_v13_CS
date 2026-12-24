@@ -4,6 +4,7 @@ using System.IO;
 using System.Text;
 using System.Windows;
 using System.Windows.Data;
+using System.Windows.Input;
 using System.Windows.Media;
 using Microsoft.Win32;
 using Wpf.Ui.Appearance;
@@ -24,6 +25,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     private readonly ICollectionView _tweaksView;
 
     private UpdateCheckResult? _pendingUpdate;
+    private Task? _startupLoadTask;
     private bool _isBusy;
     private bool _logExpanded = true;
     private bool _suppressDangerCheck;
@@ -31,6 +33,10 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     public MainWindow()
     {
         InitializeComponent();
+
+        Title = $"منظّف ومتحكّم ويندوز 11 بعد الفرمتة — v{App.AppVersion} | {App.AuthorName}";
+        mainTitleBar.Title = $"منظّف ومتحكّم ويندوز 11 بعد الفرمتة — الإصدار v{App.AppVersion} | {App.AuthorName}";
+        txtSidebarVer.Text = $"v{App.AppVersion}  •  C# Native Mica";
 
         _settings = BackupAndProfileService.LoadSettings(RuntimePaths.SettingsPath);
         _logFile = Path.Combine(RuntimePaths.LogsDir, $"Run_{DateTime.Now:yyyyMMdd_HHmmss}.log");
@@ -76,17 +82,39 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             Resources["FgPrimary"] = BrushOf("#F3F5F9");
             Resources["FgSecondary"] = BrushOf("#A6AEBE");
             Resources["AccentSoft"] = BrushOf("#CC1D3254");
+            Resources["WarningBg"] = BrushOf("#CC362C14");
+            Resources["WarningFg"] = BrushOf("#FDE68A");
+
+            Resources["RowOkBg"] = BrushOf("#142C1F");
+            Resources["RowOkFg"] = BrushOf("#B4F5CC");
+            Resources["RowWarnBg"] = BrushOf("#342A14");
+            Resources["RowWarnFg"] = BrushOf("#FDE68A");
+            Resources["RowDangerBg"] = BrushOf("#3A1818");
+            Resources["RowDangerFg"] = BrushOf("#FCA5A5");
+            Resources["RowUnknownBg"] = BrushOf("#162940");
+            Resources["RowUnknownFg"] = BrushOf("#BAE6FD");
         }
         else
         {
             Resources["BgNav"] = BrushOf("#99EAECEF");
-            Resources["BgCard"] = BrushOf("#D8FFFFFF");
+            Resources["BgCard"] = BrushOf("#E6FFFFFF");
             Resources["BgNavSelected"] = BrushOf("#CCDCE6F5");
             Resources["BgHover"] = BrushOf("#99E2E8F0");
-            Resources["BorderCard"] = BrushOf("#33000000");
+            Resources["BorderCard"] = BrushOf("#28000000");
             Resources["FgPrimary"] = BrushOf("#111827");
             Resources["FgSecondary"] = BrushOf("#4B5563");
-            Resources["AccentSoft"] = BrushOf("#E01D4ED8");
+            Resources["AccentSoft"] = BrushOf("#E8EFFD");
+            Resources["WarningBg"] = BrushOf("#FEF3C7");
+            Resources["WarningFg"] = BrushOf("#92400E");
+
+            Resources["RowOkBg"] = BrushOf("#DCFCE7");
+            Resources["RowOkFg"] = BrushOf("#14532D");
+            Resources["RowWarnBg"] = BrushOf("#FEF3C7");
+            Resources["RowWarnFg"] = BrushOf("#78350F");
+            Resources["RowDangerBg"] = BrushOf("#FEE2E2");
+            Resources["RowDangerFg"] = BrushOf("#7F1D1D");
+            Resources["RowUnknownBg"] = BrushOf("#E0F2FE");
+            Resources["RowUnknownFg"] = BrushOf("#0C4A6E");
         }
         _settings.Theme = isDark ? "Dark" : "Light";
     }
@@ -156,6 +184,12 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         SetBusy(true, title);
         try
         {
+            if (_startupLoadTask is { IsCompleted: false })
+            {
+                SetProgress(0, 1, "انتظار اكتمال الفحص الأولي السريع...", indeterminate: true);
+                try { await _startupLoadTask; } catch { }
+                SetProgress(0, 1, title, indeterminate: true);
+            }
             await work();
             SetBusy(false);
         }
@@ -167,64 +201,68 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     }
 
     // ==================== STARTUP ====================
-private async void Window_Loaded(object sender, RoutedEventArgs e)
-{
-    AppendLog($"مرحباً بك في منظّف ومتحكّم ويندوز 11 الشامل v{App.AppVersion} (نسخة C# + WPF-UI الأصلية).");
-    if (_isInsider)
+    private async void Window_Loaded(object sender, RoutedEventArgs e)
     {
-        brdInsiderPill.Visibility = Visibility.Visible;
-        AppendLog("[حماية Insider] تم اكتشاف اشتراك Windows Insider — تم تفعيل الحماية التلقائية لمنع تعطيل Telemetry.");
-    }
-
-    // شريط تقدم خفيف فقط بدون قفل الأزرار — كل الأزرار جاهزة ومفعّلة فوراً
-    pbMain.IsIndeterminate = true;
-    txtAsyncStatus.Text = "جارٍ تحميل القوائم في الخلفية...";
-
-    try
-    {
-        // تشغيل الفحوصات الثلاثة بالتوازي (Parallel) لتقليل زمن التحميل للنصف
-        var healthAndDriftTask = Task.Run(() =>
+        AppendLog($"مرحباً بك في منظّف ومتحكّم ويندوز 11 الشامل v{App.AppVersion} — تطوير {App.AuthorName} ({App.AuthorEmail}).");
+        if (_isInsider)
         {
-            var snap = SystemTweaksService.GetSystemHealthSnapshot();
-            var drift = EdgeAndPoliciesService.GetPolicyDriftStatus();
-            return (snap, drift);
-        });
+            brdInsiderPill.Visibility = Visibility.Visible;
+            AppendLog("[حماية Insider] تم اكتشاف اشتراك Windows Insider — تم تفعيل الحماية التلقائية لمنع تعطيل Telemetry.");
+        }
 
-        var tweaksTask = Task.Run(() => SystemTweaksService.DetectAllTweaksAsync(selectDefaults: true));
-        var appsTask = Task.Run(() => AppxScannerService.ScanInstalledAppsAsync(RuntimePaths.AppsDbPath, AppendLog));
+        pbMain.IsIndeterminate = true;
+        txtAsyncStatus.Text = "جارٍ تحميل القوائم في الخلفية...";
 
-        // تعبئة الصفحة الأولى (الأقفال والرام) فوراً خلال أجزاء من الثانية
-        var (snap, drift) = await healthAndDriftTask;
-        UpdateHealthCards(snap);
-        PopulateDrift(drift);
+        _startupLoadTask = RunInitialScanAsync();
+        await _startupLoadTask;
 
-        var tweaks = await tweaksTask;
-        PopulateTweaks(tweaks);
-
-        var scan = await appsTask;
-        PopulateApps(scan, autoSelectSafe: true);
-
-        AppendLog("[جاهز] اكتمل الفحص المحلي السريع بنجاح.");
-    }
-    catch (Exception ex)
-    {
-        AppendLog($"[تنبيه] {ex.Message}");
-    }
-    finally
-    {
-        if (!_isBusy)
+        if (_settings.AutoCheckUpdatesOnStart || _settings.AutoSyncAppsDbOnStart)
         {
-            pbMain.IsIndeterminate = false;
-            pbMain.Value = 0;
-            txtAsyncStatus.Text = "جاهز — تطبيق C# أصلي غير متزامن (Async/Await)";
+            _ = CheckUpdatesSilentlyAsync();
         }
     }
 
-    if (_settings.AutoCheckUpdatesOnStart || _settings.AutoSyncAppsDbOnStart)
+    private async Task RunInitialScanAsync()
     {
-        _ = CheckUpdatesSilentlyAsync();
+        try
+        {
+            var healthAndDriftTask = Task.Run(() =>
+            {
+                var snap = SystemTweaksService.GetSystemHealthSnapshot();
+                var drift = EdgeAndPoliciesService.GetPolicyDriftStatus();
+                return (snap, drift);
+            });
+
+            var tweaksTask = Task.Run(() => SystemTweaksService.DetectAllTweaksAsync(selectDefaults: true));
+            var appsTask = Task.Run(() => AppxScannerService.ScanInstalledAppsAsync(RuntimePaths.AppsDbPath, AppendLog));
+
+            var (snap, drift) = await healthAndDriftTask;
+            UpdateHealthCards(snap);
+            PopulateDrift(drift);
+
+            var tweaks = await tweaksTask;
+            PopulateTweaks(tweaks);
+
+            var scan = await appsTask;
+            PopulateApps(scan, autoSelectSafe: true);
+
+            AppendLog("[جاهز] اكتمل الفحص المحلي السريع بنجاح.");
+        }
+        catch (Exception ex)
+        {
+            AppendLog($"[تنبيه] {ex.Message}");
+        }
+        finally
+        {
+            if (!_isBusy)
+            {
+                pbMain.IsIndeterminate = false;
+                pbMain.Value = 0;
+                txtAsyncStatus.Text = "جاهز — تطبيق C# أصلي غير متزامن (Async/Await)";
+            }
+        }
     }
-}
+
     private async Task CheckUpdatesSilentlyAsync()
     {
         try
@@ -280,6 +318,29 @@ private async void Window_Loaded(object sender, RoutedEventArgs e)
                 System.Windows.MessageBox.Show("تعذّر تثبيت UniGetUI تلقائياً. يمكنك تنزيله مباشرة من github.com/marticliment/UniGetUI", "تنبيه", MessageBoxButton.OK, MessageBoxImage.Warning);
         });
     }
+
+    // ==================== AUTHOR & QUICK DIAGNOSTIC SHORTCUTS ====================
+    private void CopyAuthorEmailToClipboard()
+    {
+        Clipboard.SetText(App.AuthorEmail);
+        AppendLog($"[تم النسخ] تم نسخ بريد المطوّر ({App.AuthorName}): {App.AuthorEmail}");
+    }
+
+    private void TxtAuthorEmail_Click(object sender, MouseButtonEventArgs e) => CopyAuthorEmailToClipboard();
+    private void BtnCopyAuthorEmail_Click(object sender, RoutedEventArgs e) => CopyAuthorEmailToClipboard();
+    private void BtnMailAuthor_Click(object sender, RoutedEventArgs e) => ProcessHelper.LaunchDetached($"mailto:{App.AuthorEmail}");
+    private void BtnOpenGithubRepo_Click(object sender, RoutedEventArgs e)
+    {
+        string repo = txtGithubRepo.Text.Trim();
+        string url = string.IsNullOrWhiteSpace(repo) ? App.RepoUrl : $"https://github.com/{repo}";
+        ProcessHelper.LaunchDetached(url);
+    }
+
+    private void BtnOpenDeviceManager_Click(object sender, RoutedEventArgs e) => ProcessHelper.LaunchDetached("devmgmt.msc");
+    private void BtnOpenStartupApps_Click(object sender, RoutedEventArgs e) => ProcessHelper.LaunchDetached("ms-settings:startupapps");
+    private void BtnOpenWindowsUpdate_Click(object sender, RoutedEventArgs e) => ProcessHelper.LaunchDetached("ms-settings:windowsupdate");
+    private void BtnOpenPowerCpl_Click(object sender, RoutedEventArgs e) => ProcessHelper.LaunchDetached("powercfg.cpl");
+    private void BtnOpenLogsFolder_Click(object sender, RoutedEventArgs e) => ProcessHelper.LaunchDetached("explorer.exe", $"\"{RuntimePaths.LogsDir}\"");
 
     // ==================== UI POPULATION HELPERS ====================
     private void UpdateHealthCards(SystemHealthSnapshot snap)
@@ -392,17 +453,18 @@ private async void Window_Loaded(object sender, RoutedEventArgs e)
                t.StatusText.Contains(q, StringComparison.OrdinalIgnoreCase);
     }
 
-private void ShowUpdateBannerIfAvailable(UpdateCheckResult upd)
-{
-    if (!upd.HasAppUpdate) return;
-    _pendingUpdate = upd;
-    string notes = (upd.Changelog ?? "").Replace("**", "").Split('\n')[0].Trim();
-    if (notes.Length > 70) notes = notes[..70] + "...";
-    txtUpdateBannerMsg.Text = string.IsNullOrEmpty(notes)
-        ? $"يتوفر إصدار جديد: v{upd.RemoteVersion} (الحالي: v{App.AppVersion})"
-        : $"يتوفر إصدار جديد: v{upd.RemoteVersion} (الحالي: v{App.AppVersion}) — {notes}";
-    brdUpdateBanner.Visibility = Visibility.Visible;
-}
+    private void ShowUpdateBannerIfAvailable(UpdateCheckResult upd)
+    {
+        if (!upd.HasAppUpdate) return;
+        _pendingUpdate = upd;
+        string notes = (upd.Changelog ?? "").Replace("**", "").Split('\n')[0].Trim();
+        if (notes.Length > 70) notes = notes[..70] + "...";
+        txtUpdateBannerMsg.Text = string.IsNullOrEmpty(notes)
+            ? $"يتوفر إصدار جديد: v{upd.RemoteVersion} (الحالي: v{App.AppVersion})"
+            : $"يتوفر إصدار جديد: v{upd.RemoteVersion} (الحالي: v{App.AppVersion}) — {notes}";
+        brdUpdateBanner.Visibility = Visibility.Visible;
+    }
+
     private async Task RunSafetyNetAsync()
     {
         if (chkAutoRegBackup.IsChecked == true)
@@ -628,11 +690,16 @@ private void ShowUpdateBannerIfAvailable(UpdateCheckResult upd)
         bool dw = chkCleanDelivWer.IsChecked == true;
         bool dns = chkFlushDns.IsChecked == true;
         bool dism = chkRunDism.IsChecked == true;
+        bool sfc = chkRunSfc.IsChecked == true;
 
         await RunBusyAsync("جارٍ تنفيذ التنظيف العميق...", async () =>
         {
-            double freed = await Task.Run(() => SystemTweaksService.InvokeDeepCleanupAsync(tWu, sh, dw, dns, dism, AppendLog));
-            UpdateHealthCards(await Task.Run(SystemTweaksService.GetSystemHealthSnapshot));
+            var before = await Task.Run(SystemTweaksService.GetSystemHealthSnapshot);
+            double freed = await Task.Run(() => SystemTweaksService.InvokeDeepCleanupAsync(tWu, sh, dw, dns, dism, AppendLog, sfc));
+            var after = await Task.Run(SystemTweaksService.GetSystemHealthSnapshot);
+            UpdateHealthCards(after);
+            string? rep = SystemTweaksService.SaveHealthComparisonReport(RuntimePaths.LogsDir, before, after, "التنظيف العميق");
+            if (rep != null) AppendLog($"[تقرير] تم حفظ تقرير المقارنة في: {rep}");
             System.Windows.MessageBox.Show($"اكتمل التنظيف العميق بنجاح! تم تحرير {freed} MB من الملفات المؤقتة والكاش.", "تم التنظيف", MessageBoxButton.OK, MessageBoxImage.Information);
         });
     }
@@ -677,7 +744,14 @@ private void ShowUpdateBannerIfAvailable(UpdateCheckResult upd)
 
         await RunBusyAsync("جارٍ تنزيل والتحقق من التحديث...", async () =>
         {
-            bool ok = await UpdaterService.DownloadAndApplySelfUpdateAsync(_pendingUpdate, AppendLog);
+            bool ok = await UpdaterService.DownloadAndApplySelfUpdateAsync(
+                _pendingUpdate,
+                AppendLog,
+                (pct, msg) =>
+                {
+                    SetProgress(pct, 100, msg, indeterminate: false);
+                    Dispatcher.InvokeAsync(() => txtUpdateBannerMsg.Text = msg);
+                });
             if (ok)
             {
                 System.Windows.MessageBox.Show("تم التحقق من التحديث! سيُغلق التطبيق ويُعاد تشغيله تلقائياً بالإصدار الجديد.", "جاري التحديث", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -738,7 +812,7 @@ private void ShowUpdateBannerIfAvailable(UpdateCheckResult upd)
 
         var prof = new UserProfileModel
         {
-            SchemaVersion = "13.0",
+            SchemaVersion = "13.1",
             ProfileName = Path.GetFileNameWithoutExtension(sfd.FileName),
             CreatedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
             Policies = new PolicySelections
@@ -805,7 +879,7 @@ private void ShowUpdateBannerIfAvailable(UpdateCheckResult upd)
     private async void BtnRunEverythingAll_Click(object sender, RoutedEventArgs e)
     {
         if (System.Windows.MessageBox.Show(
-                "سيتم الآن تنفيذ التنظيف والتحكم الشامل بالكامل:\n1. حفظ نقطة استعادة ونسخة ريجستري احتياطية\n2. تطبيق الأقفال وإزالة Edge وRecall وClick to Do\n3. حذف تطبيقات AppX المحددة\n4. تطبيق تعديلات النظام المحددة\n5. تنظيف الكاش وإعادة تشغيل Explorer + مقارنة قبل ← بعد\n\n(تثبيت برامجك متروك لـ UniGetUI) — متابعة؟",
+                "سيتم الآن تنفيذ التنظيف والتحكم الشامل بالكامل:\n1. حفظ نقطة استعادة ونسخة ريجستري احتياطية (22 مفتاحاً)\n2. تطبيق الأقفال وإزالة Edge وRecall وClick to Do\n3. حذف تطبيقات AppX المحددة\n4. تطبيق تعديلات النظام المحددة\n5. تنظيف الكاش وإعادة تشغيل Explorer + حفظ تقرير مقارنة قبل ← بعد\n\n(تثبيت برامجك متروك لـ UniGetUI) — متابعة؟",
                 "التنفيذ الشامل بعد الفرمتة", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
 
@@ -817,6 +891,7 @@ private void ShowUpdateBannerIfAvailable(UpdateCheckResult upd)
         bool dw = chkCleanDelivWer.IsChecked == true;
         bool dns = chkFlushDns.IsChecked == true;
         bool dism = chkRunDism.IsChecked == true;
+        bool sfc = chkRunSfc.IsChecked == true;
 
         await RunBusyAsync("جارٍ تنفيذ التنظيف والتحكم الشامل...", async () =>
         {
@@ -845,12 +920,15 @@ private void ShowUpdateBannerIfAvailable(UpdateCheckResult upd)
             }
 
             cur++; SetProgress(cur, total, "التنظيف العميق للكاش...");
-            double freedMb = await Task.Run(() => SystemTweaksService.InvokeDeepCleanupAsync(tWu, sh, dw, dns, dism, AppendLog));
+            double freedMb = await Task.Run(() => SystemTweaksService.InvokeDeepCleanupAsync(tWu, sh, dw, dns, dism, AppendLog, sfc));
 
             cur++; SetProgress(cur, total, "إعادة تشغيل Explorer وتحديث اللقطة...");
             await Task.Run(() => SystemTweaksService.RestartExplorerAsync(AppendLog));
             var after = await Task.Run(SystemTweaksService.GetSystemHealthSnapshot);
             AppendLog($"[بعد التنظيف] رام: {after.UsedRamGB}/{after.TotalRamGB} GB ({after.RamPercent}%) | عمليات: {after.Processes} | WSAIFabric: {after.WSAIFabric} | كاش محرّر: {freedMb} MB");
+
+            string? repPath = SystemTweaksService.SaveHealthComparisonReport(RuntimePaths.LogsDir, before, after, "التنفيذ الشامل بعد الفرمتة");
+            if (repPath != null) AppendLog($"[تقرير] تم حفظ تقرير المقارنة في: {repPath}");
 
             UpdateHealthCards(after);
             PopulateDrift(await Task.Run(EdgeAndPoliciesService.GetPolicyDriftStatus));

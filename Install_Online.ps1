@@ -1,4 +1,5 @@
-# Install_Online.ps1 - One-Liner Bootstrapper for Win11Cleaner v13.0.2 (C# Self-Contained EXE)
+# Install_Online.ps1 - One-Liner Bootstrapper for Win11Cleaner v13.1.0 (C# Self-Contained EXE)
+# Author: Mohamad Saad (maahmd@gmail.com)
 # Usage after fresh Windows install:
 #   irm "https://raw.githubusercontent.com/maahmd/Win11_PostFormat_Cleaner_v13_CS/main/Install_Online.ps1" | iex
 
@@ -7,7 +8,7 @@ $InstallDir = "$env:USERPROFILE\Desktop\Win11_PostFormat_Suite"
 
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $ProgressPreference = 'SilentlyContinue'
-$headers = @{ "User-Agent" = "Win11Cleaner-Bootstrap/13.0.2" }
+$headers = @{ "User-Agent" = "Win11Cleaner-Bootstrap/13.1.0" }
 
 Write-Host "Fetching latest GitHub Release from $Repo..." -ForegroundColor Cyan
 $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/latest" -Headers $headers -ErrorAction Stop
@@ -25,7 +26,7 @@ Invoke-WebRequest -Uri $exeAsset.browser_download_url -OutFile $destExe -UseBasi
 if ($shaAsset) {
     $shaResp = Invoke-WebRequest -Uri $shaAsset.browser_download_url -UseBasicParsing -ErrorAction Stop
     $sums = if ($shaResp.Content -is [byte[]]) { [System.Text.Encoding]::UTF8.GetString($shaResp.Content) } else { [string]$shaResp.Content }
-    $actual = (Get-FileHash -Path $destExe -Algorithm SHA256).Hash.ToLowerInvariant()
+    $actual = (Get-FileHash -LiteralPath $destExe -Algorithm SHA256).Hash.ToLowerInvariant()
     if ($sums -notmatch $actual) {
         Remove-Item -LiteralPath $destExe -Force -ErrorAction SilentlyContinue
         throw "SHA-256 verification FAILED! File removed for safety."
@@ -33,6 +34,6 @@ if ($shaAsset) {
     Write-Host "[OK] SHA-256 Verified: $($actual.Substring(0,16))..." -ForegroundColor Green
 }
 
-Unblock-File -Path $destExe -ErrorAction SilentlyContinue
+Unblock-File -LiteralPath $destExe -ErrorAction SilentlyContinue
 Write-Host "Launching Win11Cleaner.exe..." -ForegroundColor Green
 Start-Process -FilePath $destExe -Verb RunAs
