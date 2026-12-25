@@ -4,28 +4,54 @@ on:
   push:
     branches: [ main ]
     tags: [ 'v*' ]
+    # تجاهل البناء عند تعديل التوثيق أو بوت المراقبة فقط (لا يؤثر على الوسوم v*)
+    paths-ignore:
+      - '**.md'
+      - 'Tools/**'
+      - '.github/workflows/sync-win11debloat-apps.yml'
+      - '.github/dependabot.yml'
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'رقم الإصدار للنشر (اختياري، مثال: v13.0.0 — اتركه فارغاً للبناء الاختباري فقط)'
+        description: 'رقم الإصدار للنشر (اختياري، مثال: v13.2.0 — اتركه فارغاً للبناء الاختباري فقط)'
         required: false
         default: ''
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
+
+# إلغاء البناء القديم على نفس الفرع إذا وصل push أحدث (الوسوم لا تُلغى أبداً)
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
   build-windows:
     runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Setup .NET 8 SDK
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '8.0.x'
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
 
       - name: Restore NuGet packages (WPF-UI)
         run: dotnet restore Win11Cleaner.csproj
@@ -48,22 +74,34 @@ jobs:
           $hash = (Get-FileHash -Path $exe -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  Win11Cleaner.exe" | Out-File -FilePath "publish_out\SHA256SUMS.txt" -Encoding ascii
           Write-Host "Win11Cleaner.exe SHA-256: $hash"
+          "### Win11Cleaner.exe`nSHA-256: ``$hash``" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
 
       - name: Upload Build Artifact (available on every push)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Win11Cleaner-win-x64
+          retention-days: 30
           path: |
             publish_out/Win11Cleaner.exe
             publish_out/SHA256SUMS.txt
 
+      - name: Attest build provenance (signed origin proof)
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: publish_out/Win11Cleaner.exe
+
       - name: Publish GitHub Release (on v* tag or manual release_tag)
         if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ inputs.release_tag || github.ref_name }}
           name: Win11 Post-Format Cleaner ${{ inputs.release_tag || github.ref_name }}
+          # السطر الأول من هذا الملف يظهر داخل شريط التحديث في البرنامج، لذا يبقى جملة عربية عادية بدون #
+          body_path: .github/RELEASE_NOTES.md
           generate_release_notes: true
+          make_latest: true
+          fail_on_unmatched_files: true
           files: |
             publish_out/Win11Cleaner.exe
             publish_out/SHA256SUMS.txt

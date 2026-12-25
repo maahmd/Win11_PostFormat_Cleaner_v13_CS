@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.IO;
 using System.Text;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -29,6 +30,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     private bool _isBusy;
     private bool _logExpanded = true;
     private bool _suppressDangerCheck;
+    private bool _schedTaskExists;
 
     public MainWindow()
     {
@@ -39,6 +41,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         txtSidebarVer.Text = $"v{App.AppVersion}  •  C# Native Mica";
 
         _settings = BackupAndProfileService.LoadSettings(RuntimePaths.SettingsPath);
+        _settings.ScheduledCleanup ??= new ScheduledCleanupSettings();
         _logFile = Path.Combine(RuntimePaths.LogsDir, $"Run_{DateTime.Now:yyyyMMdd_HHmmss}.log");
         _isInsider = EdgeAndPoliciesService.TestWindowsInsiderEnrolled();
 
@@ -50,8 +53,28 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         _tweaksView.Filter = FilterTweakPredicate;
         dgTweaks.ItemsSource = _tweaksView;
 
+        InitSchedulePickers();
         LoadSettingsIntoUi();
         ApplyTheme(_settings.Theme != "Light");
+    }
+
+    private void InitSchedulePickers()
+    {
+        cmbSchedDayOfWeek.Items.Clear();
+        foreach (string d in ScheduledCleanupService.DayNamesAr)
+            cmbSchedDayOfWeek.Items.Add(d);
+
+        cmbSchedDayOfMonth.Items.Clear();
+        for (int d = 1; d <= 28; d++)
+            cmbSchedDayOfMonth.Items.Add(d.ToString());
+
+        cmbSchedHour.Items.Clear();
+        for (int h = 0; h < 24; h++)
+            cmbSchedHour.Items.Add($"{h:00}");
+
+        cmbSchedMinute.Items.Clear();
+        for (int m = 0; m < 60; m++)
+            cmbSchedMinute.Items.Add($"{m:00}");
     }
 
     private void LoadSettingsIntoUi()
@@ -62,6 +85,27 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         chkAutoCheckUpdate.IsChecked = _settings.AutoCheckUpdatesOnStart;
         chkAutoRestorePoint.IsChecked = _settings.CreateRestorePointBeforeApply;
         chkAutoRegBackup.IsChecked = _settings.CreateRegistryBackupBeforeApply;
+
+        var sc = _settings.ScheduledCleanup ?? new ScheduledCleanupSettings();
+        int freqIdx = sc.Frequency switch { "Daily" => 0, "Monthly" => 2, _ => 1 };
+        cmbSchedFrequency.SelectedIndex = freqIdx;
+        cmbSchedDayOfWeek.SelectedIndex = Math.Clamp(sc.DayOfWeek, 0, 6);
+        cmbSchedDayOfMonth.SelectedIndex = Math.Clamp(sc.DayOfMonth - 1, 0, 27);
+        cmbSchedHour.SelectedIndex = Math.Clamp(sc.Hour, 0, 23);
+        cmbSchedMinute.SelectedIndex = Math.Clamp(sc.Minute, 0, 59);
+        chkSchedRunMissed.IsChecked = sc.RunMissed;
+        chkSchedOnBattery.IsChecked = sc.AllowOnBattery;
+
+        if (sc.Enabled)
+        {
+            chkCleanTempWU.IsChecked = sc.CleanTempWu;
+            chkCleanShaders.IsChecked = sc.CleanShaders;
+            chkCleanDelivWer.IsChecked = sc.CleanDelivWer;
+            chkFlushDns.IsChecked = sc.FlushDns;
+            chkRunDism.IsChecked = sc.RunDism;
+            chkRunSfc.IsChecked = sc.RunSfc;
+        }
+        UpdateScheduleDayPickerVisibility();
     }
 
     private void ApplyTheme(bool isDark)
@@ -152,11 +196,13 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             btnApplyPoliciesOnly, btnCheckDrift, btnRepairDrift,
             btnRescanApps, btnUninstallAppsOnly,
             btnDetectTweaks, btnApplyTweaksOnly, btnUndoSelectedTweaks, btnRestartExplorer,
-            btnRunDeepCleanup, btnHealthSnapshot, btnSleepStudyReport,
+            btnRunDeepCleanup, btnHealthSnapshot, btnSleepStudyReport, btnSchedSave,
             btnCheckUpdatesNow, btnApplySelfUpdate, btnCreateBackupNow, btnRestoreBackup,
             btnRunEverythingAll, btnLaunchOrInstallUniGetUI, btnQuickUniGetHeader
         };
         foreach (var b in buttons) b.IsEnabled = !busy;
+        btnSchedRunNow.IsEnabled = !busy && _schedTaskExists;
+        btnSchedRemove.IsEnabled = !busy && _schedTaskExists;
 
         var conv = new BrushConverter();
         if (busy)
@@ -235,6 +281,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
             var tweaksTask = Task.Run(() => SystemTweaksService.DetectAllTweaksAsync(selectDefaults: true));
             var appsTask = Task.Run(() => AppxScannerService.ScanInstalledAppsAsync(RuntimePaths.AppsDbPath, AppendLog));
+            var schedTask = Task.Run(ScheduledCleanupService.GetStatusAsync);
 
             var (snap, drift) = await healthAndDriftTask;
             UpdateHealthCards(snap);
@@ -245,6 +292,8 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
             var scan = await appsTask;
             PopulateApps(scan, autoSelectSafe: true);
+
+            ApplyScheduledTaskStatus(await schedTask);
 
             AppendLog("[جاهز] اكتمل الفحص المحلي السريع بنجاح.");
         }
@@ -701,6 +750,162 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             string? rep = SystemTweaksService.SaveHealthComparisonReport(RuntimePaths.LogsDir, before, after, "التنظيف العميق");
             if (rep != null) AppendLog($"[تقرير] تم حفظ تقرير المقارنة في: {rep}");
             System.Windows.MessageBox.Show($"اكتمل التنظيف العميق بنجاح! تم تحرير {freed} MB من الملفات المؤقتة والكاش.", "تم التنظيف", MessageBoxButton.OK, MessageBoxImage.Information);
+        });
+    }
+
+    // ==================== SCHEDULED AUTO-CLEANUP (TASK SCHEDULER) ====================
+    private string GetSelectedFrequency()
+    {
+        if (cmbSchedFrequency.SelectedItem is ComboBoxItem cbi && cbi.Tag is string tag && !string.IsNullOrWhiteSpace(tag))
+            return tag;
+        return cmbSchedFrequency.SelectedIndex switch { 0 => "Daily", 2 => "Monthly", _ => "Weekly" };
+    }
+
+    private void UpdateScheduleDayPickerVisibility()
+    {
+        if (lblSchedDay == null || cmbSchedDayOfWeek == null || cmbSchedDayOfMonth == null) return;
+        string freq = GetSelectedFrequency();
+        if (freq == "Daily")
+        {
+            lblSchedDay.Visibility = Visibility.Collapsed;
+            cmbSchedDayOfWeek.Visibility = Visibility.Collapsed;
+            cmbSchedDayOfMonth.Visibility = Visibility.Collapsed;
+        }
+        else if (freq == "Monthly")
+        {
+            lblSchedDay.Text = "يوم الشهر:";
+            lblSchedDay.Visibility = Visibility.Visible;
+            cmbSchedDayOfWeek.Visibility = Visibility.Collapsed;
+            cmbSchedDayOfMonth.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            lblSchedDay.Text = "اليوم:";
+            lblSchedDay.Visibility = Visibility.Visible;
+            cmbSchedDayOfWeek.Visibility = Visibility.Visible;
+            cmbSchedDayOfMonth.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private void CmbSchedFrequency_SelectionChanged(object sender, SelectionChangedEventArgs e) =>
+        UpdateScheduleDayPickerVisibility();
+
+    private ScheduledCleanupSettings ReadScheduleFromUi()
+    {
+        var sc = _settings.ScheduledCleanup ?? new ScheduledCleanupSettings();
+        sc.Frequency = GetSelectedFrequency();
+        sc.DayOfWeek = Math.Clamp(cmbSchedDayOfWeek.SelectedIndex >= 0 ? cmbSchedDayOfWeek.SelectedIndex : 5, 0, 6);
+        sc.DayOfMonth = Math.Clamp(cmbSchedDayOfMonth.SelectedIndex >= 0 ? cmbSchedDayOfMonth.SelectedIndex + 1 : 1, 1, 28);
+        sc.Hour = Math.Clamp(cmbSchedHour.SelectedIndex >= 0 ? cmbSchedHour.SelectedIndex : 10, 0, 23);
+        sc.Minute = Math.Clamp(cmbSchedMinute.SelectedIndex >= 0 ? cmbSchedMinute.SelectedIndex : 0, 0, 59);
+        sc.RunMissed = chkSchedRunMissed.IsChecked == true;
+        sc.AllowOnBattery = chkSchedOnBattery.IsChecked == true;
+
+        sc.CleanTempWu = chkCleanTempWU.IsChecked == true;
+        sc.CleanShaders = chkCleanShaders.IsChecked == true;
+        sc.CleanDelivWer = chkCleanDelivWer.IsChecked == true;
+        sc.FlushDns = chkFlushDns.IsChecked == true;
+        sc.RunDism = chkRunDism.IsChecked == true;
+        sc.RunSfc = chkRunSfc.IsChecked == true;
+        _settings.ScheduledCleanup = sc;
+        return sc;
+    }
+
+    private void ApplyScheduledTaskStatus(ScheduledTaskStatus st)
+    {
+        Dispatcher.Invoke(() =>
+        {
+            _schedTaskExists = st.Exists;
+            btnSchedRunNow.IsEnabled = !_isBusy && st.Exists;
+            btnSchedRemove.IsEnabled = !_isBusy && st.Exists;
+
+            if (!st.Exists)
+            {
+                txtSchedStatus.Text = "الحالة: غير مفعّل حالياً — اختر التكرار والوقت وخيارات التنظيف بالأعلى ثم اضغط «حفظ وتفعيل الجدولة».";
+                return;
+            }
+
+            var sb = new StringBuilder();
+            sb.Append($"الحالة: {ScheduledCleanupService.DescribeState(st.State)}");
+            sb.Append($"  |  الموعد المحفوظ: {ScheduledCleanupService.DescribeSchedule(_settings.ScheduledCleanup)}");
+            if (!string.IsNullOrWhiteSpace(st.NextRun))
+                sb.Append($"\nالتشغيل القادم: {st.NextRun}");
+            if (!string.IsNullOrWhiteSpace(st.LastRun))
+            {
+                string resAr = ScheduledCleanupService.DescribeLastResult(st.LastResult);
+                sb.Append($"  |  آخر تشغيل: {st.LastRun}{(string.IsNullOrEmpty(resAr) ? "" : $" ({resAr})")}");
+            }
+
+            string? currentExe = Environment.ProcessPath;
+            if (!string.IsNullOrWhiteSpace(currentExe) &&
+                !string.IsNullOrWhiteSpace(st.ExecutablePath) &&
+                !string.Equals(st.ExecutablePath, currentExe, StringComparison.OrdinalIgnoreCase))
+            {
+                sb.Append("\n[تنبيه] يبدو أنك نقلت ملف البرنامج لمجلد آخر — اضغط «حفظ وتفعيل الجدولة» لتحديث المسار في Task Scheduler.");
+            }
+
+            txtSchedStatus.Text = sb.ToString();
+        });
+    }
+
+    private async void BtnSchedSave_Click(object sender, RoutedEventArgs e)
+    {
+        var sc = ReadScheduleFromUi();
+        if (!sc.CleanTempWu && !sc.CleanShaders && !sc.CleanDelivWer && !sc.FlushDns && !sc.RunDism && !sc.RunSfc)
+        {
+            System.Windows.MessageBox.Show("يرجى تفعيل خيار تنظيف واحد على الأقل بالأعلى قبل حفظ الجدولة.", "لا توجد خيارات محددة", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        await RunBusyAsync("جارٍ حفظ وتفعيل مهمة التنظيف التلقائي المجدول...", async () =>
+        {
+            sc.Enabled = true;
+            BackupAndProfileService.SaveSettings(RuntimePaths.SettingsPath, _settings);
+            bool ok = await Task.Run(() => ScheduledCleanupService.RegisterAsync(sc, AppendLog));
+            if (!ok)
+            {
+                sc.Enabled = false;
+                BackupAndProfileService.SaveSettings(RuntimePaths.SettingsPath, _settings);
+            }
+            var st = await Task.Run(ScheduledCleanupService.GetStatusAsync);
+            ApplyScheduledTaskStatus(st);
+
+            if (ok)
+                System.Windows.MessageBox.Show(
+                    $"تم تفعيل التنظيف التلقائي المجدول بنجاح!\n\nالموعد: {ScheduledCleanupService.DescribeSchedule(sc)}" +
+                    (string.IsNullOrWhiteSpace(st.NextRun) ? "" : $"\nالتشغيل القادم: {st.NextRun}") +
+                    "\n\nسيعمل البرنامج بالخلفية بصمت بدون نافذة UAC ويحفظ تقريراً في مجلد Logs.",
+                    "تم تفعيل الجدولة", MessageBoxButton.OK, MessageBoxImage.Information);
+            else
+                System.Windows.MessageBox.Show("تعذّر إنشاء مهمة التنظيف المجدول. راجع السجل بالأسفل للتفاصيل.", "تنبيه", MessageBoxButton.OK, MessageBoxImage.Warning);
+        });
+    }
+
+    private async void BtnSchedRunNow_Click(object sender, RoutedEventArgs e)
+    {
+        await RunBusyAsync("جارٍ تشغيل مهمة التنظيف المجدول في الخلفية...", async () =>
+        {
+            bool ok = await Task.Run(() => ScheduledCleanupService.RunNowAsync(AppendLog));
+            await Task.Delay(1200);
+            var st = await Task.Run(ScheduledCleanupService.GetStatusAsync);
+            ApplyScheduledTaskStatus(st);
+            if (ok)
+                System.Windows.MessageBox.Show("بدأ تشغيل التنظيف المجدول بالخلفية الآن.\nبعد انتهائه خلال ثوانٍ ستجد التقرير داخل مجلد Logs (ويمكنك فتحه من الزر بالأسفل).", "قيد التشغيل", MessageBoxButton.OK, MessageBoxImage.Information);
+        });
+    }
+
+    private async void BtnSchedRemove_Click(object sender, RoutedEventArgs e)
+    {
+        if (System.Windows.MessageBox.Show("هل تريد إيقاف وحذف التنظيف التلقائي المجدول من Windows Task Scheduler؟", "تأكيد الحذف", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            return;
+
+        await RunBusyAsync("جارٍ إيقاف وحذف مهمة التنظيف المجدول...", async () =>
+        {
+            await Task.Run(() => ScheduledCleanupService.UnregisterAsync(AppendLog));
+            _settings.ScheduledCleanup.Enabled = false;
+            BackupAndProfileService.SaveSettings(RuntimePaths.SettingsPath, _settings);
+            var st = await Task.Run(ScheduledCleanupService.GetStatusAsync);
+            ApplyScheduledTaskStatus(st);
         });
     }
 

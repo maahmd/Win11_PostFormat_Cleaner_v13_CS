@@ -16,7 +16,7 @@ public partial class App : Application
     private static string ResolveVersion()
     {
         var v = typeof(App).Assembly.GetName().Version;
-        return v != null ? $"{v.Major}.{v.Minor}.{Math.Max(0, v.Build)}" : "13.1.0";
+        return v != null ? $"{v.Major}.{v.Minor}.{Math.Max(0, v.Build)}" : "13.2.0";
     }
 
     private async void Application_Startup(object sender, StartupEventArgs e)
@@ -26,11 +26,28 @@ public partial class App : Application
         var args = e.Args;
         bool isSilent = args.Any(a => a.Equals("--silent", StringComparison.OrdinalIgnoreCase) || a.Equals("-Silent", StringComparison.OrdinalIgnoreCase));
         bool isDeepClean = args.Any(a => a.Equals("--deep-clean", StringComparison.OrdinalIgnoreCase) || a.Equals("-DeepCleanOnly", StringComparison.OrdinalIgnoreCase));
+        bool isScheduledClean = args.Any(a => a.Equals(ScheduledCleanupService.CliArgument, StringComparison.OrdinalIgnoreCase));
 
-        if (isSilent || isDeepClean)
+        if (isSilent || isDeepClean || isScheduledClean)
         {
             string logFile = Path.Combine(RuntimePaths.LogsDir, $"CLI_{DateTime.Now:yyyyMMdd_HHmmss}.log");
             void Log(string m) => File.AppendAllText(logFile, $"[{DateTime.Now:HH:mm:ss}] {m}{Environment.NewLine}", Encoding.UTF8);
+
+            if (isScheduledClean)
+            {
+                try
+                {
+                    var schedSettings = BackupAndProfileService.LoadSettings(RuntimePaths.SettingsPath).ScheduledCleanup ?? new();
+                    await ScheduledCleanupService.RunScheduledCleanupAsync(schedSettings, Log);
+                    Shutdown(0);
+                }
+                catch (Exception ex)
+                {
+                    Log($"[خطأ] فشل التنظيف المجدول: {ex.Message}");
+                    Shutdown(1);
+                }
+                return;
+            }
 
             if (isDeepClean)
             {

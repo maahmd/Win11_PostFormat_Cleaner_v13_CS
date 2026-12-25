@@ -1,0 +1,32 @@
+version: 2
+updates:
+  # تحديث تلقائي لإصدارات GitHub Actions (يفتح Pull Request واحد مجمّع عند صدور نسخة أحدث)
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "friday"
+      time: "10:00"
+      timezone: "Asia/Damascus"
+    groups:
+      github-actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "ci"
+
+  # تحديث مكتبات NuGet (WPF-UI وغيرها) ضمن نفس الإصدار الرئيسي لتجنّب أي كسر مفاجئ
+  - package-ecosystem: "nuget"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "friday"
+      time: "10:00"
+      timezone: "Asia/Damascus"
+    groups:
+      nuget-minor-patch:
+        update-types: ["minor", "patch"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    commit-message:
+      prefix: "deps"

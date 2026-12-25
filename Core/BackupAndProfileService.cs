@@ -20,7 +20,11 @@ public static class BackupAndProfileService
             if (File.Exists(path))
             {
                 var s = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path, Encoding.UTF8), JsonOpts);
-                if (s != null) return s;
+                if (s != null)
+                {
+                    s.ScheduledCleanup ??= new ScheduledCleanupSettings();
+                    return s;
+                }
             }
         }
         catch { }

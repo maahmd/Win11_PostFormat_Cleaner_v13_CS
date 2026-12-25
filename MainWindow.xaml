@@ -2,7 +2,7 @@
                  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-                 Title="منظّف ومتحكّم ويندوز 11 بعد الفرمتة — v13.1.0 | Mohamad Saad"
+                 Title="منظّف ومتحكّم ويندوز 11 بعد الفرمتة — v13.2.0 | Mohamad Saad"
                  Height="880" Width="1230" MinHeight="740" MinWidth="1050"
                  WindowStartupLocation="CenterScreen"
                  FlowDirection="RightToLeft"
@@ -86,7 +86,7 @@
 
         <!-- Native Windows 11 Mica TitleBar -->
         <ui:TitleBar x:Name="mainTitleBar" Grid.Row="0"
-                     Title="منظّف ومتحكّم ويندوز 11 بعد الفرمتة — الإصدار v13.1.0 | Mohamad Saad"
+                     Title="منظّف ومتحكّم ويندوز 11 بعد الفرمتة — الإصدار v13.2.0 | Mohamad Saad"
                      ShowMinimize="True" ShowMaximize="True" ShowClose="True"
                      Height="36"/>
 
@@ -106,7 +106,7 @@
                             </Border>
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="منظّف ويندوز 11" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}"/>
-                                <TextBlock x:Name="txtSidebarVer" Text="v13.1.0  •  C# Native Mica" FontSize="11.5" Foreground="{DynamicResource FgSecondary}"/>
+                                <TextBlock x:Name="txtSidebarVer" Text="v13.2.0  •  C# Native Mica" FontSize="11.5" Foreground="{DynamicResource FgSecondary}"/>
                             </StackPanel>
                         </StackPanel>
                         <Border x:Name="brdInsiderPill" Background="{DynamicResource WarningBg}" CornerRadius="6" Padding="8,4" Margin="0,10,0,0" Visibility="Collapsed">
@@ -484,6 +484,48 @@
                                         <ui:ToggleSwitch x:Name="chkFlushDns" Margin="0,5" IsChecked="True" Content="مسح ذاكرة DNS (ipconfig /flushdns)"/>
                                         <ui:ToggleSwitch x:Name="chkRunDism" Margin="0,5" IsChecked="False" Content="تنظيف مخلفات التحديثات WinSxS عبر DISM آمن بدون /ResetBase (يستغرق 1–3 دقائق)"/>
                                         <ui:ToggleSwitch x:Name="chkRunSfc" Margin="0,5" IsChecked="False" Content="فحص وإصلاح سلامة ملفات النظام عبر SFC /scannow (اختياري — يستغرق 2–4 دقائق)"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Scheduled automatic cleanup (Windows Task Scheduler) -->
+                                <Border Background="{DynamicResource BgCard}" CornerRadius="10" Padding="16" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" Margin="0,0,0,12">
+                                    <StackPanel>
+                                        <TextBlock Text="التنظيف التلقائي المجدول (بالوقت يلي بتحدده)" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}"/>
+                                        <TextBlock Text="يحفظ خيارات التنظيف المحددة بالأعلى وينفّذها تلقائياً بالخلفية عبر Task Scheduler بصلاحيات المسؤول وبدون نافذة UAC، ويحفظ تقرير (قبل ← بعد) في مجلد Logs بعد كل تشغيل. يشتغل والمستخدم مسجّل دخول (حتى لو الشاشة مقفولة)."
+                                                   Foreground="{DynamicResource FgSecondary}" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,10"/>
+
+                                        <WrapPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                            <TextBlock Text="التكرار:" Foreground="{DynamicResource FgPrimary}" VerticalAlignment="Center" Margin="0,0,6,6"/>
+                                            <ComboBox x:Name="cmbSchedFrequency" Width="120" Margin="0,0,14,6" SelectionChanged="CmbSchedFrequency_SelectionChanged">
+                                                <ComboBoxItem Content="يومياً" Tag="Daily"/>
+                                                <ComboBoxItem Content="أسبوعياً" Tag="Weekly"/>
+                                                <ComboBoxItem Content="شهرياً" Tag="Monthly"/>
+                                            </ComboBox>
+
+                                            <TextBlock x:Name="lblSchedDay" Text="اليوم:" Foreground="{DynamicResource FgPrimary}" VerticalAlignment="Center" Margin="0,0,6,6"/>
+                                            <ComboBox x:Name="cmbSchedDayOfWeek" Width="120" Margin="0,0,14,6"/>
+                                            <ComboBox x:Name="cmbSchedDayOfMonth" Width="80" Margin="0,0,14,6" Visibility="Collapsed"/>
+
+                                            <TextBlock Text="الساعة:" Foreground="{DynamicResource FgPrimary}" VerticalAlignment="Center" Margin="0,0,6,6"/>
+                                            <StackPanel Orientation="Horizontal" FlowDirection="LeftToRight" Margin="0,0,0,6">
+                                                <ComboBox x:Name="cmbSchedHour" Width="72"/>
+                                                <TextBlock Text=":" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}" VerticalAlignment="Center" Margin="4,0"/>
+                                                <ComboBox x:Name="cmbSchedMinute" Width="72"/>
+                                            </StackPanel>
+                                        </WrapPanel>
+
+                                        <ui:ToggleSwitch x:Name="chkSchedRunMissed" Margin="0,4" IsChecked="True" Content="إذا كان الجهاز مطفي وقت الموعد، نفّذ التنظيف أول ما يشتغل"/>
+                                        <ui:ToggleSwitch x:Name="chkSchedOnBattery" Margin="0,4" IsChecked="False" Content="السماح بالتشغيل على البطارية (اللابتوب غير موصول بالشاحن)"/>
+
+                                        <WrapPanel Orientation="Horizontal" Margin="0,10,0,6">
+                                            <ui:Button x:Name="btnSchedSave" Content="حفظ وتفعيل الجدولة" Appearance="Primary" Margin="0,0,8,6" Click="BtnSchedSave_Click"/>
+                                            <ui:Button x:Name="btnSchedRunNow" Content="تجربة التشغيل الآن" IsEnabled="False" Margin="0,0,8,6" Click="BtnSchedRunNow_Click"/>
+                                            <ui:Button x:Name="btnSchedRemove" Content="إيقاف وحذف الجدولة" Appearance="Danger" IsEnabled="False" Margin="0,0,8,6" Click="BtnSchedRemove_Click"/>
+                                        </WrapPanel>
+
+                                        <Border Background="{DynamicResource AccentSoft}" CornerRadius="8" Padding="10,8">
+                                            <TextBlock x:Name="txtSchedStatus" Text="جارٍ قراءة حالة الجدولة..." Foreground="{DynamicResource FgPrimary}" FontSize="12.5" TextWrapping="Wrap"/>
+                                        </Border>
                                     </StackPanel>
                                 </Border>
 

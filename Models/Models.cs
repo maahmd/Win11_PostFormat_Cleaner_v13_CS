@@ -12,6 +12,40 @@ public sealed class AppSettings
     public string Theme { get; set; } = "Dark";
     public bool CreateRestorePointBeforeApply { get; set; } = true;
     public bool CreateRegistryBackupBeforeApply { get; set; } = true;
+    public ScheduledCleanupSettings ScheduledCleanup { get; set; } = new();
+}
+
+/// <summary>إعدادات التنظيف التلقائي المجدول (تُنفّذ عبر Windows Task Scheduler باسم \Win11Cleaner\ScheduledDeepClean).</summary>
+public sealed class ScheduledCleanupSettings
+{
+    public bool Enabled { get; set; }
+    /// <summary>Daily / Weekly / Monthly</summary>
+    public string Frequency { get; set; } = "Weekly";
+    /// <summary>0 = الأحد ... 6 = السبت (افتراضياً الجمعة)</summary>
+    public int DayOfWeek { get; set; } = 5;
+    /// <summary>1..28 لضمان وجود اليوم في كل الأشهر</summary>
+    public int DayOfMonth { get; set; } = 1;
+    public int Hour { get; set; } = 10;
+    public int Minute { get; set; }
+    public bool RunMissed { get; set; } = true;
+    public bool AllowOnBattery { get; set; }
+
+    public bool CleanTempWu { get; set; } = true;
+    public bool CleanShaders { get; set; } = true;
+    public bool CleanDelivWer { get; set; } = true;
+    public bool FlushDns { get; set; } = true;
+    public bool RunDism { get; set; }
+    public bool RunSfc { get; set; }
+}
+
+public sealed class ScheduledTaskStatus
+{
+    public bool Exists { get; set; }
+    public string State { get; set; } = "";
+    public string ExecutablePath { get; set; } = "";
+    public string NextRun { get; set; } = "";
+    public string LastRun { get; set; } = "";
+    public string LastResult { get; set; } = "";
 }
 
 public sealed class DriftItem
