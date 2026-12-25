@@ -24,7 +24,11 @@
 irm "https://raw.githubusercontent.com/maahmd/Win11_PostFormat_Cleaner_v13_CS/main/Install_Online.ps1" | iex
 ```
 
-يقوم الأمر تلقائياً بجلب آخر إصدار رسمي من **GitHub Releases**، والتحقق من البصمة الأمنية **`SHA-256`**، وإزالة حظر SmartScreen (`Unblock-File`)، وتشغيل `Win11Cleaner.exe` على سطح المكتب دون الحاجة لتثبيت `.NET` مسبقاً.
+يقوم الأمر تلقائياً بجلب آخر إصدار رسمي من **GitHub Releases** ويخيّرك فور تشغيله بين:
+- **`[1]` المثبّت الرسمي (`Setup_Win11Cleaner.exe`)** *(الخيار الافتراضي عند ضغط Enter — عربي/إنكليزي، يثبّت في `Program Files`)*
+- **`[2]` النسخة المحمولة (`Win11Cleaner.exe`)** *(تُحفظ على سطح المكتب وتعمل فوراً دون تثبيت)*
+
+مع التحقق الصارم من البصمة الأمنية **`SHA-256`** للملف المختار، وإزالة حظر SmartScreen (`Unblock-File`)، وتشغيله تلقائياً كمسؤول دون الحاجة لتثبيت `.NET` مسبقاً.
 
 ---
 
