@@ -30,22 +30,27 @@ $sizeMb = [Math]::Round((Get-Item $exe).Length / 1MB, 2)
 Write-Host "[3/3] DONE! Built: $exe ($sizeMb MB)" -ForegroundColor Green
 Write-Host "      SHA-256: $hash" -ForegroundColor Yellow
 
-$iscc = (Get-Command "ISCC.exe" -ErrorAction SilentlyContinue).Source
+$realCandidates = @(
+    "C:\Program Files (x86)\Inno Setup 6\ISCC.exe",
+    "C:\Program Files\Inno Setup 6\ISCC.exe"
+)
+$iscc = $realCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $iscc) {
-    $candidates = @(
-        "C:\Program Files (x86)\Inno Setup 6\ISCC.exe",
-        "C:\Program Files\Inno Setup 6\ISCC.exe"
-    )
-    $iscc = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+    $iscc = (Get-Command "ISCC.exe" -ErrorAction SilentlyContinue).Source
 }
 
 if ($iscc) {
     [xml]$proj = Get-Content "Win11Cleaner.csproj"
     $appVer = ($proj.Project.PropertyGroup.Version | Select-Object -First 1)
-    if (-not $appVer) { $appVer = "13.3.0" }
+    if (-not $appVer) { $appVer = "13.4.0" }
     $isccArgs = @("/DAppVersion=$appVer")
-    $arabicIsl = Join-Path (Split-Path $iscc -Parent) "Languages\Arabic.isl"
-    if (Test-Path $arabicIsl) { $isccArgs += "/DUseArabic=1" }
+    $arabicCandidates = @(
+        (Join-Path (Split-Path $iscc -Parent) "Languages\Arabic.isl"),
+        "C:\Program Files (x86)\Inno Setup 6\Languages\Arabic.isl",
+        "C:\Program Files\Inno Setup 6\Languages\Arabic.isl"
+    )
+    $arabicIsl = $arabicCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+    if ($arabicIsl) { $isccArgs += "/DUseArabic=1" }
     $isccArgs += "Installer\Win11Cleaner.iss"
 
     Write-Host "[+] Building Inno Setup installer (Setup_Win11Cleaner.exe)..." -ForegroundColor Cyan

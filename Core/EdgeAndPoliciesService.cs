@@ -47,10 +47,10 @@ public static class EdgeAndPoliciesService
         results.Add(new DriftItem
         {
             Id = "RemoveEdge",
-            Item = "متصفح Microsoft Edge",
-            Expected = "محذوف بالكامل",
-            Actual = edgeHere ? "موجود (عاد بعد التحديث أو لم يُحذف)" : "محذوف ونظيف",
-            Status = edgeHere ? "مكسور" : "سليم",
+            Item = L.T("متصفح Microsoft Edge", "Microsoft Edge Browser"),
+            Expected = L.T("محذوف بالكامل", "Completely Removed"),
+            Actual = edgeHere ? L.T("موجود (عاد بعد التحديث أو لم يُحذف)", "Present (restored or not removed)") : L.T("محذوف ونظيف", "Removed & clean"),
+            Status = edgeHere ? L.T("مكسور", "Broken") : L.T("سليم", "OK"),
             StatusCode = edgeHere ? "DRIFT" : "OK"
         });
 
@@ -58,10 +58,10 @@ public static class EdgeAndPoliciesService
         results.Add(new DriftItem
         {
             Id = "WebView2",
-            Item = "محرك WebView2 Runtime",
-            Expected = "مثبّت وسليم",
-            Actual = wvOk ? "مثبّت وسليم" : "غير موجود (يُنصح بتثبيته)",
-            Status = wvOk ? "سليم" : "تحذير",
+            Item = L.T("محرك WebView2 Runtime", "WebView2 Runtime Engine"),
+            Expected = L.T("مثبّت وسليم", "Installed & Intact"),
+            Actual = wvOk ? L.T("مثبّت وسليم", "Installed & intact") : L.T("غير موجود (يُنصح بتثبيته)", "Missing (recommended to install)"),
+            Status = wvOk ? L.T("سليم", "OK") : L.T("تحذير", "Warning"),
             StatusCode = wvOk ? "OK" : "WARN"
         });
 
@@ -69,10 +69,10 @@ public static class EdgeAndPoliciesService
         results.Add(new DriftItem
         {
             Id = "BlockEdge",
-            Item = "قفل إعادة تثبيت Edge عبر Windows Update",
-            Expected = "مفعّل (1)",
-            Actual = wuOk ? "مفعّل (1)" : "غير مفعّل",
-            Status = wuOk ? "سليم" : "مكسور",
+            Item = L.T("قفل إعادة تثبيت Edge عبر Windows Update", "Block Edge reinstall via Windows Update"),
+            Expected = L.T("مفعّل (1)", "Enabled (1)"),
+            Actual = wuOk ? L.T("مفعّل (1)", "Enabled (1)") : L.T("غير مفعّل", "Not enabled"),
+            Status = wuOk ? L.T("سليم", "OK") : L.T("مكسور", "Broken"),
             StatusCode = wuOk ? "OK" : "DRIFT"
         });
 
@@ -82,10 +82,10 @@ public static class EdgeAndPoliciesService
         results.Add(new DriftItem
         {
             Id = "BlockEdge",
-            Item = "قفل سياسة EdgeUpdate (لمعرّف المتصفح فقط)",
-            Expected = "مفعّل (0)",
-            Actual = polOk ? "مفعّل (0)" : "غير مفعّل",
-            Status = polOk ? "سليم" : "مكسور",
+            Item = L.T("قفل سياسة EdgeUpdate (لمعرّف المتصفح فقط)", "EdgeUpdate policy lock (browser GUID only)"),
+            Expected = L.T("مفعّل (0)", "Enabled (0)"),
+            Actual = polOk ? L.T("مفعّل (0)", "Enabled (0)") : L.T("غير مفعّل", "Not enabled"),
+            Status = polOk ? L.T("سليم", "OK") : L.T("مكسور", "Broken"),
             StatusCode = polOk ? "OK" : "DRIFT"
         });
 
@@ -95,10 +95,10 @@ public static class EdgeAndPoliciesService
         results.Add(new DriftItem
         {
             Id = "WidgetsLock",
-            Item = "قفل وإخفاء Widgets (الأخبار والاهتمامات)",
-            Expected = "معطّل (0)",
-            Actual = wOk ? "معطّل ومخفي" : "غير مقفل",
-            Status = wOk ? "سليم" : "مكسور",
+            Item = L.T("قفل وإخفاء Widgets (الأخبار والاهتمامات)", "Widgets lock & hide (News & Interests)"),
+            Expected = L.T("معطّل (0)", "Disabled (0)"),
+            Actual = wOk ? L.T("معطّل ومخفي", "Disabled & hidden") : L.T("غير مقفل", "Unlocked"),
+            Status = wOk ? L.T("سليم", "OK") : L.T("مكسور", "Broken"),
             StatusCode = wOk ? "OK" : "DRIFT"
         });
 
@@ -110,10 +110,10 @@ public static class EdgeAndPoliciesService
         results.Add(new DriftItem
         {
             Id = "CopilotLock",
-            Item = "قفل منع Copilot وCopilotRuntime",
-            Expected = "مقفل (1)",
-            Actual = copOk ? "مقفل ومعطّل" : "غير مقفل",
-            Status = copOk ? "سليم" : "مكسور",
+            Item = L.T("قفل منع Copilot وCopilotRuntime", "Copilot & CopilotRuntime block lock"),
+            Expected = L.T("مقفل (1)", "Locked (1)"),
+            Actual = copOk ? L.T("مقفل ومعطّل", "Locked & disabled") : L.T("غير مقفل", "Unlocked"),
+            Status = copOk ? L.T("سليم", "OK") : L.T("مكسور", "Broken"),
             StatusCode = copOk ? "OK" : "DRIFT"
         });
 
@@ -121,10 +121,10 @@ public static class EdgeAndPoliciesService
         results.Add(new DriftItem
         {
             Id = "OneDriveLock",
-            Item = "قفل مزامنة OneDrive",
-            Expected = "معطّل (1)",
-            Actual = odOk ? "معطّل ومقفل" : "غير مقفل",
-            Status = odOk ? "سليم" : "مكسور",
+            Item = L.T("قفل مزامنة OneDrive", "OneDrive sync lock"),
+            Expected = L.T("معطّل (1)", "Disabled (1)"),
+            Actual = odOk ? L.T("معطّل ومقفل", "Disabled & locked") : L.T("غير مقفل", "Unlocked"),
+            Status = odOk ? L.T("سليم", "OK") : L.T("مكسور", "Broken"),
             StatusCode = odOk ? "OK" : "DRIFT"
         });
 
@@ -134,14 +134,14 @@ public static class EdgeAndPoliciesService
         results.Add(new DriftItem
         {
             Id = "RecallLock",
-            Item = "قفل Windows Recall (منع لقطات الشاشة)",
-            Expected = "مقفل (0 / 1)",
-            Actual = recOk ? "مقفل ومعطّل" : "غير مقفل",
-            Status = recOk ? "سليم" : "مكسور",
+            Item = L.T("قفل Windows Recall (منع لقطات الشاشة)", "Windows Recall lock (block snapshots)"),
+            Expected = L.T("مقفل (0 / 1)", "Locked (0 / 1)"),
+            Actual = recOk ? L.T("مقفل ومعطّل", "Locked & disabled") : L.T("غير مقفل", "Unlocked"),
+            Status = recOk ? L.T("سليم", "OK") : L.T("مكسور", "Broken"),
             StatusCode = recOk ? "OK" : "DRIFT"
         });
 
-        string aiActual = "غير موجودة على هذا الإصدار";
+        string aiActual = L.T("غير موجودة على هذا الإصدار", "Not present on this build");
         bool aiOk = true;
         try
         {
@@ -149,17 +149,23 @@ public static class EdgeAndPoliciesService
             if (startType.HasValue)
             {
                 aiOk = startType.Value >= 3; // Manual (3) or Disabled (4)
-                aiActual = startType.Value switch { 2 => "Automatic (يعمل بالخلفية)", 3 => "Manual (يدوي — مثالي)", 4 => "Disabled", _ => $"Start={startType.Value}" };
+                aiActual = startType.Value switch
+                {
+                    2 => L.T("Automatic (يعمل بالخلفية)", "Automatic (running in background)"),
+                    3 => L.T("Manual (يدوي — مثالي)", "Manual (optimal)"),
+                    4 => "Disabled",
+                    _ => $"Start={startType.Value}"
+                };
             }
         }
         catch { }
         results.Add(new DriftItem
         {
             Id = "AISvcLock",
-            Item = "خدمة الذكاء الاصطناعي WSAIFabricSvc",
-            Expected = "يدوي (Manual)",
+            Item = L.T("خدمة الذكاء الاصطناعي WSAIFabricSvc", "WSAIFabricSvc AI service"),
+            Expected = L.T("يدوي (Manual)", "Manual"),
             Actual = aiActual,
-            Status = aiOk ? "سليم" : "مكسور",
+            Status = aiOk ? L.T("سليم", "OK") : L.T("مكسور", "Broken"),
             StatusCode = aiOk ? "OK" : "DRIFT"
         });
 
@@ -169,10 +175,10 @@ public static class EdgeAndPoliciesService
         results.Add(new DriftItem
         {
             Id = "ClickToDoLock",
-            Item = "قفل وتعطيل Click to Do (التحليل التفاعلي للشاشة)",
-            Expected = "مقفل ومعطّل (1)",
-            Actual = ctdOk ? "مقفل ومعطّل" : "غير مقفل",
-            Status = ctdOk ? "سليم" : "مكسور",
+            Item = L.T("قفل وتعطيل Click to Do (التحليل التفاعلي للشاشة)", "Click to Do lock (screen AI overlay)"),
+            Expected = L.T("مقفل ومعطّل (1)", "Locked & disabled (1)"),
+            Actual = ctdOk ? L.T("مقفل ومعطّل", "Locked & disabled") : L.T("غير مقفل", "Unlocked"),
+            Status = ctdOk ? L.T("سليم", "OK") : L.T("مكسور", "Broken"),
             StatusCode = ctdOk ? "OK" : "DRIFT"
         });
 
@@ -182,10 +188,10 @@ public static class EdgeAndPoliciesService
         results.Add(new DriftItem
         {
             Id = "StartupDelay",
-            Item = "إلغاء تأخير بدء التشغيل (WaitForIdleState + StartupDelay)",
-            Expected = "مفعّل (0 / 0)",
-            Actual = sdOk ? "مفعّل (0 / 0)" : "افتراضي أو أُعيد ضبطه بعد التحديث",
-            Status = sdOk ? "سليم" : "مكسور",
+            Item = L.T("إلغاء تأخير بدء التشغيل (WaitForIdleState + StartupDelay)", "Remove startup delay (WaitForIdleState + StartupDelay)"),
+            Expected = L.T("مفعّل (0 / 0)", "Enabled (0 / 0)"),
+            Actual = sdOk ? L.T("مفعّل (0 / 0)", "Enabled (0 / 0)") : L.T("افتراضي أو أُعيد ضبطه بعد التحديث", "Default or reset after update"),
+            Status = sdOk ? L.T("سليم", "OK") : L.T("مكسور", "Broken"),
             StatusCode = sdOk ? "OK" : "DRIFT"
         });
 
@@ -194,10 +200,10 @@ public static class EdgeAndPoliciesService
         results.Add(new DriftItem
         {
             Id = "CleanOldIfeo",
-            Item = "نظافة IFEO (عدم وجود خطافات Edge قديمة)",
-            Expected = "نظيف",
-            Actual = ifeoHere ? "توجد بقايا IFEO قديمة" : "نظيف تماماً",
-            Status = ifeoHere ? "مكسور" : "سليم",
+            Item = L.T("نظافة IFEO (عدم وجود خطافات Edge قديمة)", "IFEO cleanliness (no old Edge hooks)"),
+            Expected = L.T("نظيف", "Clean"),
+            Actual = ifeoHere ? L.T("توجد بقايا IFEO قديمة", "Old IFEO leftovers found") : L.T("نظيف تماماً", "Completely clean"),
+            Status = ifeoHere ? L.T("مكسور", "Broken") : L.T("سليم", "OK"),
             StatusCode = ifeoHere ? "DRIFT" : "OK"
         });
 

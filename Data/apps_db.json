@@ -1,702 +1,934 @@
 {
   "schema_version": 1,
-  "db_version": "2026.12.23",
+  "db_version": "2026.12.25",
   "apps": {
     "Microsoft.BingNews": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "أخبار مايكروسوفت (News)",
-      "Note": "تطبيق أخبار زائد — آمن تماماً للإزالة"
+      "Note": "تطبيق أخبار زائد — آمن تماماً للإزالة",
+      "FriendlyEn": "Microsoft News",
+      "NoteEn": "Unnecessary news app — safe to remove"
     },
     "Microsoft.BingWeather": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "الطقس (MSN Weather)",
-      "Note": "تطبيق طقس زائد — آمن للإزالة"
+      "Note": "تطبيق طقس زائد — آمن للإزالة",
+      "FriendlyEn": "MSN Weather",
+      "NoteEn": "Unnecessary weather app — safe to remove"
     },
     "Microsoft.BingFinance": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "الأموال (MSN Money)",
-      "Note": "تطبيق أخبار مالية زائد — آمن للإزالة"
+      "Note": "تطبيق أخبار مالية زائد — آمن للإزالة",
+      "FriendlyEn": "MSN Money",
+      "NoteEn": "Unnecessary finance news app — safe to remove"
     },
     "Microsoft.BingSports": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "الرياضة (MSN Sports)",
-      "Note": "تطبيق رياضة زائد — آمن للإزالة"
+      "Note": "تطبيق رياضة زائد — آمن للإزالة",
+      "FriendlyEn": "MSN Sports",
+      "NoteEn": "Unnecessary sports news app — safe to remove"
     },
     "Microsoft.BingSearch": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "ملحق بحث Bing",
-      "Note": "بحث الويب في قائمة ابدأ (يبقي البحث المحلي يعمل)"
+      "Note": "بحث الويب في قائمة ابدأ (يبقي البحث المحلي يعمل)",
+      "FriendlyEn": "Bing Search Extension",
+      "NoteEn": "Web search in Start menu (local search stays working)"
     },
     "Clipchamp.Clipchamp": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "محرر الفيديو Clipchamp",
-      "Note": "محرر فيديو مثبّت مسبقاً — آمن للإزالة"
+      "Note": "محرر فيديو مثبّت مسبقاً — آمن للإزالة",
+      "FriendlyEn": "Clipchamp Video Editor",
+      "NoteEn": "Preinstalled video editor — safe to remove"
     },
     "Microsoft.MicrosoftSolitaireCollection": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "ألعاب سوليتير (Solitaire)",
-      "Note": "ألعاب ورق مثبّتة مسبقاً — آمنة للإزالة"
+      "Note": "ألعاب ورق مثبّتة مسبقاً — آمنة للإزالة",
+      "FriendlyEn": "Solitaire Collection",
+      "NoteEn": "Preinstalled card games — safe to remove"
     },
     "MicrosoftTeams": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "Microsoft Teams (القديم)",
-      "Note": "تطبيق دردشة شخصي — آمن للإزالة"
+      "Note": "تطبيق دردشة شخصي — آمن للإزالة",
+      "FriendlyEn": "Microsoft Teams (Classic)",
+      "NoteEn": "Personal chat app — safe to remove"
     },
     "MSTeams": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "Microsoft Teams (الجديد)",
-      "Note": "تطبيق اجتماعات — آمن إذا لم تستخدم Teams"
+      "Note": "تطبيق اجتماعات — آمن إذا لم تستخدم Teams",
+      "FriendlyEn": "Microsoft Teams (New)",
+      "NoteEn": "Meetings app — safe if you do not use Teams"
     },
     "Microsoft.GetHelp": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "الحصول على التعليمات (Get Help)",
-      "Note": "تطبيق دعم مايكروسوفت — آمن للإزالة"
+      "Note": "تطبيق دعم مايكروسوفت — آمن للإزالة",
+      "FriendlyEn": "Get Help",
+      "NoteEn": "Microsoft support app — safe to remove"
     },
     "Microsoft.Getstarted": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "التلميحات (Tips)",
-      "Note": "تطبيق إرشادات ويندوز — آمن للإزالة"
+      "Note": "تطبيق إرشادات ويندوز — آمن للإزالة",
+      "FriendlyEn": "Tips",
+      "NoteEn": "Windows getting-started tips — safe to remove"
     },
     "Microsoft.MicrosoftOfficeHub": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "مركز Microsoft 365 (Office Hub)",
-      "Note": "اختصار ويب لأوفيس (لا يحذف أوفيس المكتبي)"
+      "Note": "اختصار ويب لأوفيس (لا يحذف أوفيس المكتبي)",
+      "FriendlyEn": "Microsoft 365 Hub",
+      "NoteEn": "Office promotional hub — safe to remove"
     },
     "Microsoft.M365Companions": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "ملحقات Microsoft 365",
-      "Note": "ملحقات شريط المهام لـ 365 — آمنة للإزالة"
+      "Note": "ملحقات شريط المهام لـ 365 — آمنة للإزالة",
+      "FriendlyEn": "Microsoft 365 Companions",
+      "NoteEn": "Optional M365 companion apps — safe to remove"
     },
     "Microsoft.WindowsMaps": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "خرائط ويندوز (Maps)",
-      "Note": "تطبيق خرائط متوقف — آمن للإزالة"
+      "Note": "تطبيق خرائط متوقف — آمن للإزالة",
+      "FriendlyEn": "Windows Maps",
+      "NoteEn": "Deprecated maps app — safe to remove"
     },
     "Microsoft.People": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "الأشخاص (People)",
-      "Note": "تطبيق جهات اتصال قديم — آمن للإزالة"
+      "Note": "تطبيق جهات اتصال قديم — آمن للإزالة",
+      "FriendlyEn": "People",
+      "NoteEn": "Legacy contacts app — safe to remove"
     },
     "MicrosoftCorporationII.MicrosoftFamily": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "أمان العائلة (Family Safety)",
-      "Note": "تطبيق الرقابة الأبوية — آمن للإزالة"
+      "Note": "تطبيق الرقابة الأبوية — آمن للإزالة",
+      "FriendlyEn": "Family Safety",
+      "NoteEn": "Parental controls app — safe if unused"
     },
     "Microsoft.PowerAutomateDesktop": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "Power Automate Desktop",
-      "Note": "أداة أتمتة زائدة — آمنة للإزالة"
+      "Note": "أداة أتمتة زائدة — آمنة للإزالة",
+      "FriendlyEn": "Power Automate Desktop",
+      "NoteEn": "Workflow automation app — safe if unused"
     },
     "Microsoft.549981C3F5F10": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "كورتانا (Cortana)",
-      "Note": "مساعد صوتي متوقف — آمن للإزالة"
+      "Note": "مساعد صوتي متوقف — آمن للإزالة",
+      "FriendlyEn": "Cortana",
+      "NoteEn": "Discontinued assistant — safe to remove"
     },
     "Microsoft.SkypeApp": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "سكايب (Skype)",
-      "Note": "نسخة متجر قديمة متوقفة — آمنة للإزالة"
+      "Note": "نسخة متجر قديمة متوقفة — آمنة للإزالة",
+      "FriendlyEn": "Skype",
+      "NoteEn": "Discontinued chat app — safe to remove"
     },
     "Microsoft.Microsoft3DViewer": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "عارض ثلاثي الأبعاد (3D Viewer)",
-      "Note": "تطبيق قديم متوقف — آمن للإزالة"
+      "Note": "تطبيق قديم متوقف — آمن للإزالة",
+      "FriendlyEn": "3D Viewer",
+      "NoteEn": "Deprecated 3D viewer — safe to remove"
     },
     "Microsoft.3DBuilder": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "3D Builder",
-      "Note": "تطبيق تصميم ثلاثي الأبعاد متوقف — آمن للإزالة"
+      "Note": "تطبيق تصميم ثلاثي الأبعاد متوقف — آمن للإزالة",
+      "FriendlyEn": "3D Builder",
+      "NoteEn": "Deprecated 3D builder — safe to remove"
     },
     "Microsoft.MixedReality.Portal": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "بوابة الواقع المختلط",
-      "Note": "خاص بنظارات VR (متوقف) — آمن للإزالة"
+      "Note": "خاص بنظارات VR (متوقف) — آمن للإزالة",
+      "FriendlyEn": "Mixed Reality Portal",
+      "NoteEn": "Discontinued VR portal — safe to remove"
     },
     "Microsoft.OutlookForWindows": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "Outlook الجديد (تطبيق ويب)",
-      "Note": "تطبيق بريد ويب — آمن للإزالة"
+      "Note": "تطبيق بريد ويب — آمن للإزالة",
+      "FriendlyEn": "New Outlook (Web App)",
+      "NoteEn": "Web-based mail client — safe to remove"
     },
     "microsoft.windowscommunicationsapps": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "البريد والتقويم (القديم)",
-      "Note": "تطبيق بريد قديم متوقف — آمن للإزالة"
+      "Note": "تطبيق بريد قديم متوقف — آمن للإزالة",
+      "FriendlyEn": "Mail & Calendar (Legacy)",
+      "NoteEn": "Discontinued mail suite — safe to remove"
     },
     "Microsoft.Copilot": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "Microsoft Copilot",
-      "Note": "مساعد الذكاء الاصطناعي — آمن للإزالة"
+      "Note": "مساعد الذكاء الاصطناعي — آمن للإزالة",
+      "FriendlyEn": "Microsoft Copilot",
+      "NoteEn": "AI assistant app — safe to remove"
     },
     "Microsoft.Windows.Copilot": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "Windows Copilot",
-      "Note": "مكوّن الذكاء الاصطناعي — آمن للإزالة"
+      "Note": "مكوّن الذكاء الاصطناعي — آمن للإزالة",
+      "FriendlyEn": "Windows Copilot",
+      "NoteEn": "Windows Copilot stub — safe to remove"
     },
     "Microsoft.Windows.AIHub": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "مركز ذكاء Copilot+",
-      "Note": "واجهة ترويجية لميزات AI — آمنة للإزالة"
+      "Note": "واجهة ترويجية لميزات AI — آمنة للإزالة",
+      "FriendlyEn": "Copilot+ AI Hub",
+      "NoteEn": "AI feature showcase hub — safe to remove"
     },
     "MicrosoftWindows.Client.WebExperience": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "أدوات ويندوز (Widgets)",
-      "Note": "لوحة Widgets — آمنة للإزالة"
+      "Note": "لوحة Widgets — آمنة للإزالة",
+      "FriendlyEn": "Windows Widgets",
+      "NoteEn": "Widgets & MSN news feed — safe to remove"
     },
     "Microsoft.WidgetsPlatformRuntime": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "بيئة تشغيل Widgets",
-      "Note": "مطلوبة فقط لـ Widgets — آمنة للإزالة إذا أزلت Widgets"
+      "Note": "مطلوبة فقط لـ Widgets — آمنة للإزالة إذا أزلت Widgets",
+      "FriendlyEn": "Widgets Platform Runtime",
+      "NoteEn": "Runtime for Widgets board — safe to remove"
     },
     "MicrosoftCorporationII.QuickAssist": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "المساعدة السريعة (Quick Assist)",
-      "Note": "أداة دعم عن بُعد — آمنة إذا لم تستخدمها"
+      "Note": "أداة دعم عن بُعد — آمنة إذا لم تستخدمها",
+      "FriendlyEn": "Quick Assist",
+      "NoteEn": "Remote help tool — safe if unused"
     },
     "Microsoft.Todos": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "Microsoft To Do",
-      "Note": "تطبيق مهام — آمن إذا كنت تستخدم بديلاً"
+      "Note": "تطبيق مهام — آمن إذا كنت تستخدم بديلاً",
+      "FriendlyEn": "Microsoft To Do",
+      "NoteEn": "Task list app — safe if unused"
     },
     "Microsoft.MicrosoftJournal": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "Microsoft Journal",
-      "Note": "تطبيق ملاحظات للقلم الرقمي — آمن للإزالة"
+      "Note": "تطبيق ملاحظات للقلم الرقمي — آمن للإزالة",
+      "FriendlyEn": "Microsoft Journal",
+      "NoteEn": "Inking notes app — safe if unused"
     },
     "Microsoft.Whiteboard": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "Microsoft Whiteboard",
-      "Note": "سبورة رسم — آمنة للإزالة"
+      "Note": "سبورة رسم — آمنة للإزالة",
+      "FriendlyEn": "Microsoft Whiteboard",
+      "NoteEn": "Collaboration canvas — safe if unused"
     },
     "Microsoft.ZuneVideo": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "الأفلام والتلفزيون (القديم)",
-      "Note": "تطبيق فيديو قديم — آمن للإزالة"
+      "Note": "تطبيق فيديو قديم — آمن للإزالة",
+      "FriendlyEn": "Movies & TV (Legacy)",
+      "NoteEn": "Legacy video player — safe to remove"
     },
     "Microsoft.StartExperiencesApp": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "تجارب ابدأ (Start Experiences)",
-      "Note": "موجز ترويجي لقائمة ابدأ — آمن للإزالة"
+      "Note": "موجز ترويجي لقائمة ابدأ — آمن للإزالة",
+      "FriendlyEn": "Start Experiences",
+      "NoteEn": "Start menu web cards — safe to remove"
     },
     "Microsoft.OneConnect": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "باقات الجوّال (Mobile Plans)",
-      "Note": "خاص بشرائح SIM — آمن للإزالة"
+      "Note": "خاص بشرائح SIM — آمن للإزالة",
+      "FriendlyEn": "Mobile Plans",
+      "NoteEn": "Discontinued carrier plans app — safe to remove"
     },
     "Microsoft.Messaging": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "رسائل المشغّل (Messaging)",
-      "Note": "تطبيق رسائل قديم — آمن للإزالة"
+      "Note": "تطبيق رسائل قديم — آمن للإزالة",
+      "FriendlyEn": "Messaging",
+      "NoteEn": "Discontinued SMS app — safe to remove"
     },
     "Microsoft.Wallet": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "محفظة مايكروسوفت (Wallet)",
-      "Note": "تطبيق دفع قديم — آمن للإزالة"
+      "Note": "تطبيق دفع قديم — آمن للإزالة",
+      "FriendlyEn": "Microsoft Wallet",
+      "NoteEn": "Discontinued wallet app — safe to remove"
     },
     "Microsoft.XboxApp": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "رفيق Xbox القديم",
-      "Note": "تطبيق Xbox القديم المتوقف — آمن للإزالة"
+      "Note": "تطبيق Xbox القديم المتوقف — آمن للإزالة",
+      "FriendlyEn": "Xbox Console Companion",
+      "NoteEn": "Legacy Xbox app — safe to remove"
     },
     "Microsoft.PCManager": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "Microsoft PC Manager",
-      "Note": "أداة تنظيف ترويجية من مايكروسوفت — آمنة للإزالة"
+      "Note": "أداة تنظيف ترويجية من مايكروسوفت — آمنة للإزالة",
+      "FriendlyEn": "Microsoft PC Manager",
+      "NoteEn": "Optional optimizer app — safe to remove"
     },
     "Microsoft.MicrosoftEdge.Stable": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "Microsoft Edge (مكوّن المتجر)",
-      "Note": "بقايا متصفح Edge (يحافظ على WebView2)"
+      "Note": "بقايا متصفح Edge (يحافظ على WebView2)",
+      "FriendlyEn": "Microsoft Edge (Store Package)",
+      "NoteEn": "Edge browser Store package — keeps WebView2 safe"
     },
     "Microsoft.Edge.GameAssist": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "Microsoft Edge Game Assist (طبقة ألعاب Edge)",
-      "Note": "طبقة متصفح Edge الخفية داخل الألعاب في 24H2/25H2 — آمنة تماماً للإزالة"
+      "Note": "طبقة متصفح Edge الخفية داخل الألعاب في 24H2/25H2 — آمنة تماماً للإزالة",
+      "FriendlyEn": "Edge Game Assist",
+      "NoteEn": "Edge gaming overlay — safe to remove"
     },
     "Microsoft.Windows.Ai.Copilot.Provider": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "مزوّد ذكاء Copilot (Copilot Provider)",
-      "Note": "حزمة مزوّد Copilot التكميلية في ويندوز — آمنة للإزالة"
+      "Note": "حزمة مزوّد Copilot التكميلية في ويندوز — آمنة للإزالة",
+      "FriendlyEn": "Copilot AI Provider",
+      "NoteEn": "Copilot integration provider — safe to remove"
     },
     "Microsoft.MicrosoftPCManager": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "Microsoft PC Manager (نسخة المتجر)",
-      "Note": "أداة تنظيف ترويجية من مايكروسوفت — آمنة للإزالة"
+      "Note": "أداة تنظيف ترويجية من مايكروسوفت — آمنة للإزالة",
+      "FriendlyEn": "Microsoft PC Manager (Store)",
+      "NoteEn": "Optional PC Manager Store app — safe to remove"
     },
     "Microsoft.Office.ActionsServer": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "خادم إجراءات ذكاء أوفيس (Office Actions Server)",
-      "Note": "خدمة خلفية لإجراءات الذكاء الاصطناعي في Office — آمنة للإزالة"
+      "Note": "خدمة خلفية لإجراءات الذكاء الاصطناعي في Office — آمنة للإزالة",
+      "FriendlyEn": "Office Actions Server",
+      "NoteEn": "Office AI actions background helper — safe if unused"
     },
     "aimgr": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "مدير ذكاء أوفيس المحلي (Office AI Manager)",
-      "Note": "وسيط طلبات الذكاء الاصطناعي المحلية لتطبيقات Office — آمن للإزالة"
+      "Note": "وسيط طلبات الذكاء الاصطناعي المحلية لتطبيقات Office — آمن للإزالة",
+      "FriendlyEn": "Office AI Manager",
+      "NoteEn": "Local Office AI manager — safe if unused"
     },
     "Microsoft.WritingAssistant": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "مساعد الكتابة الذكي (Office Writing Assistant)",
-      "Note": "مساعد ذكاء اصطناعي لإعادة الصياغة في Office — آمن للإزالة"
+      "Note": "مساعد ذكاء اصطناعي لإعادة الصياغة في Office — آمن للإزالة",
+      "FriendlyEn": "Office Writing Assistant",
+      "NoteEn": "AI writing assistant — safe if unused"
     },
     "Microsoft.NetworkSpeedTest": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "اختبار سرعة الشبكة (Network Speed Test)",
-      "Note": "تطبيق قياس سرعة اتصال إضافي — آمن للإزالة"
+      "Note": "تطبيق قياس سرعة اتصال إضافي — آمن للإزالة",
+      "FriendlyEn": "Network Speed Test",
+      "NoteEn": "Microsoft speed test app — safe to remove"
     },
     "Microsoft.Office.Sway": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "عروض Office Sway",
-      "Note": "تطبيق عروض تفاعلية سحابي — آمن للإزالة"
+      "Note": "تطبيق عروض تفاعلية سحابي — آمن للإزالة",
+      "FriendlyEn": "Office Sway",
+      "NoteEn": "Interactive presentation app — safe to remove"
     },
     "MicrosoftCorporationII.Windows365": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "تطبيق Windows App (Windows 365 السحابي)",
-      "Note": "عميل الحوسبة السحابية البديل لـ Remote Desktop — آمن إن لم تستخدمه"
+      "Note": "عميل الحوسبة السحابية البديل لـ Remote Desktop — آمن إن لم تستخدمه",
+      "FriendlyEn": "Windows App (Windows 365)",
+      "NoteEn": "Cloud PC & remote desktop client — keep if used"
     },
     "Microsoft.OneDriveSync": {
       "Risk": "SAFE",
       "RiskAr": "آمن",
       "Friendly": "عميل مزامنة OneDrive (نسخة المتجر)",
-      "Note": "حزمة المتجر لـ OneDrive — آمنة للإزالة إن لم تستخدم السحابة"
+      "Note": "حزمة المتجر لـ OneDrive — آمنة للإزالة إن لم تستخدم السحابة",
+      "FriendlyEn": "OneDrive Sync (Store)",
+      "NoteEn": "OneDrive Store sync client — safe if not using OneDrive"
     },
     "Microsoft.YourPhone": {
       "Risk": "CAUTION",
       "RiskAr": "حذر",
       "Friendly": "ربط الهاتف (Phone Link)",
-      "Note": "مزامنة أندرويد وآيفون — احذفه فقط إن لم تستخدمه"
+      "Note": "مزامنة أندرويد وآيفون — احذفه فقط إن لم تستخدمه",
+      "FriendlyEn": "Phone Link",
+      "NoteEn": "Links Android/iPhone to PC — keep if you use it"
     },
     "MicrosoftWindows.CrossDevice": {
       "Risk": "CAUTION",
       "RiskAr": "حذر",
       "Friendly": "تجربة الأجهزة المتعددة",
-      "Note": "مطلوب لتطبيق Phone Link — أبقِه إذا كنت تربط هاتفك"
+      "Note": "مطلوب لتطبيق Phone Link — أبقِه إذا كنت تربط هاتفك",
+      "FriendlyEn": "Cross Device Experience",
+      "NoteEn": "Shares files/camera with phone — keep if used"
     },
     "Microsoft.WindowsFeedbackHub": {
       "Risk": "CAUTION",
       "RiskAr": "حذر",
       "Friendly": "مركز الملاحظات (Feedback Hub)",
-      "Note": "يستخدمه مشتركو Windows Insider — اختياري"
+      "Note": "يستخدمه مشتركو Windows Insider — اختياري",
+      "FriendlyEn": "Feedback Hub",
+      "NoteEn": "Windows feedback tool — optional"
     },
     "Microsoft.GamingApp": {
       "Risk": "CAUTION",
       "RiskAr": "حذر",
       "Friendly": "تطبيق Xbox",
-      "Note": "مطلوب لبعض ألعاب الكمبيوتر وGame Pass"
+      "Note": "مطلوب لبعض ألعاب الكمبيوتر وGame Pass",
+      "FriendlyEn": "Xbox App",
+      "NoteEn": "Xbox & Game Pass library — keep for Game Pass"
     },
     "Microsoft.Windows.DevHome": {
       "Risk": "CAUTION",
       "RiskAr": "حذر",
       "Friendly": "Dev Home",
-      "Note": "لوحة مطورين (غالباً مقفلة من النظام بخطأ 0x80070490)"
+      "Note": "لوحة مطورين (غالباً مقفلة من النظام بخطأ 0x80070490)",
+      "FriendlyEn": "Dev Home",
+      "NoteEn": "Developer dashboard — optional"
     },
     "Microsoft.ZuneMusic": {
       "Risk": "CAUTION",
       "RiskAr": "حذر",
       "Friendly": "مشغّل الوسائط (Media Player)",
-      "Note": "المشغّل الافتراضي — احذفه فقط إذا كنت تستخدم بديلاً"
+      "Note": "المشغّل الافتراضي — احذفه فقط إذا كنت تستخدم بديلاً",
+      "FriendlyEn": "Media Player",
+      "NoteEn": "Default audio/video player — keep if used"
     },
     "Microsoft.Windows.Photos": {
       "Risk": "CAUTION",
       "RiskAr": "حذر",
       "Friendly": "الصور (Photos)",
-      "Note": "عارض الصور الافتراضي — يُنصح بإبقائه"
+      "Note": "عارض الصور الافتراضي — يُنصح بإبقائه",
+      "FriendlyEn": "Photos",
+      "NoteEn": "Default image viewer — keep unless replaced"
     },
     "Microsoft.Paint": {
       "Risk": "CAUTION",
       "RiskAr": "حذر",
       "Friendly": "الرسام (Paint)",
-      "Note": "محرر صور مدمج — يُنصح بإبقائه"
+      "Note": "محرر صور مدمج — يُنصح بإبقائه",
+      "FriendlyEn": "Paint",
+      "NoteEn": "Classic Paint app — keep if used"
     },
     "Microsoft.ScreenSketch": {
       "Risk": "CAUTION",
       "RiskAr": "حذر",
       "Friendly": "أداة القصاصة (Snipping Tool)",
-      "Note": "أداة لقطات الشاشة (Win+Shift+S) — يُنصح بإبقائها"
+      "Note": "أداة لقطات الشاشة (Win+Shift+S) — يُنصح بإبقائها",
+      "FriendlyEn": "Snipping Tool",
+      "NoteEn": "Screenshot & recording tool — recommended to keep"
     },
     "Microsoft.WindowsCalculator": {
       "Risk": "CAUTION",
       "RiskAr": "حذر",
       "Friendly": "الحاسبة (Calculator)",
-      "Note": "الحاسبة المدمجة — يُنصح بإبقائها"
+      "Note": "الحاسبة المدمجة — يُنصح بإبقائها",
+      "FriendlyEn": "Calculator",
+      "NoteEn": "Built-in calculator — recommended to keep"
     },
     "Microsoft.WindowsNotepad": {
       "Risk": "CAUTION",
       "RiskAr": "حذر",
       "Friendly": "المفكرة (Notepad)",
-      "Note": "محرر النصوص المدمج — يُنصح بإبقائه"
+      "Note": "محرر النصوص المدمج — يُنصح بإبقائه",
+      "FriendlyEn": "Notepad",
+      "NoteEn": "Built-in text editor — recommended to keep"
     },
     "Microsoft.WindowsAlarms": {
       "Risk": "CAUTION",
       "RiskAr": "حذر",
       "Friendly": "الساعة والمنبّه (Clock)",
-      "Note": "منبّه ومؤقت — آمن للإزالة إن لم تستخدمه"
+      "Note": "منبّه ومؤقت — آمن للإزالة إن لم تستخدمه",
+      "FriendlyEn": "Clock",
+      "NoteEn": "Alarms, timer & focus sessions"
     },
     "Microsoft.WindowsCamera": {
       "Risk": "CAUTION",
       "RiskAr": "حذر",
       "Friendly": "الكاميرا (Camera)",
-      "Note": "تطبيق كاميرا اللابتوب — أبقِه إذا كنت تستخدمها"
+      "Note": "تطبيق كاميرا اللابتوب — أبقِه إذا كنت تستخدمها",
+      "FriendlyEn": "Camera",
+      "NoteEn": "Webcam app — keep for camera testing"
     },
     "Microsoft.WindowsSoundRecorder": {
       "Risk": "CAUTION",
       "RiskAr": "حذر",
       "Friendly": "مسجّل الصوت",
-      "Note": "تسجيل الصوت — آمن للإزالة إن لم تستخدمه"
+      "Note": "تسجيل الصوت — آمن للإزالة إن لم تستخدمه",
+      "FriendlyEn": "Sound Recorder",
+      "NoteEn": "Voice recording app — optional"
     },
     "Microsoft.MicrosoftStickyNotes": {
       "Risk": "CAUTION",
       "RiskAr": "حذر",
       "Friendly": "الملاحظات الملصقة (Sticky Notes)",
-      "Note": "ملاحظات سطح المكتب — احذفه فقط إن لم تستخدمه"
+      "Note": "ملاحظات سطح المكتب — احذفه فقط إن لم تستخدمه",
+      "FriendlyEn": "Sticky Notes",
+      "NoteEn": "Quick desktop notes — optional"
     },
     "Microsoft.WindowsTerminal": {
       "Risk": "CAUTION",
       "RiskAr": "حذر",
       "Friendly": "الطرفية (Windows Terminal)",
-      "Note": "تطبيق سطر الأوامر الحديث — يُنصح بشدة بإبقائه!"
+      "Note": "تطبيق سطر الأوامر الحديث — يُنصح بشدة بإبقائه!",
+      "FriendlyEn": "Windows Terminal",
+      "NoteEn": "Modern PowerShell/CMD terminal — recommended to keep"
     },
     "Microsoft.PowerToys": {
       "Risk": "CAUTION",
       "RiskAr": "حذر",
       "Friendly": "Microsoft PowerToys",
-      "Note": "حزمة أدوات متقدمة للنظام"
+      "Note": "حزمة أدوات متقدمة للنظام",
+      "FriendlyEn": "Microsoft PowerToys",
+      "NoteEn": "Advanced Windows utilities — keep if used"
     },
     "Microsoft.RawImageExtension": {
       "Risk": "CAUTION",
       "RiskAr": "حذر",
       "Friendly": "ملحق صور RAW",
-      "Note": "دعم عرض صور الكاميرات الاحترافية"
+      "Note": "دعم عرض صور الكاميرات الاحترافية",
+      "FriendlyEn": "RAW Image Extension",
+      "NoteEn": "Support for camera RAW files"
     },
     "Microsoft.Paint3D": {
       "Risk": "CAUTION",
       "RiskAr": "حذر",
       "Friendly": "Paint 3D",
-      "Note": "تطبيق رسم ثلاثي الأبعاد قديم — اختياري"
+      "Note": "تطبيق رسم ثلاثي الأبعاد قديم — اختياري",
+      "FriendlyEn": "Paint 3D",
+      "NoteEn": "Discontinued 3D drawing app — keep only if needed"
     },
     "Microsoft.Office.OneNote": {
       "Risk": "CAUTION",
       "RiskAr": "حذر",
       "Friendly": "OneNote (نسخة المتجر)",
-      "Note": "تطبيق ملاحظات — احذفه فقط إن لم تستخدمه"
+      "Note": "تطبيق ملاحظات — احذفه فقط إن لم تستخدمه",
+      "FriendlyEn": "OneNote (Store)",
+      "NoteEn": "Microsoft note-taking app — keep if used"
     },
     "Microsoft.SurfaceHub": {
       "Risk": "CAUTION",
       "RiskAr": "حذر",
       "Friendly": "إعدادات أجهزة Surface",
-      "Note": "خاص بأجهزة Microsoft Surface فقط — آمن للإزالة على باقي الحواسيب"
+      "Note": "خاص بأجهزة Microsoft Surface فقط — آمن للإزالة على باقي الحواسيب",
+      "FriendlyEn": "Surface App",
+      "NoteEn": "Surface hardware & smart charging controls"
     },
     "Microsoft.OneDrive.Photos": {
       "Risk": "CAUTION",
       "RiskAr": "حذر",
       "Friendly": "ملحق صور OneDrive",
-      "Note": "مزامنة سحابة OneDrive داخل تطبيق الصور — اختياري"
+      "Note": "مزامنة سحابة OneDrive داخل تطبيق الصور — اختياري",
+      "FriendlyEn": "OneDrive Photos",
+      "NoteEn": "Photos integration for OneDrive"
     },
     "Microsoft.Edge": {
       "Risk": "CAUTION",
       "RiskAr": "حذر",
       "Friendly": "متصفح Microsoft Edge (واجهة النظام)",
-      "Note": "يُفضّل اجتثاثه بالكامل عبر قسم (Edge والذكاء) مع حماية WebView2"
+      "Note": "يُفضّل اجتثاثه بالكامل عبر قسم (Edge والذكاء) مع حماية WebView2",
+      "FriendlyEn": "Microsoft Edge (System Shell)",
+      "NoteEn": "Default browser package — affects Windows Sandbox"
     },
     "Microsoft.OneDrive": {
       "Risk": "CAUTION",
       "RiskAr": "حذر",
       "Friendly": "سحابة Microsoft OneDrive",
-      "Note": "يُفضّل إيقافه عبر قفل OneDrive في قسم (Edge والذكاء)"
+      "Note": "يُفضّل إيقافه عبر قفل OneDrive في قسم (Edge والذكاء)",
+      "FriendlyEn": "Microsoft OneDrive",
+      "NoteEn": "Cloud storage sync — back up files before removing"
     },
     "MicrosoftWindows.Client.AIX": {
       "Risk": "CAUTION",
       "RiskAr": "حذر",
       "Friendly": "منصة ذكاء ويندوز (Windows AI Experience)",
-      "Note": "متقدم (لا يُعاد من المتجر): يغذي Click to Do وCopilot في النظام"
+      "Note": "متقدم (لا يُعاد من المتجر): يغذي Click to Do وCopilot في النظام",
+      "FriendlyEn": "Windows AI Experience",
+      "NoteEn": "Core Copilot+ AI shell — caution before removing"
     },
     "MicrosoftWindows.Client.CoPilot": {
       "Risk": "CAUTION",
       "RiskAr": "حذر",
       "Friendly": "عميل Copilot النظامي (Shell Client)",
-      "Note": "متقدم (لا يُعاد من المتجر): مكوّن تكامل زر Copilot في الواجهة"
+      "Note": "متقدم (لا يُعاد من المتجر): مكوّن تكامل زر Copilot في الواجهة",
+      "FriendlyEn": "Copilot Shell Client",
+      "NoteEn": "System Copilot client — caution before removing"
     },
     "WindowsWorkload.*": {
       "Risk": "CAUTION",
       "RiskAr": "حذر",
       "Friendly": "نماذج الذكاء الاصطناعي المحلية (AI Workloads)",
-      "Note": "متقدم (لا يُعاد من المتجر): نماذج OCR والصور المغذية لخدمة WSAIFabricSvc"
+      "Note": "متقدم (لا يُعاد من المتجر): نماذج OCR والصور المغذية لخدمة WSAIFabricSvc",
+      "FriendlyEn": "Local AI Workloads",
+      "NoteEn": "On-device Copilot+ AI models — may be restored by updates"
     },
     "MicrosoftWindows.Voiess": {
       "Risk": "CAUTION",
       "RiskAr": "حذر",
       "Friendly": "حزمة صوت Copilot+ PC (Voiess)",
-      "Note": "متقدم (أجهزة NPU): حزمة ذكاء صوتي غير قابلة لإعادة التثبيت من المتجر"
+      "Note": "متقدم (أجهزة NPU): حزمة ذكاء صوتي غير قابلة لإعادة التثبيت من المتجر",
+      "FriendlyEn": "Copilot+ Voice Package (Voiess)",
+      "NoteEn": "Voice AI component — caution before removing"
     },
     "MicrosoftWindows.Speion": {
       "Risk": "CAUTION",
       "RiskAr": "حذر",
       "Friendly": "حزمة نطق Copilot+ PC (Speion)",
-      "Note": "متقدم (أجهزة NPU): حزمة تعرف صوتي غير قابلة لإعادة التثبيت من المتجر"
+      "Note": "متقدم (أجهزة NPU): حزمة تعرف صوتي غير قابلة لإعادة التثبيت من المتجر",
+      "FriendlyEn": "Copilot+ Speech Package (Speion)",
+      "NoteEn": "Speech AI component — caution before removing"
     },
     "MicrosoftWindows.Livtop": {
       "Risk": "CAUTION",
       "RiskAr": "حذر",
       "Friendly": "حزمة ترجمة Copilot+ PC (Livtop)",
-      "Note": "متقدم (أجهزة NPU): حزمة ترجمة حية غير قابلة لإعادة التثبيت من المتجر"
+      "Note": "متقدم (أجهزة NPU): حزمة ترجمة حية غير قابلة لإعادة التثبيت من المتجر",
+      "FriendlyEn": "Copilot+ Live Captions (Livtop)",
+      "NoteEn": "Live translation AI component — caution before removing"
     },
     "MicrosoftWindows.InpApp": {
       "Risk": "CAUTION",
       "RiskAr": "حذر",
       "Friendly": "حزمة إدخال Copilot+ PC (InpApp)",
-      "Note": "متقدم (أجهزة NPU): حزمة إدخال ذكي غير قابلة لإعادة التثبيت من المتجر"
+      "Note": "متقدم (أجهزة NPU): حزمة إدخال ذكي غير قابلة لإعادة التثبيت من المتجر",
+      "FriendlyEn": "Copilot+ Input AI (InpApp)",
+      "NoteEn": "AI input component — caution before removing"
     },
     "MicrosoftWindows.Filons": {
       "Risk": "CAUTION",
       "RiskAr": "حذر",
       "Friendly": "حزمة ملفات Copilot+ PC (Filons)",
-      "Note": "متقدم (أجهزة NPU): حزمة إجراءات ملفات ذكية غير قابلة لإعادة التثبيت"
+      "Note": "متقدم (أجهزة NPU): حزمة إجراءات ملفات ذكية غير قابلة لإعادة التثبيت",
+      "FriendlyEn": "Copilot+ Files AI (Filons)",
+      "NoteEn": "AI file indexing component — caution before removing"
     },
     "Microsoft.WindowsStore": {
       "Risk": "DANGER",
       "RiskAr": "خطر",
       "Friendly": "متجر مايكروسوفت (Microsoft Store)",
-      "Note": "حرج: مطلوب لتثبيت وتحديث تطبيقات النظام"
+      "Note": "حرج: مطلوب لتثبيت وتحديث تطبيقات النظام",
+      "FriendlyEn": "Microsoft Store",
+      "NoteEn": "CRITICAL: Needed to install & update apps"
     },
     "Microsoft.StorePurchaseApp": {
       "Risk": "DANGER",
       "RiskAr": "خطر",
       "Friendly": "تطبيق مشتريات المتجر",
-      "Note": "حرج: ضروري لعمل متجر مايكروسوفت"
+      "Note": "حرج: ضروري لعمل متجر مايكروسوفت",
+      "FriendlyEn": "Store Purchase App",
+      "NoteEn": "CRITICAL: Handles Microsoft Store purchases & licenses"
     },
     "Microsoft.DesktopAppInstaller": {
       "Risk": "DANGER",
       "RiskAr": "خطر",
       "Friendly": "مثبّت التطبيقات (Winget)",
-      "Note": "حرج: يوفّر أداة winget وتثبيت ملفات msix"
+      "Note": "حرج: يوفّر أداة winget وتثبيت ملفات msix",
+      "FriendlyEn": "App Installer (Winget)",
+      "NoteEn": "CRITICAL: Package installer & UniGetUI backend"
     },
     "Microsoft.GamingServices": {
       "Risk": "DANGER",
       "RiskAr": "خطر",
       "Friendly": "خدمات الألعاب (Gaming Services)",
-      "Note": "حرج: مطلوب لتشغيل ألعاب الكمبيوتر وXbox"
+      "Note": "حرج: مطلوب لتشغيل ألعاب الكمبيوتر وXbox",
+      "FriendlyEn": "Gaming Services",
+      "NoteEn": "CRITICAL: Required for Xbox & Game Pass games"
     },
     "Microsoft.XboxGamingOverlay": {
       "Risk": "DANGER",
       "RiskAr": "خطر",
       "Friendly": "شريط الألعاب (Xbox Game Bar)",
-      "Note": "حرج: ضروري لأداء الألعاب وHDR وGame Mode"
+      "Note": "حرج: ضروري لأداء الألعاب وHDR وGame Mode",
+      "FriendlyEn": "Xbox Game Bar",
+      "NoteEn": "CRITICAL: Needed for Win+Alt+B HDR toggle & overlay"
     },
     "Microsoft.XboxGameOverlay": {
       "Risk": "DANGER",
       "RiskAr": "خطر",
       "Friendly": "طبقة ألعاب Xbox",
-      "Note": "حرج: جزء أساسي من Game Bar وأداء الألعاب"
+      "Note": "حرج: جزء أساسي من Game Bar وأداء الألعاب",
+      "FriendlyEn": "Xbox Game Overlay",
+      "NoteEn": "CRITICAL: Supports Xbox Game Bar overlay"
     },
     "Microsoft.XboxIdentityProvider": {
       "Risk": "DANGER",
       "RiskAr": "خطر",
       "Friendly": "مزوّد هوية Xbox",
-      "Note": "حرج: مطلوب لتسجيل الدخول في ألعاب مايكروسوفت"
+      "Note": "حرج: مطلوب لتسجيل الدخول في ألعاب مايكروسوفت",
+      "FriendlyEn": "Xbox Identity Provider",
+      "NoteEn": "CRITICAL: Handles Xbox/Game Pass sign-in"
     },
     "Microsoft.Xbox.TCUI": {
       "Risk": "DANGER",
       "RiskAr": "خطر",
       "Friendly": "واجهات Xbox Live TCUI",
-      "Note": "حرج: مطلوب لخدمات Xbox"
+      "Note": "حرج: مطلوب لخدمات Xbox",
+      "FriendlyEn": "Xbox Live TCUI",
+      "NoteEn": "CRITICAL: Xbox Live sign-in dialogs"
     },
     "Microsoft.XboxSpeechToTextOverlay": {
       "Risk": "DANGER",
       "RiskAr": "خطر",
       "Friendly": "طبقة صوت الألعاب",
-      "Note": "مكوّن ألعاب نظامي — لا تحذفه"
+      "Note": "مكوّن ألعاب نظامي — لا تحذفه",
+      "FriendlyEn": "Xbox Speech-to-Text",
+      "NoteEn": "Game Bar voice accessibility component"
     },
     "Microsoft.SecHealthUI": {
       "Risk": "DANGER",
       "RiskAr": "خطر",
       "Friendly": "أمن ويندوز (Windows Security)",
-      "Note": "حرج: واجهة مضاد الفيروسات Windows Defender!"
+      "Note": "حرج: واجهة مضاد الفيروسات Windows Defender!",
+      "FriendlyEn": "Windows Security",
+      "NoteEn": "CRITICAL: Windows Defender security interface"
     },
     "Microsoft.Windows.SecHealthUI": {
       "Risk": "DANGER",
       "RiskAr": "خطر",
       "Friendly": "واجهة أمن ويندوز",
-      "Note": "حرج: واجهة مضاد الفيروسات Windows Defender!"
+      "Note": "حرج: واجهة مضاد الفيروسات Windows Defender!",
+      "FriendlyEn": "Windows Security UI",
+      "NoteEn": "CRITICAL: Windows Defender core UI"
     },
     "Microsoft.HEIFImageExtension": {
       "Risk": "DANGER",
       "RiskAr": "خطر",
       "Friendly": "كوديك صور HEIF",
-      "Note": "مكوّن نظام لفتح صور آيفون HEIC"
+      "Note": "مكوّن نظام لفتح صور آيفون HEIC",
+      "FriendlyEn": "HEIF Image Extension",
+      "NoteEn": "Required to view iPhone HEIC photos"
     },
     "Microsoft.HEVCVideoExtension": {
       "Risk": "DANGER",
       "RiskAr": "خطر",
       "Friendly": "كوديك فيديو HEVC (H.265)",
-      "Note": "مكوّن نظام لتشغيل فيديوهات 4K وHDR"
+      "Note": "مكوّن نظام لتشغيل فيديوهات 4K وHDR",
+      "FriendlyEn": "HEVC Video Extension (H.265)",
+      "NoteEn": "Required for 4K/HDR H.265 video playback"
     },
     "Microsoft.VP9VideoExtensions": {
       "Risk": "DANGER",
       "RiskAr": "خطر",
       "Friendly": "كوديك فيديو VP9",
-      "Note": "مكوّن نظام لفيديوهات YouTube وWebM"
+      "Note": "مكوّن نظام لفيديوهات YouTube وWebM",
+      "FriendlyEn": "VP9 Video Extension",
+      "NoteEn": "Required for YouTube & web VP9 video"
     },
     "Microsoft.AV1VideoExtension": {
       "Risk": "DANGER",
       "RiskAr": "خطر",
       "Friendly": "كوديك فيديو AV1",
-      "Note": "مكوّن نظام لتشغيل فيديوهات HD/4K الحديثة"
+      "Note": "مكوّن نظام لتشغيل فيديوهات HD/4K الحديثة",
+      "FriendlyEn": "AV1 Video Extension",
+      "NoteEn": "Required for modern AV1 video playback"
     },
     "Microsoft.WebMediaExtensions": {
       "Risk": "DANGER",
       "RiskAr": "خطر",
       "Friendly": "كوديك وسائط الويب",
-      "Note": "مكوّن نظام لصيغ OGG وVorbis"
+      "Note": "مكوّن نظام لصيغ OGG وVorbis",
+      "FriendlyEn": "Web Media Extensions",
+      "NoteEn": "Required for OGG/Theora/Vorbis media"
     },
     "Microsoft.WebpImageExtension": {
       "Risk": "DANGER",
       "RiskAr": "خطر",
       "Friendly": "كوديك صور WebP",
-      "Note": "مكوّن نظام لفتح صور WebP"
+      "Note": "مكوّن نظام لفتح صور WebP",
+      "FriendlyEn": "WebP Image Extension",
+      "NoteEn": "Required to view WebP images"
     },
     "Microsoft.MPEG2VideoExtension": {
       "Risk": "DANGER",
       "RiskAr": "خطر",
       "Friendly": "كوديك فيديو MPEG-2",
-      "Note": "مكوّن نظام لتشغيل الفيديو"
+      "Note": "مكوّن نظام لتشغيل الفيديو",
+      "FriendlyEn": "MPEG-2 Video Extension",
+      "NoteEn": "Required for MPEG-2 video playback"
     },
     "Microsoft.Win32WebViewHost": {
       "Risk": "DANGER",
       "RiskAr": "خطر",
       "Friendly": "مضيف Win32 WebView",
-      "Note": "حرج: مكوّن عرض الويب للنظام"
+      "Note": "حرج: مكوّن عرض الويب للنظام",
+      "FriendlyEn": "Win32 WebView Host",
+      "NoteEn": "CRITICAL: Hosts system web sign-in dialogs"
     },
     "Microsoft.Windows.ShellExperienceHost": {
       "Risk": "DANGER",
       "RiskAr": "خطر",
       "Friendly": "مضيف تجربة الواجهة (Shell)",
-      "Note": "حرج: شريط المهام وقائمة ابدأ ومركز الإجراءات"
+      "Note": "حرج: شريط المهام وقائمة ابدأ ومركز الإجراءات",
+      "FriendlyEn": "Shell Experience Host",
+      "NoteEn": "CRITICAL: Core Windows taskbar & UI shell"
     },
     "Microsoft.Windows.StartMenuExperienceHost": {
       "Risk": "DANGER",
       "RiskAr": "خطر",
       "Friendly": "مضيف قائمة ابدأ",
-      "Note": "حرج: مسؤول عن عمل قائمة ابدأ"
+      "Note": "حرج: مسؤول عن عمل قائمة ابدأ",
+      "FriendlyEn": "Start Menu Experience Host",
+      "NoteEn": "CRITICAL: Windows Start menu host"
     },
     "Microsoft.Windows.Search": {
       "Risk": "DANGER",
       "RiskAr": "خطر",
       "Friendly": "بحث ويندوز الأساسي",
-      "Note": "حرج: محرك البحث الرئيسي في ويندوز"
+      "Note": "حرج: محرك البحث الرئيسي في ويندوز",
+      "FriendlyEn": "Windows Search",
+      "NoteEn": "CRITICAL: Core Windows search engine"
     },
     "Microsoft.Windows.CloudExperienceHost": {
       "Risk": "DANGER",
       "RiskAr": "خطر",
       "Friendly": "مضيف التجربة السحابية",
-      "Note": "حرج: واجهات الحسابات وإعداد ويندوز"
+      "Note": "حرج: واجهات الحسابات وإعداد ويندوز",
+      "FriendlyEn": "Cloud Experience Host",
+      "NoteEn": "CRITICAL: Account setup & OOBE host"
     },
     "Microsoft.AAD.BrokerPlugin": {
       "Risk": "DANGER",
       "RiskAr": "خطر",
       "Friendly": "وسيط تسجيل الدخول للحسابات",
-      "Note": "حرج: تسجيل الدخول لحسابات مايكروسوفت"
+      "Note": "حرج: تسجيل الدخول لحسابات مايكروسوفت",
+      "FriendlyEn": "AAD Broker Plugin",
+      "NoteEn": "CRITICAL: Microsoft account sign-in broker"
     },
     "Microsoft.AccountsControl": {
       "Risk": "DANGER",
       "RiskAr": "خطر",
       "Friendly": "التحكم بالحسابات",
-      "Note": "حرج: نوافذ إدارة الحسابات"
+      "Note": "حرج: نوافذ إدارة الحسابات",
+      "FriendlyEn": "Accounts Control",
+      "NoteEn": "CRITICAL: Manages Windows accounts & login"
     },
     "Microsoft.LockApp": {
       "Risk": "DANGER",
       "RiskAr": "خطر",
       "Friendly": "شاشة قفل ويندوز",
-      "Note": "حرج: واجهة شاشة القفل"
+      "Note": "حرج: واجهة شاشة القفل",
+      "FriendlyEn": "Windows Lock Screen",
+      "NoteEn": "CRITICAL: Lock screen UI"
     },
     "Microsoft.BioEnrollment": {
       "Risk": "DANGER",
       "RiskAr": "خطر",
       "Friendly": "Windows Hello",
-      "Note": "حرج: البصمة والوجه ورمز PIN"
+      "Note": "حرج: البصمة والوجه ورمز PIN",
+      "FriendlyEn": "Windows Hello",
+      "NoteEn": "CRITICAL: PIN / fingerprint / face sign-in"
     },
     "Microsoft.CredDialogHost": {
       "Risk": "DANGER",
       "RiskAr": "خطر",
       "Friendly": "نافذة بيانات الاعتماد",
-      "Note": "حرج: نوافذ كلمات المرور وصلاحيات UAC"
+      "Note": "حرج: نوافذ كلمات المرور وصلاحيات UAC",
+      "FriendlyEn": "Credential Dialog Host",
+      "NoteEn": "CRITICAL: Password & UAC prompt dialogs"
     },
     "Microsoft.Windows.ContentDeliveryManager": {
       "Risk": "DANGER",
       "RiskAr": "خطر",
       "Friendly": "مدير توصيل المحتوى",
-      "Note": "حرج: خلفيات Spotlight ومزامنة المتجر"
+      "Note": "حرج: خلفيات Spotlight ومزامنة المتجر",
+      "FriendlyEn": "Content Delivery Manager",
+      "NoteEn": "CRITICAL: System asset delivery component"
     },
     "MicrosoftWindows.Client.CBS": {
       "Risk": "DANGER",
       "RiskAr": "خطر",
       "Friendly": "واجهة عميل ويندوز CBS",
-      "Note": "حرج: مكوّن أساسي لواجهة ويندوز 11"
+      "Note": "حرج: مكوّن أساسي لواجهة ويندوز 11",
+      "FriendlyEn": "Windows Client CBS",
+      "NoteEn": "CRITICAL: Core Windows shell package"
     },
     "MicrosoftWindows.Client.Core": {
       "Risk": "DANGER",
       "RiskAr": "خطر",
       "Friendly": "نواة عميل ويندوز",
-      "Note": "حرج: مكوّنات ويندوز 11 الأساسية"
+      "Note": "حرج: مكوّنات ويندوز 11 الأساسية",
+      "FriendlyEn": "Windows Client Core",
+      "NoteEn": "CRITICAL: Core Windows UI runtime"
     },
     "MicrosoftWindows.Client.FileExp": {
       "Risk": "DANGER",
       "RiskAr": "خطر",
       "Friendly": "واجهة مستكشف الملفات",
-      "Note": "حرج: مستكشف الملفات في ويندوز"
+      "Note": "حرج: مستكشف الملفات في ويندوز",
+      "FriendlyEn": "File Explorer UI",
+      "NoteEn": "CRITICAL: Modern File Explorer interface"
     },
     "MicrosoftWindows.UndockedDevKit": {
       "Risk": "DANGER",
       "RiskAr": "خطر",
       "Friendly": "مكوّن منصة ويندوز الأساسي",
-      "Note": "حرج: مكوّن أساسي في النظام"
+      "Note": "حرج: مكوّن أساسي في النظام",
+      "FriendlyEn": "Windows Undocked DevKit",
+      "NoteEn": "CRITICAL: Core Windows platform component"
     }
   }
 }

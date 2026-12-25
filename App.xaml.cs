@@ -16,7 +16,7 @@ public partial class App : Application
     private static string ResolveVersion()
     {
         var v = typeof(App).Assembly.GetName().Version;
-        return v != null ? $"{v.Major}.{v.Minor}.{Math.Max(0, v.Build)}" : "13.3.0";
+        return v != null ? $"{v.Major}.{v.Minor}.{Math.Max(0, v.Build)}" : "13.4.0";
     }
 
     private async void Application_Startup(object sender, StartupEventArgs e)
@@ -27,6 +27,9 @@ public partial class App : Application
         bool isSilent = args.Any(a => a.Equals("--silent", StringComparison.OrdinalIgnoreCase) || a.Equals("-Silent", StringComparison.OrdinalIgnoreCase));
         bool isDeepClean = args.Any(a => a.Equals("--deep-clean", StringComparison.OrdinalIgnoreCase) || a.Equals("-DeepCleanOnly", StringComparison.OrdinalIgnoreCase));
         bool isScheduledClean = args.Any(a => a.Equals(ScheduledCleanupService.CliArgument, StringComparison.OrdinalIgnoreCase));
+
+        var initSettings = BackupAndProfileService.LoadSettings(RuntimePaths.SettingsPath);
+        L.SetLanguage(L.ResolveInitialLanguage(initSettings.Language), updateWpfResources: !(isSilent || isDeepClean || isScheduledClean));
 
         if (isSilent || isDeepClean || isScheduledClean)
         {

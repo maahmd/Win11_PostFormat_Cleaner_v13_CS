@@ -2,7 +2,7 @@
                  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-                 Title="منظّف ومتحكّم ويندوز 11 بعد الفرمتة — v13.3.0 | Mohamad Saad"
+                 Title="Win11 Post-Format Cleaner — v13.4.0 | Mohamad Saad"
                  Icon="Assets/app.ico"
                  Height="880" Width="1230" MinHeight="740" MinWidth="1050"
                  WindowStartupLocation="CenterScreen"
@@ -87,7 +87,7 @@
 
         <!-- Native Windows 11 Mica TitleBar -->
         <ui:TitleBar x:Name="mainTitleBar" Grid.Row="0"
-                     Title="منظّف ومتحكّم ويندوز 11 بعد الفرمتة — الإصدار v13.3.0 | Mohamad Saad"
+                     Title="Win11 Post-Format Cleaner — v13.4.0 | Mohamad Saad"
                      ShowMinimize="True" ShowMaximize="True" ShowClose="True"
                      Height="36"/>
 
@@ -97,7 +97,7 @@
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
-            <!-- ==================== RIGHT NAVIGATION RAIL (RTL) ==================== -->
+            <!-- ==================== NAVIGATION RAIL ==================== -->
             <Border Grid.Column="0" Background="{DynamicResource BgNav}" BorderBrush="{DynamicResource BorderCard}" BorderThickness="0,0,1,0">
                 <DockPanel LastChildFill="True">
                     <StackPanel DockPanel.Dock="Top" Margin="16,14,16,10">
@@ -106,28 +106,36 @@
                                 <TextBlock Text="&#xE74D;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="18" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="منظّف ويندوز 11" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}"/>
-                                <TextBlock x:Name="txtSidebarVer" Text="v13.3.0  •  C# Native Mica" FontSize="11.5" Foreground="{DynamicResource FgSecondary}"/>
+                                <TextBlock Text="{DynamicResource S_BrandTitle}" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}"/>
+                                <TextBlock x:Name="txtSidebarVer" Text="v13.4.0" FontSize="11.5" Foreground="{DynamicResource FgSecondary}"/>
                             </StackPanel>
                         </StackPanel>
                         <Border x:Name="brdInsiderPill" Background="{DynamicResource WarningBg}" CornerRadius="6" Padding="8,4" Margin="0,10,0,0" Visibility="Collapsed">
-                            <TextBlock Text="حماية Windows Insider مفعّلة" Foreground="{DynamicResource WarningFg}" FontSize="11.5" FontWeight="SemiBold"/>
+                            <TextBlock Text="{DynamicResource S_InsiderBadge}" Foreground="{DynamicResource WarningFg}" FontSize="11.5" FontWeight="SemiBold"/>
                         </Border>
                     </StackPanel>
 
                     <StackPanel DockPanel.Dock="Bottom" Margin="12,8,12,12">
                         <Border Background="{DynamicResource BgCard}" CornerRadius="8" Padding="10,8" Margin="0,0,0,7" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1">
                             <StackPanel>
-                                <TextBlock x:Name="txtDbVersionHeader" Text="قاعدة التطبيقات: جارٍ التحميل..." FontSize="11.5" Foreground="{DynamicResource FgSecondary}" TextWrapping="Wrap"/>
-                                <TextBlock x:Name="txtRamMiniHeader" Text="الرام: —  |  العمليات: —" FontSize="11.5" Foreground="{DynamicResource FgSecondary}" Margin="0,3,0,0"/>
+                                <TextBlock x:Name="txtDbVersionHeader" Text="..." FontSize="11.5" Foreground="{DynamicResource FgSecondary}" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="txtRamMiniHeader" Text="—" FontSize="11.5" Foreground="{DynamicResource FgSecondary}" Margin="0,3,0,0"/>
                             </StackPanel>
                         </Border>
-                        <ui:Button x:Name="btnQuickUniGetHeader" Content="فتح / تثبيت UniGetUI" Appearance="Success" HorizontalAlignment="Stretch" Margin="0,0,0,6" Click="BtnUniGet_Click"/>
-                        <ui:Button x:Name="btnToggleTheme" Content="تبديل الفاتح / الداكن" Appearance="Secondary" HorizontalAlignment="Stretch" Margin="0,0,0,8" Click="BtnToggleTheme_Click"/>
+                        <ui:Button x:Name="btnQuickUniGetHeader" Content="{DynamicResource S_BtnQuickUniGet}" Appearance="Success" HorizontalAlignment="Stretch" Margin="0,0,0,6" Click="BtnUniGet_Click"/>
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="6"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <ui:Button x:Name="btnToggleTheme" Grid.Column="0" Content="{DynamicResource S_BtnToggleTheme}" ToolTip="{DynamicResource S_BtnToggleThemeTip}" Appearance="Secondary" HorizontalAlignment="Stretch" Click="BtnToggleTheme_Click"/>
+                            <ui:Button x:Name="btnToggleLang" Grid.Column="2" Content="English" ToolTip="{DynamicResource S_BtnToggleLangTip}" Appearance="Secondary" HorizontalAlignment="Stretch" Click="BtnToggleLang_Click"/>
+                        </Grid>
                         <Border Background="{DynamicResource BgCard}" CornerRadius="8" Padding="10,7" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1">
                             <StackPanel FlowDirection="LeftToRight">
                                 <TextBlock Text="Developed by Mohamad Saad" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource FgPrimary}" HorizontalAlignment="Center"/>
-                                <TextBlock Text="maahmd@gmail.com" FontSize="11" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" Margin="0,1,0,0" Cursor="Hand" MouseLeftButtonUp="TxtAuthorEmail_Click" ToolTip="اضغط لنسخ البريد الإلكتروني"/>
+                                <TextBlock Text="maahmd@gmail.com" FontSize="11" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" Margin="0,1,0,0" Cursor="Hand" MouseLeftButtonUp="TxtAuthorEmail_Click" ToolTip="{DynamicResource S_EmailCopyTip}"/>
                             </StackPanel>
                         </Border>
                     </StackPanel>
@@ -136,31 +144,31 @@
                         <RadioButton x:Name="navPolicies" Style="{StaticResource FluentNavItem}" IsChecked="True" Checked="Nav_Checked">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE72E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                <TextBlock Text="الأقفال وفحص التراجع" VerticalAlignment="Center"/>
+                                <TextBlock Text="{DynamicResource S_NavPolicies}" VerticalAlignment="Center"/>
                             </StackPanel>
                         </RadioButton>
                         <RadioButton x:Name="navApps" Style="{StaticResource FluentNavItem}" Checked="Nav_Checked">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE71D;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                <TextBlock Text="الماسح الحي للتطبيقات" VerticalAlignment="Center"/>
+                                <TextBlock Text="{DynamicResource S_NavApps}" VerticalAlignment="Center"/>
                             </StackPanel>
                         </RadioButton>
                         <RadioButton x:Name="navTweaks" Style="{StaticResource FluentNavItem}" Checked="Nav_Checked">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE713;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                <TextBlock Text="التحكم بالنظام (29)" VerticalAlignment="Center"/>
+                                <TextBlock Text="{DynamicResource S_NavTweaks}" VerticalAlignment="Center"/>
                             </StackPanel>
                         </RadioButton>
                         <RadioButton x:Name="navCleanup" Style="{StaticResource FluentNavItem}" Checked="Nav_Checked">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE74D;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                <TextBlock Text="التنظيف العميق والتشخيص" VerticalAlignment="Center"/>
+                                <TextBlock Text="{DynamicResource S_NavCleanup}" VerticalAlignment="Center"/>
                             </StackPanel>
                         </RadioButton>
                         <RadioButton x:Name="navProfile" Style="{StaticResource FluentNavItem}" Checked="Nav_Checked">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE896;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                <TextBlock Text="البروفايل، النسخ وGitHub" VerticalAlignment="Center"/>
+                                <TextBlock Text="{DynamicResource S_NavProfile}" VerticalAlignment="Center"/>
                             </StackPanel>
                         </RadioButton>
                     </StackPanel>
@@ -187,7 +195,7 @@
                         <TextBlock x:Name="txtUpdateBannerMsg" Grid.Column="0" VerticalAlignment="Center"
                                    Foreground="{DynamicResource FgPrimary}" FontWeight="SemiBold"
                                    TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
-                        <ui:Button x:Name="btnApplySelfUpdate" Grid.Column="1" Content="تحديث الآن"
+                        <ui:Button x:Name="btnApplySelfUpdate" Grid.Column="1" Content="{DynamicResource S_BtnUpdateNow}"
                                    Appearance="Success" Click="BtnApplySelfUpdate_Click" Padding="14,6" FontWeight="Bold"/>
                     </Grid>
                 </Border>
@@ -211,10 +219,10 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0" Margin="0,0,12,0">
-                                <TextBlock Text="إزالة Edge والأقفال الأساسية + كاشف التراجع" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}"/>
-                                <TextBlock Text="اجتثاث آمن لـ Edge خارج أوروبا (مع حماية WebView2 100%)، وأقفال الخصوصية والذكاء الاصطناعي مع كاشف تراجع لـ 12 بنداً." Foreground="{DynamicResource FgSecondary}" FontSize="12.5" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                                <TextBlock Text="{DynamicResource S_PolTitle}" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}"/>
+                                <TextBlock Text="{DynamicResource S_PolSubtitle}" Foreground="{DynamicResource FgSecondary}" FontSize="12.5" Margin="0,2,0,0" TextWrapping="Wrap"/>
                             </StackPanel>
-                            <ui:Button x:Name="btnApplyPoliciesOnly" Grid.Column="1" Content="تطبيق الأقفال وحذف Edge الآن" Appearance="Danger" VerticalAlignment="Center" Click="BtnApplyPoliciesOnly_Click"/>
+                            <ui:Button x:Name="btnApplyPoliciesOnly" Grid.Column="1" Content="{DynamicResource S_BtnApplyPolicies}" Appearance="Danger" VerticalAlignment="Center" Click="BtnApplyPoliciesOnly_Click"/>
                         </Grid>
 
                         <Border Grid.Row="1" Background="{DynamicResource BgCard}" CornerRadius="10" Padding="14,10" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" Margin="0,0,0,12">
@@ -224,17 +232,17 @@
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" Margin="0,0,14,0">
-                                    <ui:ToggleSwitch x:Name="chkRemoveEdge" Margin="0,6" IsChecked="True" Content="حذف Microsoft Edge بالكامل (يبقي WebView2 سليماً)"/>
-                                    <ui:ToggleSwitch x:Name="chkBlockEdge" Margin="0,6" IsChecked="True" Content="قفل منع عودة Edge تلقائياً (Windows Update وEdgeUpdate)"/>
-                                    <ui:ToggleSwitch x:Name="chkCleanOldIfeo" Margin="0,6" IsChecked="True" Content="تنظيف بقايا IFEO وتحويل كروم القديمة"/>
-                                    <ui:ToggleSwitch x:Name="chkRecallLock" Margin="0,6" IsChecked="True" Content="قفل وتعطيل Windows Recall (منع حفظ لقطات الشاشة)"/>
+                                    <ui:ToggleSwitch x:Name="chkRemoveEdge" Margin="0,6" IsChecked="True" Content="{DynamicResource S_ChkRemoveEdge}"/>
+                                    <ui:ToggleSwitch x:Name="chkBlockEdge" Margin="0,6" IsChecked="True" Content="{DynamicResource S_ChkBlockEdge}"/>
+                                    <ui:ToggleSwitch x:Name="chkCleanOldIfeo" Margin="0,6" IsChecked="True" Content="{DynamicResource S_ChkCleanOldIfeo}"/>
+                                    <ui:ToggleSwitch x:Name="chkRecallLock" Margin="0,6" IsChecked="True" Content="{DynamicResource S_ChkRecallLock}"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="1">
-                                    <ui:ToggleSwitch x:Name="chkWidgetsLock" Margin="0,6" IsChecked="True" Content="حذف Widgets مع قفل السياسة (TaskbarDa=0 وDsh)"/>
-                                    <ui:ToggleSwitch x:Name="chkCopilotLock" Margin="0,6" IsChecked="True" Content="حذف Copilot وقفل 2026 وCopilotRuntime وإخفاء اسأل Copilot"/>
-                                    <ui:ToggleSwitch x:Name="chkOneDriveLock" Margin="0,6" IsChecked="True" Content="حذف OneDrive مع قفل المزامنة (يحفظ ملفاتك المحلية)"/>
-                                    <ui:ToggleSwitch x:Name="chkAISvcLock" Margin="0,6" IsChecked="True" Content="تحويل WSAIFabricSvc إلى Manual (يوفّر 2–8 GB رام خامل)"/>
-                                    <ui:ToggleSwitch x:Name="chkClickToDoLock" Margin="0,6" IsChecked="True" Content="قفل وتعطيل Click to Do (التحليل التفاعلي للشاشة)"/>
+                                    <ui:ToggleSwitch x:Name="chkWidgetsLock" Margin="0,6" IsChecked="True" Content="{DynamicResource S_ChkWidgetsLock}"/>
+                                    <ui:ToggleSwitch x:Name="chkCopilotLock" Margin="0,6" IsChecked="True" Content="{DynamicResource S_ChkCopilotLock}"/>
+                                    <ui:ToggleSwitch x:Name="chkOneDriveLock" Margin="0,6" IsChecked="True" Content="{DynamicResource S_ChkOneDriveLock}"/>
+                                    <ui:ToggleSwitch x:Name="chkAISvcLock" Margin="0,6" IsChecked="True" Content="{DynamicResource S_ChkAISvcLock}"/>
+                                    <ui:ToggleSwitch x:Name="chkClickToDoLock" Margin="0,6" IsChecked="True" Content="{DynamicResource S_ChkClickToDoLock}"/>
                                 </StackPanel>
                             </Grid>
                         </Border>
@@ -244,10 +252,10 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="كاشف التراجع بعد تحديثات ويندوز (Drift Detection — 12 بنداً):" FontWeight="Bold" FontSize="14" Foreground="{DynamicResource FgPrimary}" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="0" Text="{DynamicResource S_DriftHeader}" FontWeight="Bold" FontSize="14" Foreground="{DynamicResource FgPrimary}" VerticalAlignment="Center"/>
                             <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                <ui:Button x:Name="btnCheckDrift" Content="فحص الحالة الآن" Margin="0,0,8,0" Click="BtnCheckDrift_Click"/>
-                                <ui:Button x:Name="btnRepairDrift" Content="إصلاح الأقفال المكسورة فقط" Appearance="Success" Click="BtnRepairDrift_Click"/>
+                                <ui:Button x:Name="btnCheckDrift" Content="{DynamicResource S_BtnCheckDrift}" Margin="0,0,8,0" Click="BtnCheckDrift_Click"/>
+                                <ui:Button x:Name="btnRepairDrift" Content="{DynamicResource S_BtnRepairDrift}" Appearance="Success" Click="BtnRepairDrift_Click"/>
                             </StackPanel>
                         </Grid>
 
@@ -273,15 +281,15 @@
                                     </Style>
                                 </DataGrid.RowStyle>
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="البند / القفل" Binding="{Binding Item}" Width="290"/>
-                                    <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="85"/>
-                                    <DataGridTextColumn Header="المطلوب" Binding="{Binding Expected}" Width="180"/>
-                                    <DataGridTextColumn Header="الحالة الفعلية على جهازك" Binding="{Binding Actual}" Width="*"/>
+                                    <DataGridTextColumn x:Name="colDriftItem" Header="Item" Binding="{Binding Item}" Width="290"/>
+                                    <DataGridTextColumn x:Name="colDriftStatus" Header="Status" Binding="{Binding Status}" Width="85"/>
+                                    <DataGridTextColumn x:Name="colDriftExpected" Header="Expected" Binding="{Binding Expected}" Width="180"/>
+                                    <DataGridTextColumn x:Name="colDriftActual" Header="Actual" Binding="{Binding Actual}" Width="*"/>
                                 </DataGrid.Columns>
                             </DataGrid>
                         </Border>
 
-                        <TextBlock Grid.Row="4" Text="تُحفظ نقطة استعادة ونسخة ريجستري احتياطية (22 مفتاحاً) تلقائياً قبل التنفيذ — قابلة للعكس عبر Undo_All_Policies.reg أو صفحة النسخ الاحتياطي." Foreground="{DynamicResource FgSecondary}" FontSize="11.5" Margin="0,8,0,0"/>
+                        <TextBlock Grid.Row="4" Text="{DynamicResource S_PolFooterNote}" Foreground="{DynamicResource FgSecondary}" FontSize="11.5" Margin="0,8,0,0"/>
                     </Grid>
 
                     <!-- PAGE 1: Live AppX Scanner -->
@@ -299,10 +307,10 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0" Margin="0,0,12,0">
-                                <TextBlock Text="الماسح الحي لتطبيقات ويندوز (AppX)" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}"/>
-                                <TextBlock Text="فحص وتصنيف كل التطبيقات المثبّتة حسب مستوى الخطورة (محدّث بمصادر Winhance + Win11Debloat)." Foreground="{DynamicResource FgSecondary}" FontSize="12.5" Margin="0,2,0,0"/>
+                                <TextBlock Text="{DynamicResource S_AppsTitle}" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}"/>
+                                <TextBlock Text="{DynamicResource S_AppsSubtitle}" Foreground="{DynamicResource FgSecondary}" FontSize="12.5" Margin="0,2,0,0"/>
                             </StackPanel>
-                            <ui:Button x:Name="btnUninstallAppsOnly" Grid.Column="1" Content="حذف التطبيقات المحددة الآن" Appearance="Danger" VerticalAlignment="Center" Click="BtnUninstallAppsOnly_Click"/>
+                            <ui:Button x:Name="btnUninstallAppsOnly" Grid.Column="1" Content="{DynamicResource S_BtnUninstallApps}" Appearance="Danger" VerticalAlignment="Center" Click="BtnUninstallAppsOnly_Click"/>
                         </Grid>
 
                         <Border Grid.Row="1" Background="{DynamicResource BgCard}" CornerRadius="8" Padding="10" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" Margin="0,0,0,10">
@@ -312,20 +320,20 @@
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <ui:TextBox x:Name="txtAppSearch" PlaceholderText="ابحث باسم التطبيق..." Width="200" Margin="0,0,10,0" TextChanged="AppFilter_Changed"/>
+                                    <ui:TextBox x:Name="txtAppSearch" PlaceholderText="{DynamicResource S_SearchAppsPlaceholder}" Width="200" Margin="0,0,10,0" TextChanged="AppFilter_Changed"/>
                                     <ComboBox x:Name="cmbAppFilter" Width="215" SelectedIndex="0" SelectionChanged="AppFilter_Changed">
-                                        <ComboBoxItem Content="الكل (إخفاء مكتبات النظام)"/>
-                                        <ComboBoxItem Content="الآمنة فقط (آمن)"/>
-                                        <ComboBoxItem Content="آمن + حذر"/>
-                                        <ComboBoxItem Content="الخطرة فقط (خطر)"/>
-                                        <ComboBoxItem Content="غير المعروفة فقط"/>
-                                        <ComboBoxItem Content="الكل مع مكتبات النظام"/>
+                                        <ComboBoxItem Content="{DynamicResource S_FilterAllNoFw}"/>
+                                        <ComboBoxItem Content="{DynamicResource S_FilterSafeOnly}"/>
+                                        <ComboBoxItem Content="{DynamicResource S_FilterSafeCaution}"/>
+                                        <ComboBoxItem Content="{DynamicResource S_FilterDangerOnly}"/>
+                                        <ComboBoxItem Content="{DynamicResource S_FilterUnknownOnly}"/>
+                                        <ComboBoxItem Content="{DynamicResource S_FilterAllWithFw}"/>
                                     </ComboBox>
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
-                                    <ui:Button x:Name="btnRescanApps" Content="إعادة فحص" Margin="0,0,6,0" Click="BtnRescanApps_Click"/>
-                                    <ui:Button x:Name="btnSelectAllSafe" Content="تحديد كل الآمن" Appearance="Success" Margin="0,0,6,0" Click="BtnSelectAllSafe_Click"/>
-                                    <ui:Button x:Name="btnClearApps" Content="إلغاء التحديد" Click="BtnClearApps_Click"/>
+                                    <ui:Button x:Name="btnRescanApps" Content="{DynamicResource S_BtnRescanApps}" Margin="0,0,6,0" Click="BtnRescanApps_Click"/>
+                                    <ui:Button x:Name="btnSelectAllSafe" Content="{DynamicResource S_BtnSelectAllSafe}" Appearance="Success" Margin="0,0,6,0" Click="BtnSelectAllSafe_Click"/>
+                                    <ui:Button x:Name="btnClearApps" Content="{DynamicResource S_BtnClearApps}" Click="BtnClearApps_Click"/>
                                 </StackPanel>
                             </Grid>
                         </Border>
@@ -356,16 +364,16 @@
                                     </Style>
                                 </DataGrid.RowStyle>
                                 <DataGrid.Columns>
-                                    <DataGridCheckBoxColumn Header="حذف" Binding="{Binding Selected, UpdateSourceTrigger=PropertyChanged}" Width="55"/>
-                                    <DataGridTextColumn Header="التطبيق المثبّت" Binding="{Binding Friendly}" Width="230" IsReadOnly="True"/>
-                                    <DataGridTextColumn Header="التقييم" Binding="{Binding RiskAr}" Width="80" IsReadOnly="True"/>
-                                    <DataGridTextColumn Header="تأثير الحذف" Binding="{Binding Note}" Width="*" IsReadOnly="True"/>
-                                    <DataGridTextColumn Header="معرّف الحزمة" Binding="{Binding Name}" Width="210" IsReadOnly="True"/>
+                                    <DataGridCheckBoxColumn x:Name="colAppDelete" Header="Remove" Binding="{Binding Selected, UpdateSourceTrigger=PropertyChanged}" Width="65"/>
+                                    <DataGridTextColumn x:Name="colAppName" Header="Installed App" Binding="{Binding Friendly}" Width="230" IsReadOnly="True"/>
+                                    <DataGridTextColumn x:Name="colAppRisk" Header="Risk" Binding="{Binding RiskAr}" Width="80" IsReadOnly="True"/>
+                                    <DataGridTextColumn x:Name="colAppNote" Header="Impact" Binding="{Binding Note}" Width="*" IsReadOnly="True"/>
+                                    <DataGridTextColumn x:Name="colAppPkg" Header="Package ID" Binding="{Binding Name}" Width="210" IsReadOnly="True"/>
                                 </DataGrid.Columns>
                             </DataGrid>
                         </Border>
 
-                        <TextBlock x:Name="txtAppsStats" Grid.Row="3" Text="جارٍ الفحص في الخلفية..." Foreground="{DynamicResource FgSecondary}" FontSize="12" Margin="0,8,0,0"/>
+                        <TextBlock x:Name="txtAppsStats" Grid.Row="3" Text="..." Foreground="{DynamicResource FgSecondary}" FontSize="12" Margin="0,8,0,0"/>
                     </Grid>
 
                     <!-- PAGE 2: System Control Tweaks (29 Reversible) -->
@@ -383,10 +391,10 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0" Margin="0,0,12,0">
-                                <TextBlock Text="التحكم بالنظام وتخصيصاتك (29 تعديلاً قابلاً للعكس 100%)" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}"/>
-                                <TextBlock Text="بروفايلك المعتمد (OLED + Auto HDR + حزمة الطاقة + UAC + 26H2) — زر «تحديد الموصى به» يحدّد اختياراتك الـ 25 فوراً." Foreground="{DynamicResource FgSecondary}" FontSize="12.5" Margin="0,2,0,0"/>
+                                <TextBlock Text="{DynamicResource S_TweaksTitle}" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}"/>
+                                <TextBlock Text="{DynamicResource S_TweaksSubtitle}" Foreground="{DynamicResource FgSecondary}" FontSize="12.5" Margin="0,2,0,0"/>
                             </StackPanel>
-                            <ui:Button x:Name="btnApplyTweaksOnly" Grid.Column="1" Content="تطبيق التعديلات المحددة" Appearance="Success" VerticalAlignment="Center" Click="BtnApplyTweaksOnly_Click"/>
+                            <ui:Button x:Name="btnApplyTweaksOnly" Grid.Column="1" Content="{DynamicResource S_BtnApplyTweaks}" Appearance="Success" VerticalAlignment="Center" Click="BtnApplyTweaksOnly_Click"/>
                         </Grid>
 
                         <Border Grid.Row="1" Background="{DynamicResource BgCard}" CornerRadius="8" Padding="10" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" Margin="0,0,0,10">
@@ -395,12 +403,12 @@
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <ui:TextBox x:Name="txtTweakSearch" Grid.Column="0" PlaceholderText="ابحث في التعديلات (HDR، الطاقة، UAC...)" Width="240" HorizontalAlignment="Left" TextChanged="TweakFilter_Changed"/>
+                                <ui:TextBox x:Name="txtTweakSearch" Grid.Column="0" PlaceholderText="{DynamicResource S_SearchTweaksPlaceholder}" Width="240" HorizontalAlignment="Left" TextChanged="TweakFilter_Changed"/>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
-                                    <ui:Button x:Name="btnDetectTweaks" Content="فحص المطبّق" Margin="0,0,6,0" Click="BtnDetectTweaks_Click"/>
-                                    <ui:Button x:Name="btnSelectRecommendedTweaks" Content="تحديد الموصى به (25)" Appearance="Primary" Margin="0,0,6,0" Click="BtnSelectRecommendedTweaks_Click"/>
-                                    <ui:Button x:Name="btnUndoSelectedTweaks" Content="تراجع عن المحدد" Margin="0,0,6,0" Click="BtnUndoSelectedTweaks_Click"/>
-                                    <ui:Button x:Name="btnRestartExplorer" Content="إعادة تشغيل Explorer" Click="BtnRestartExplorer_Click"/>
+                                    <ui:Button x:Name="btnDetectTweaks" Content="{DynamicResource S_BtnDetectTweaks}" Margin="0,0,6,0" Click="BtnDetectTweaks_Click"/>
+                                    <ui:Button x:Name="btnSelectRecommendedTweaks" Content="{DynamicResource S_BtnSelectRecTweaks}" Appearance="Primary" Margin="0,0,6,0" Click="BtnSelectRecommendedTweaks_Click"/>
+                                    <ui:Button x:Name="btnUndoSelectedTweaks" Content="{DynamicResource S_BtnUndoTweaks}" Margin="0,0,6,0" Click="BtnUndoSelectedTweaks_Click"/>
+                                    <ui:Button x:Name="btnRestartExplorer" Content="{DynamicResource S_BtnRestartExplorer}" Click="BtnRestartExplorer_Click"/>
                                 </StackPanel>
                             </Grid>
                         </Border>
@@ -419,52 +427,52 @@
                                     </Style>
                                 </DataGrid.RowStyle>
                                 <DataGrid.Columns>
-                                    <DataGridCheckBoxColumn Header="تفعيل" Binding="{Binding Selected, UpdateSourceTrigger=PropertyChanged}" Width="55"/>
-                                    <DataGridTextColumn Header="الفئة" Binding="{Binding Category}" Width="125" IsReadOnly="True"/>
-                                    <DataGridTextColumn Header="التعديل" Binding="{Binding Title}" Width="355" IsReadOnly="True"/>
-                                    <DataGridTextColumn Header="الحالة" Binding="{Binding StatusText}" Width="88" IsReadOnly="True"/>
-                                    <DataGridTextColumn Header="الشرح والتأثير" Binding="{Binding Note}" Width="*" IsReadOnly="True"/>
+                                    <DataGridCheckBoxColumn x:Name="colTweakApply" Header="Apply" Binding="{Binding Selected, UpdateSourceTrigger=PropertyChanged}" Width="60"/>
+                                    <DataGridTextColumn x:Name="colTweakCat" Header="Category" Binding="{Binding Category}" Width="125" IsReadOnly="True"/>
+                                    <DataGridTextColumn x:Name="colTweakTitle" Header="Tweak" Binding="{Binding Title}" Width="355" IsReadOnly="True"/>
+                                    <DataGridTextColumn x:Name="colTweakStatus" Header="Status" Binding="{Binding StatusText}" Width="88" IsReadOnly="True"/>
+                                    <DataGridTextColumn x:Name="colTweakNote" Header="Description" Binding="{Binding Note}" Width="*" IsReadOnly="True"/>
                                 </DataGrid.Columns>
                             </DataGrid>
                         </Border>
 
-                        <TextBlock x:Name="txtTweaksStats" Grid.Row="3" Text="جارٍ فحص التعديلات المطبّقة..." Foreground="{DynamicResource FgSecondary}" FontSize="12" Margin="0,8,0,0"/>
+                        <TextBlock x:Name="txtTweaksStats" Grid.Row="3" Text="..." Foreground="{DynamicResource FgSecondary}" FontSize="12" Margin="0,8,0,0"/>
                     </Grid>
 
                     <!-- PAGE 3: Deep Cleanup & Live Diagnostics -->
                     <Grid x:Name="pageCleanup" Visibility="Collapsed">
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
                             <StackPanel>
-                                <TextBlock Text="التنظيف العميق والتشخيص الحي للنظام" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}"/>
-                                <TextBlock Text="تحرير الكاش ومخلفات التحديثات مع حفظ تقرير مقارنة تلقائي (قبل ← بعد) واختصارات فحص ما بعد الفرمتة." Foreground="{DynamicResource FgSecondary}" FontSize="12.5" Margin="0,2,0,14"/>
+                                <TextBlock Text="{DynamicResource S_CleanTitle}" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}"/>
+                                <TextBlock Text="{DynamicResource S_CleanSubtitle}" Foreground="{DynamicResource FgSecondary}" FontSize="12.5" Margin="0,2,0,14"/>
 
                                 <UniformGrid Columns="4" Margin="0,0,0,14">
                                     <Border Background="{DynamicResource BgCard}" CornerRadius="10" Padding="14" Margin="0,0,10,0" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1">
                                         <StackPanel>
-                                            <TextBlock Text="استهلاك الرام (RAM)" Foreground="{DynamicResource FgSecondary}" FontSize="12"/>
+                                            <TextBlock Text="{DynamicResource S_CardRamTitle}" Foreground="{DynamicResource FgSecondary}" FontSize="12"/>
                                             <TextBlock x:Name="txtCardRam" Text="—" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}" FlowDirection="LeftToRight" HorizontalAlignment="Left" Margin="0,4,0,0"/>
-                                            <TextBlock x:Name="txtCardRamPct" Text="جارٍ القياس..." Foreground="{DynamicResource FgSecondary}" FontSize="11.5"/>
+                                            <TextBlock x:Name="txtCardRamPct" Text="..." Foreground="{DynamicResource FgSecondary}" FontSize="11.5"/>
                                         </StackPanel>
                                     </Border>
                                     <Border Background="{DynamicResource BgCard}" CornerRadius="10" Padding="14" Margin="0,0,10,0" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1">
                                         <StackPanel>
-                                            <TextBlock Text="العمليات الجارية" Foreground="{DynamicResource FgSecondary}" FontSize="12"/>
+                                            <TextBlock Text="{DynamicResource S_CardProcsTitle}" Foreground="{DynamicResource FgSecondary}" FontSize="12"/>
                                             <TextBlock x:Name="txtCardProcs" Text="—" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}" Margin="0,4,0,0"/>
-                                            <TextBlock Text="عملية نشطة في النظام" Foreground="{DynamicResource FgSecondary}" FontSize="11.5"/>
+                                            <TextBlock Text="{DynamicResource S_CardProcsSub}" Foreground="{DynamicResource FgSecondary}" FontSize="11.5"/>
                                         </StackPanel>
                                     </Border>
                                     <Border Background="{DynamicResource BgCard}" CornerRadius="10" Padding="14" Margin="0,0,10,0" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1">
                                         <StackPanel>
-                                            <TextBlock Text="خدمة WSAIFabricSvc" Foreground="{DynamicResource FgSecondary}" FontSize="12"/>
+                                            <TextBlock Text="{DynamicResource S_CardAiSvcTitle}" Foreground="{DynamicResource FgSecondary}" FontSize="12"/>
                                             <TextBlock x:Name="txtCardAiSvc" Text="—" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}" Margin="0,4,0,0"/>
-                                            <TextBlock Text="حالة خدمة الذكاء الاصطناعي" Foreground="{DynamicResource FgSecondary}" FontSize="11.5"/>
+                                            <TextBlock Text="{DynamicResource S_CardAiSvcSub}" Foreground="{DynamicResource FgSecondary}" FontSize="11.5"/>
                                         </StackPanel>
                                     </Border>
                                     <Border Background="{DynamicResource BgCard}" CornerRadius="10" Padding="14" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1">
                                         <StackPanel>
-                                            <TextBlock Text="المساحة الحرة على C:" Foreground="{DynamicResource FgSecondary}" FontSize="12"/>
+                                            <TextBlock Text="{DynamicResource S_CardCFreeTitle}" Foreground="{DynamicResource FgSecondary}" FontSize="12"/>
                                             <TextBlock x:Name="txtCardCFree" Text="—" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}" FlowDirection="LeftToRight" HorizontalAlignment="Left" Margin="0,4,0,0"/>
-                                            <TextBlock Text="قرص النظام الأساسي" Foreground="{DynamicResource FgSecondary}" FontSize="11.5"/>
+                                            <TextBlock Text="{DynamicResource S_CardCFreeSub}" Foreground="{DynamicResource FgSecondary}" FontSize="11.5"/>
                                         </StackPanel>
                                     </Border>
                                 </UniformGrid>
@@ -476,38 +484,37 @@
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="خيارات التنظيف العميق الآمن" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}" VerticalAlignment="Center"/>
-                                            <ui:Button x:Name="btnRunDeepCleanup" Grid.Column="1" Content="تنفيذ التنظيف العميق الآن" Appearance="Primary" Click="BtnRunDeepCleanup_Click"/>
+                                            <TextBlock Grid.Column="0" Text="{DynamicResource S_CleanOptsTitle}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}" VerticalAlignment="Center"/>
+                                            <ui:Button x:Name="btnRunDeepCleanup" Grid.Column="1" Content="{DynamicResource S_BtnRunDeepClean}" Appearance="Primary" Click="BtnRunDeepCleanup_Click"/>
                                         </Grid>
-                                        <ui:ToggleSwitch x:Name="chkCleanTempWU" Margin="0,5" IsChecked="True" Content="تنظيف الملفات المؤقتة (%TEMP% وWindows\Temp) وذاكرة تنزيل تحديثات ويندوز"/>
-                                        <ui:ToggleSwitch x:Name="chkCleanShaders" Margin="0,5" IsChecked="True" Content="تنظيف ذاكرة DirectX وNVIDIA وAMD Shader Cache (مفيد عند تقطّع الألعاب)"/>
-                                        <ui:ToggleSwitch x:Name="chkCleanDelivWer" Margin="0,5" IsChecked="True" Content="تنظيف ذاكرة Delivery Optimization وتقارير الأعطال (WER)"/>
-                                        <ui:ToggleSwitch x:Name="chkFlushDns" Margin="0,5" IsChecked="True" Content="مسح ذاكرة DNS (ipconfig /flushdns)"/>
-                                        <ui:ToggleSwitch x:Name="chkRunDism" Margin="0,5" IsChecked="False" Content="تنظيف مخلفات التحديثات WinSxS عبر DISM آمن بدون /ResetBase (يستغرق 1–3 دقائق)"/>
-                                        <ui:ToggleSwitch x:Name="chkRunSfc" Margin="0,5" IsChecked="False" Content="فحص وإصلاح سلامة ملفات النظام عبر SFC /scannow (اختياري — يستغرق 2–4 دقائق)"/>
+                                        <ui:ToggleSwitch x:Name="chkCleanTempWU" Margin="0,5" IsChecked="True" Content="{DynamicResource S_ChkCleanTempWU}"/>
+                                        <ui:ToggleSwitch x:Name="chkCleanShaders" Margin="0,5" IsChecked="True" Content="{DynamicResource S_ChkCleanShaders}"/>
+                                        <ui:ToggleSwitch x:Name="chkCleanDelivWer" Margin="0,5" IsChecked="True" Content="{DynamicResource S_ChkCleanDelivWer}"/>
+                                        <ui:ToggleSwitch x:Name="chkFlushDns" Margin="0,5" IsChecked="True" Content="{DynamicResource S_ChkFlushDns}"/>
+                                        <ui:ToggleSwitch x:Name="chkRunDism" Margin="0,5" IsChecked="False" Content="{DynamicResource S_ChkRunDism}"/>
+                                        <ui:ToggleSwitch x:Name="chkRunSfc" Margin="0,5" IsChecked="False" Content="{DynamicResource S_ChkRunSfc}"/>
                                     </StackPanel>
                                 </Border>
 
                                 <!-- Scheduled automatic cleanup (Windows Task Scheduler) -->
                                 <Border Background="{DynamicResource BgCard}" CornerRadius="10" Padding="16" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" Margin="0,0,0,12">
                                     <StackPanel>
-                                        <TextBlock Text="التنظيف التلقائي المجدول (بالوقت يلي بتحدده)" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}"/>
-                                        <TextBlock Text="يحفظ خيارات التنظيف المحددة بالأعلى وينفّذها تلقائياً بالخلفية عبر Task Scheduler بصلاحيات المسؤول وبدون نافذة UAC، ويحفظ تقرير (قبل ← بعد) في مجلد Logs بعد كل تشغيل. يشتغل والمستخدم مسجّل دخول (حتى لو الشاشة مقفولة)."
-                                                   Foreground="{DynamicResource FgSecondary}" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,10"/>
+                                        <TextBlock Text="{DynamicResource S_SchedTitle}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}"/>
+                                        <TextBlock Text="{DynamicResource S_SchedDesc}" Foreground="{DynamicResource FgSecondary}" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,10"/>
 
                                         <WrapPanel Orientation="Horizontal" Margin="0,0,0,6">
-                                            <TextBlock Text="التكرار:" Foreground="{DynamicResource FgPrimary}" VerticalAlignment="Center" Margin="0,0,6,6"/>
+                                            <TextBlock Text="{DynamicResource S_SchedFreqLabel}" Foreground="{DynamicResource FgPrimary}" VerticalAlignment="Center" Margin="0,0,6,6"/>
                                             <ComboBox x:Name="cmbSchedFrequency" Width="120" Margin="0,0,14,6" SelectionChanged="CmbSchedFrequency_SelectionChanged">
-                                                <ComboBoxItem Content="يومياً" Tag="Daily"/>
-                                                <ComboBoxItem Content="أسبوعياً" Tag="Weekly"/>
-                                                <ComboBoxItem Content="شهرياً" Tag="Monthly"/>
+                                                <ComboBoxItem Content="{DynamicResource S_SchedDaily}" Tag="Daily"/>
+                                                <ComboBoxItem Content="{DynamicResource S_SchedWeekly}" Tag="Weekly"/>
+                                                <ComboBoxItem Content="{DynamicResource S_SchedMonthly}" Tag="Monthly"/>
                                             </ComboBox>
 
-                                            <TextBlock x:Name="lblSchedDay" Text="اليوم:" Foreground="{DynamicResource FgPrimary}" VerticalAlignment="Center" Margin="0,0,6,6"/>
+                                            <TextBlock x:Name="lblSchedDay" Text="Day:" Foreground="{DynamicResource FgPrimary}" VerticalAlignment="Center" Margin="0,0,6,6"/>
                                             <ComboBox x:Name="cmbSchedDayOfWeek" Width="120" Margin="0,0,14,6"/>
                                             <ComboBox x:Name="cmbSchedDayOfMonth" Width="80" Margin="0,0,14,6" Visibility="Collapsed"/>
 
-                                            <TextBlock Text="الساعة:" Foreground="{DynamicResource FgPrimary}" VerticalAlignment="Center" Margin="0,0,6,6"/>
+                                            <TextBlock Text="{DynamicResource S_SchedTimeLabel}" Foreground="{DynamicResource FgPrimary}" VerticalAlignment="Center" Margin="0,0,6,6"/>
                                             <StackPanel Orientation="Horizontal" FlowDirection="LeftToRight" Margin="0,0,0,6">
                                                 <ComboBox x:Name="cmbSchedHour" Width="72"/>
                                                 <TextBlock Text=":" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}" VerticalAlignment="Center" Margin="4,0"/>
@@ -515,17 +522,17 @@
                                             </StackPanel>
                                         </WrapPanel>
 
-                                        <ui:ToggleSwitch x:Name="chkSchedRunMissed" Margin="0,4" IsChecked="True" Content="إذا كان الجهاز مطفي وقت الموعد، نفّذ التنظيف أول ما يشتغل"/>
-                                        <ui:ToggleSwitch x:Name="chkSchedOnBattery" Margin="0,4" IsChecked="False" Content="السماح بالتشغيل على البطارية (اللابتوب غير موصول بالشاحن)"/>
+                                        <ui:ToggleSwitch x:Name="chkSchedRunMissed" Margin="0,4" IsChecked="True" Content="{DynamicResource S_ChkSchedMissed}"/>
+                                        <ui:ToggleSwitch x:Name="chkSchedOnBattery" Margin="0,4" IsChecked="False" Content="{DynamicResource S_ChkSchedBattery}"/>
 
                                         <WrapPanel Orientation="Horizontal" Margin="0,10,0,6">
-                                            <ui:Button x:Name="btnSchedSave" Content="حفظ وتفعيل الجدولة" Appearance="Primary" Margin="0,0,8,6" Click="BtnSchedSave_Click"/>
-                                            <ui:Button x:Name="btnSchedRunNow" Content="تجربة التشغيل الآن" IsEnabled="False" Margin="0,0,8,6" Click="BtnSchedRunNow_Click"/>
-                                            <ui:Button x:Name="btnSchedRemove" Content="إيقاف وحذف الجدولة" Appearance="Danger" IsEnabled="False" Margin="0,0,8,6" Click="BtnSchedRemove_Click"/>
+                                            <ui:Button x:Name="btnSchedSave" Content="{DynamicResource S_BtnSchedSave}" Appearance="Primary" Margin="0,0,8,6" Click="BtnSchedSave_Click"/>
+                                            <ui:Button x:Name="btnSchedRunNow" Content="{DynamicResource S_BtnSchedRunNow}" IsEnabled="False" Margin="0,0,8,6" Click="BtnSchedRunNow_Click"/>
+                                            <ui:Button x:Name="btnSchedRemove" Content="{DynamicResource S_BtnSchedRemove}" Appearance="Danger" IsEnabled="False" Margin="0,0,8,6" Click="BtnSchedRemove_Click"/>
                                         </WrapPanel>
 
                                         <Border Background="{DynamicResource AccentSoft}" CornerRadius="8" Padding="10,8">
-                                            <TextBlock x:Name="txtSchedStatus" Text="جارٍ قراءة حالة الجدولة..." Foreground="{DynamicResource FgPrimary}" FontSize="12.5" TextWrapping="Wrap"/>
+                                            <TextBlock x:Name="txtSchedStatus" Text="..." Foreground="{DynamicResource FgPrimary}" FontSize="12.5" TextWrapping="Wrap"/>
                                         </Border>
                                     </StackPanel>
                                 </Border>
@@ -537,25 +544,25 @@
                                             <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0" Margin="0,0,14,0" VerticalAlignment="Center">
-                                            <TextBlock Text="أدوات الفحص والتشخيص للابتوب" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}"/>
-                                            <TextBlock Text="حدّث بطاقات الأداء الحية أو ولّد تقرير السكون المحلي SleepStudy (يُحفظ في Logs ويُفتح بالمتصفح للعرض فقط)." Foreground="{DynamicResource FgSecondary}" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                            <TextBlock Text="{DynamicResource S_DiagTitle}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}"/>
+                                            <TextBlock Text="{DynamicResource S_DiagDesc}" Foreground="{DynamicResource FgSecondary}" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0"/>
                                         </StackPanel>
                                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                            <ui:Button x:Name="btnHealthSnapshot" Content="تحديث لقطة الأداء الآن" Margin="0,0,8,0" Click="BtnHealthSnapshot_Click"/>
-                                            <ui:Button x:Name="btnSleepStudyReport" Content="توليد تقرير السكون (SleepStudy)" Click="BtnSleepStudy_Click"/>
+                                            <ui:Button x:Name="btnHealthSnapshot" Content="{DynamicResource S_BtnHealthSnap}" Margin="0,0,8,0" Click="BtnHealthSnapshot_Click"/>
+                                            <ui:Button x:Name="btnSleepStudyReport" Content="{DynamicResource S_BtnSleepStudy}" Click="BtnSleepStudy_Click"/>
                                         </StackPanel>
                                     </Grid>
                                 </Border>
 
                                 <Border Background="{DynamicResource BgCard}" CornerRadius="10" Padding="14,12" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1">
                                     <StackPanel>
-                                        <TextBlock Text="اختصارات فحص النظام السريعة بعد الفرمتة" FontSize="14.5" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}" Margin="0,0,0,8"/>
+                                        <TextBlock Text="{DynamicResource S_ShortcutsTitle}" FontSize="14.5" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}" Margin="0,0,0,8"/>
                                         <WrapPanel Orientation="Horizontal">
-                                            <ui:Button Content="إدارة الأجهزة (التعريفات)" Margin="0,0,8,6" Click="BtnOpenDeviceManager_Click"/>
-                                            <ui:Button Content="برامج بدء التشغيل" Margin="0,0,8,6" Click="BtnOpenStartupApps_Click"/>
-                                            <ui:Button Content="تحديثات ويندوز" Margin="0,0,8,6" Click="BtnOpenWindowsUpdate_Click"/>
-                                            <ui:Button Content="خيارات الطاقة المتقدمة" Margin="0,0,8,6" Click="BtnOpenPowerCpl_Click"/>
-                                            <ui:Button Content="فتح مجلد السجلات والتقارير (Logs)" Appearance="Secondary" Margin="0,0,0,6" Click="BtnOpenLogsFolder_Click"/>
+                                            <ui:Button Content="{DynamicResource S_BtnDevMgmt}" Margin="0,0,8,6" Click="BtnOpenDeviceManager_Click"/>
+                                            <ui:Button Content="{DynamicResource S_BtnStartupApps}" Margin="0,0,8,6" Click="BtnOpenStartupApps_Click"/>
+                                            <ui:Button Content="{DynamicResource S_BtnWinUpdate}" Margin="0,0,8,6" Click="BtnOpenWindowsUpdate_Click"/>
+                                            <ui:Button Content="{DynamicResource S_BtnPowerCpl}" Margin="0,0,8,6" Click="BtnOpenPowerCpl_Click"/>
+                                            <ui:Button Content="{DynamicResource S_BtnOpenLogs}" Appearance="Secondary" Margin="0,0,0,6" Click="BtnOpenLogsFolder_Click"/>
                                         </WrapPanel>
                                     </StackPanel>
                                 </Border>
@@ -567,12 +574,12 @@
                     <Grid x:Name="pageProfile" Visibility="Collapsed">
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
                             <StackPanel>
-                                <TextBlock Text="البروفايل الموحّد، النسخ الاحتياطي، والتحديث عبر GitHub" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}"/>
-                                <TextBlock Text="تحديث ذاتي متدفّق لملف Win11Cleaner.exe عبر GitHub Releases (يدعم الأقراص المختلفة والمسارات العربية) مع التحقق من بصمة SHA-256." Foreground="{DynamicResource FgSecondary}" FontSize="12.5" Margin="0,2,0,12"/>
+                                <TextBlock Text="{DynamicResource S_ProfTitle}" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}"/>
+                                <TextBlock Text="{DynamicResource S_ProfSubtitle}" Foreground="{DynamicResource FgSecondary}" FontSize="12.5" Margin="0,2,0,12"/>
 
                                 <Border Background="{DynamicResource BgCard}" CornerRadius="10" Padding="14" Margin="0,0,0,12" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1">
                                     <StackPanel>
-                                        <TextBlock Text="1. التحديث أونلاين عبر GitHub Releases (الـ EXE + قاعدة التطبيقات + SHA-256)" FontWeight="Bold" FontSize="14.5" Foreground="{DynamicResource FgPrimary}" Margin="0,0,0,10"/>
+                                        <TextBlock Text="{DynamicResource S_Card1Title}" FontWeight="Bold" FontSize="14.5" Foreground="{DynamicResource FgPrimary}" Margin="0,0,0,10"/>
                                         <Grid Margin="0,0,0,8">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto"/>
@@ -580,43 +587,43 @@
                                                 <ColumnDefinition Width="Auto"/>
                                                 <ColumnDefinition Width="110"/>
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="مستودع GitHub (User/Repo):" Foreground="{DynamicResource FgPrimary}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                            <TextBlock Grid.Column="0" Text="{DynamicResource S_RepoLabel}" Foreground="{DynamicResource FgPrimary}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                             <ui:TextBox x:Name="txtGithubRepo" Grid.Column="1" FlowDirection="LeftToRight" Margin="0,0,12,0"/>
-                                            <TextBlock Grid.Column="2" Text="الفرع:" Foreground="{DynamicResource FgPrimary}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                            <TextBlock Grid.Column="2" Text="{DynamicResource S_BranchLabel}" Foreground="{DynamicResource FgPrimary}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                             <ui:TextBox x:Name="txtGithubBranch" Grid.Column="3" FlowDirection="LeftToRight"/>
                                         </Grid>
-                                        <ui:ToggleSwitch x:Name="chkAutoSyncDb" Margin="0,5" Content="تحديث قاعدة التطبيقات (apps_db.json) تلقائياً في الخلفية عند التشغيل"/>
-                                        <ui:ToggleSwitch x:Name="chkAutoCheckUpdate" Margin="0,5" Content="فحص إصدارات GitHub Releases عند التشغيل (مع طلب الموافقة)"/>
+                                        <ui:ToggleSwitch x:Name="chkAutoSyncDb" Margin="0,5" Content="{DynamicResource S_ChkAutoSyncDb}"/>
+                                        <ui:ToggleSwitch x:Name="chkAutoCheckUpdate" Margin="0,5" Content="{DynamicResource S_ChkAutoCheckUpd}"/>
                                         <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                            <ui:Button x:Name="btnSaveUpdateSettings" Content="حفظ إعدادات GitHub" Margin="0,0,8,0" Click="BtnSaveSettings_Click"/>
-                                            <ui:Button x:Name="btnCheckUpdatesNow" Content="فحص التحديثات الآن" Appearance="Primary" Margin="0,0,8,0" Click="BtnCheckUpdatesNow_Click"/>
-                                            <ui:Button x:Name="btnCopyOneLiner" Content="نسخ أمر التشغيل بعد الفرمتة (One-Liner)" Click="BtnCopyOneLiner_Click"/>
+                                            <ui:Button x:Name="btnSaveUpdateSettings" Content="{DynamicResource S_BtnSaveSettings}" Margin="0,0,8,0" Click="BtnSaveSettings_Click"/>
+                                            <ui:Button x:Name="btnCheckUpdatesNow" Content="{DynamicResource S_BtnCheckUpdates}" Appearance="Primary" Margin="0,0,8,0" Click="BtnCheckUpdatesNow_Click"/>
+                                            <ui:Button x:Name="btnCopyOneLiner" Content="{DynamicResource S_BtnCopyOneLiner}" Click="BtnCopyOneLiner_Click"/>
                                         </StackPanel>
                                     </StackPanel>
                                 </Border>
 
                                 <Border Background="{DynamicResource BgCard}" CornerRadius="10" Padding="14" Margin="0,0,0,12" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1">
                                     <StackPanel>
-                                        <TextBlock Text="2. شبكة الأمان والنسخ الاحتياطي التلقائي للريجستري (22 مفتاحاً)" FontWeight="Bold" FontSize="14.5" Foreground="{DynamicResource FgPrimary}" Margin="0,0,0,6"/>
-                                        <ui:ToggleSwitch x:Name="chkAutoRestorePoint" Margin="0,5" Content="إنشاء نقطة استعادة للنظام قبل التنفيذ"/>
-                                        <ui:ToggleSwitch x:Name="chkAutoRegBackup" Margin="0,5" Content="حفظ نسخة احتياطية لمفاتيح الريجستري المعدّلة تلقائياً"/>
+                                        <TextBlock Text="{DynamicResource S_Card2Title}" FontWeight="Bold" FontSize="14.5" Foreground="{DynamicResource FgPrimary}" Margin="0,0,0,6"/>
+                                        <ui:ToggleSwitch x:Name="chkAutoRestorePoint" Margin="0,5" Content="{DynamicResource S_ChkAutoRestorePt}"/>
+                                        <ui:ToggleSwitch x:Name="chkAutoRegBackup" Margin="0,5" Content="{DynamicResource S_ChkAutoRegBackup}"/>
                                         <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                            <ui:Button x:Name="btnCreateBackupNow" Content="إنشاء نسخة احتياطية الآن" Margin="0,0,8,0" Click="BtnCreateBackupNow_Click"/>
-                                            <ui:Button x:Name="btnRestoreBackup" Content="استعادة نسخة ريجستري..." Appearance="Success" Margin="0,0,8,0" Click="BtnRestoreBackup_Click"/>
-                                            <ui:Button x:Name="btnOpenBackupsFolder" Content="فتح مجلد النسخ الاحتياطية" Click="BtnOpenBackups_Click"/>
+                                            <ui:Button x:Name="btnCreateBackupNow" Content="{DynamicResource S_BtnCreateBackup}" Margin="0,0,8,0" Click="BtnCreateBackupNow_Click"/>
+                                            <ui:Button x:Name="btnRestoreBackup" Content="{DynamicResource S_BtnRestoreBackup}" Appearance="Success" Margin="0,0,8,0" Click="BtnRestoreBackup_Click"/>
+                                            <ui:Button x:Name="btnOpenBackupsFolder" Content="{DynamicResource S_BtnOpenBackups}" Click="BtnOpenBackups_Click"/>
                                         </StackPanel>
                                     </StackPanel>
                                 </Border>
 
                                 <Border Background="{DynamicResource BgCard}" CornerRadius="10" Padding="14" Margin="0,0,0,12" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1">
                                     <StackPanel>
-                                        <TextBlock Text="3. بروفايل التنظيف والتحكم الشامل (ملف واحد لما بعد الفرمتة)" FontWeight="Bold" FontSize="14.5" Foreground="{DynamicResource FgPrimary}" Margin="0,0,0,4"/>
-                                        <TextBlock Text="يحفظ جميع الأقفال + التطبيقات المحذوفة + تعديلات النظام الـ 29، مع حفظ تقرير مقارنة تلقائي (قبل ← بعد) في مجلد Logs." Foreground="{DynamicResource FgSecondary}" TextWrapping="Wrap" FontSize="12" Margin="0,0,0,10"/>
+                                        <TextBlock Text="{DynamicResource S_Card3Title}" FontWeight="Bold" FontSize="14.5" Foreground="{DynamicResource FgPrimary}" Margin="0,0,0,4"/>
+                                        <TextBlock Text="{DynamicResource S_Card3Desc}" Foreground="{DynamicResource FgSecondary}" TextWrapping="Wrap" FontSize="12" Margin="0,0,0,10"/>
                                         <WrapPanel Orientation="Horizontal">
-                                            <ui:Button x:Name="btnExportProfile" Content="تصدير البروفايل (JSON)" Appearance="Primary" Margin="0,0,8,6" Click="BtnExportProfile_Click"/>
-                                            <ui:Button x:Name="btnImportProfile" Content="استيراد بروفايل..." Margin="0,0,8,6" Click="BtnImportProfile_Click"/>
-                                            <ui:Button x:Name="btnCopySilentCmd" Content="نسخ أمر التشغيل الصامت (CLI)" Margin="0,0,8,6" Click="BtnCopySilentCmd_Click"/>
-                                            <ui:Button x:Name="btnRunEverythingAll" Content="تنفيذ التنظيف والتحكم الشامل دفعة واحدة" Appearance="Danger" Margin="0,0,0,6" Click="BtnRunEverythingAll_Click"/>
+                                            <ui:Button x:Name="btnExportProfile" Content="{DynamicResource S_BtnExportProf}" Appearance="Primary" Margin="0,0,8,6" Click="BtnExportProfile_Click"/>
+                                            <ui:Button x:Name="btnImportProfile" Content="{DynamicResource S_BtnImportProf}" Margin="0,0,8,6" Click="BtnImportProfile_Click"/>
+                                            <ui:Button x:Name="btnCopySilentCmd" Content="{DynamicResource S_BtnCopySilent}" Margin="0,0,8,6" Click="BtnCopySilentCmd_Click"/>
+                                            <ui:Button x:Name="btnRunEverythingAll" Content="{DynamicResource S_BtnRunAll}" Appearance="Danger" Margin="0,0,0,6" Click="BtnRunEverythingAll_Click"/>
                                         </WrapPanel>
                                     </StackPanel>
                                 </Border>
@@ -628,10 +635,10 @@
                                             <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0" Margin="0,0,14,0" VerticalAlignment="Center">
-                                            <TextBlock Text="4. جسر تثبيت البرامج — UniGetUI" Foreground="{DynamicResource FgPrimary}" FontWeight="Bold" FontSize="14.5"/>
-                                            <TextBlock Text="بعد انتهاء التنظيف، افتح UniGetUI (أو ثبّته بضغطة زر على ويندوز جديد) لاستعادة ملف حزمك (.ubundle)." Foreground="{DynamicResource FgSecondary}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                            <TextBlock Text="{DynamicResource S_Card4Title}" Foreground="{DynamicResource FgPrimary}" FontWeight="Bold" FontSize="14.5"/>
+                                            <TextBlock Text="{DynamicResource S_Card4Desc}" Foreground="{DynamicResource FgSecondary}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                         </StackPanel>
-                                        <ui:Button x:Name="btnLaunchOrInstallUniGetUI" Grid.Column="1" Content="فتح / تثبيت UniGetUI الآن" Appearance="Success" VerticalAlignment="Center" Click="BtnUniGet_Click"/>
+                                        <ui:Button x:Name="btnLaunchOrInstallUniGetUI" Grid.Column="1" Content="{DynamicResource S_BtnUniGet}" Appearance="Success" VerticalAlignment="Center" Click="BtnUniGet_Click"/>
                                     </Grid>
                                 </Border>
 
@@ -643,14 +650,14 @@
                                             <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0" Margin="0,0,14,0" VerticalAlignment="Center">
-                                            <TextBlock Text="5. حول البرنامج والمطوّر" FontWeight="Bold" FontSize="14.5" Foreground="{DynamicResource FgPrimary}"/>
-                                            <TextBlock Text="تطوير وإعداد: Mohamad Saad  •  البريد الإلكتروني: maahmd@gmail.com" Foreground="{DynamicResource FgPrimary}" FontWeight="SemiBold" FontSize="12.5" Margin="0,4,0,2"/>
-                                            <TextBlock Text="مزوّد بمزامنة أسبوعية تلقائية لتطبيقات Windows 11 النشطة من مصدري Winhance وWin11Debloat مع استبعاد التطبيقات الموقوفة." Foreground="{DynamicResource FgSecondary}" FontSize="12" TextWrapping="Wrap"/>
+                                            <TextBlock Text="{DynamicResource S_Card5Title}" FontWeight="Bold" FontSize="14.5" Foreground="{DynamicResource FgPrimary}"/>
+                                            <TextBlock Text="{DynamicResource S_Card5Author}" Foreground="{DynamicResource FgPrimary}" FontWeight="SemiBold" FontSize="12.5" Margin="0,4,0,2"/>
+                                            <TextBlock Text="{DynamicResource S_Card5Desc}" Foreground="{DynamicResource FgSecondary}" FontSize="12" TextWrapping="Wrap"/>
                                         </StackPanel>
                                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                            <ui:Button Content="نسخ الإيميل" Margin="0,0,8,0" Click="BtnCopyAuthorEmail_Click"/>
-                                            <ui:Button Content="مراسلة المطوّر" Margin="0,0,8,0" Click="BtnMailAuthor_Click"/>
-                                            <ui:Button Content="صفحة المشروع على GitHub" Appearance="Primary" Click="BtnOpenGithubRepo_Click"/>
+                                            <ui:Button Content="{DynamicResource S_BtnCopyEmail}" Margin="0,0,8,0" Click="BtnCopyAuthorEmail_Click"/>
+                                            <ui:Button Content="{DynamicResource S_BtnMailAuthor}" Margin="0,0,8,0" Click="BtnMailAuthor_Click"/>
+                                            <ui:Button Content="{DynamicResource S_BtnOpenGithub}" Appearance="Primary" Click="BtnOpenGithubRepo_Click"/>
                                         </StackPanel>
                                     </Grid>
                                 </Border>
@@ -669,9 +676,9 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <Ellipse x:Name="dotStatus" Grid.Column="0" Width="10" Height="10" Fill="{DynamicResource SuccessBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                        <TextBlock x:Name="txtAsyncStatus" Grid.Column="1" Text="جاهز — تطبيق C# أصلي غير متزامن (Async/Await)" Foreground="{DynamicResource FgPrimary}" FontSize="12.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="txtAsyncStatus" Grid.Column="1" Text="..." Foreground="{DynamicResource FgPrimary}" FontSize="12.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                         <ProgressBar x:Name="pbMain" Grid.Column="2" Height="8" Minimum="0" Maximum="100" Value="0" Margin="12,0"/>
-                        <ui:Button x:Name="btnToggleLog" Grid.Column="3" Content="إخفاء السجل" Padding="10,4" FontSize="11.5" Click="BtnToggleLog_Click"/>
+                        <ui:Button x:Name="btnToggleLog" Grid.Column="3" Content="Hide Log" Padding="10,4" FontSize="11.5" Click="BtnToggleLog_Click"/>
                     </Grid>
                 </Border>
 

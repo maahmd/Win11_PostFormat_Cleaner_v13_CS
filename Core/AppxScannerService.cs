@@ -18,7 +18,9 @@ public static class AppxScannerService
         public string Risk { get; set; } = "UNKNOWN";
         public string RiskAr { get; set; } = "غير معروف";
         public string Friendly { get; set; } = "";
+        public string FriendlyEn { get; set; } = "";
         public string Note { get; set; } = "";
+        public string NoteEn { get; set; } = "";
     }
 
     private sealed class RawAppxDto
@@ -31,7 +33,7 @@ public static class AppxScannerService
     private static (string Version, Dictionary<string, DbEntry> Map) LoadDatabase(string dbPath)
     {
         var map = new Dictionary<string, DbEntry>(StringComparer.OrdinalIgnoreCase);
-        string ver = "غير معروف";
+        string ver = "2026.12.25";
 
         string? rawJson = null;
         try
@@ -74,7 +76,9 @@ public static class AppxScannerService
                         Risk = prop.Value.TryGetProperty("Risk", out var r) ? r.GetString() ?? "UNKNOWN" : "UNKNOWN",
                         RiskAr = prop.Value.TryGetProperty("RiskAr", out var ra) ? ra.GetString() ?? "غير معروف" : "غير معروف",
                         Friendly = prop.Value.TryGetProperty("Friendly", out var f) ? f.GetString() ?? prop.Name : prop.Name,
-                        Note = prop.Value.TryGetProperty("Note", out var n) ? n.GetString() ?? "" : ""
+                        FriendlyEn = prop.Value.TryGetProperty("FriendlyEn", out var fe) ? fe.GetString() ?? "" : "",
+                        Note = prop.Value.TryGetProperty("Note", out var n) ? n.GetString() ?? "" : "",
+                        NoteEn = prop.Value.TryGetProperty("NoteEn", out var ne) ? ne.GetString() ?? "" : ""
                     };
                     map[prop.Name] = e;
                 }
@@ -114,7 +118,7 @@ public static class AppxScannerService
         if (string.IsNullOrWhiteSpace(run.StdOut))
         {
             if (!string.IsNullOrWhiteSpace(run.StdErr))
-                log?.Invoke($"[تنبيه ماسح AppX] {run.StdErr.Trim()}");
+                log?.Invoke($"[AppX] {run.StdErr.Trim()}");
             return res;
         }
 
@@ -139,7 +143,7 @@ public static class AppxScannerService
         }
         catch (Exception ex)
         {
-            log?.Invoke($"[تنبيه ماسح AppX] تعذّرت قراءة نتيجة الفحص: {ex.Message}");
+            log?.Invoke(L.T($"[تنبيه ماسح AppX] تعذّرت قراءة نتيجة الفحص: {ex.Message}", $"[AppX Scanner Warning] Could not parse scan output: {ex.Message}"));
             return res;
         }
 
@@ -167,15 +171,26 @@ public static class AppxScannerService
 
             if (matchedEntry != null)
             {
-                string note = matchedEntry.Note;
-                if (p.NonRemovable && matchedEntry.Risk != "DANGER") note += " [مقفل من النظام]";
+                string noteAr = matchedEntry.Note;
+                string noteEn = string.IsNullOrWhiteSpace(matchedEntry.NoteEn) ? matchedEntry.Note : matchedEntry.NoteEn;
+                if (p.NonRemovable && matchedEntry.Risk != "DANGER")
+                {
+                    noteAr += " [مقفل من النظام]";
+                    noteEn += " [System Protected]";
+                }
+                string fAr = matchedEntry.Friendly.Contains("Workloads") ? $"{matchedEntry.Friendly} ({name.Split('.').Last()})" : matchedEntry.Friendly;
+                string fEnBase = string.IsNullOrWhiteSpace(matchedEntry.FriendlyEn) ? name : matchedEntry.FriendlyEn;
+                string fEn = fEnBase.Contains("Workloads") ? $"{fEnBase} ({name.Split('.').Last()})" : fEnBase;
+
                 list.Add(new InstalledAppItem
                 {
                     Name = name,
-                    Friendly = matchedEntry.Friendly.Contains("Workloads") ? $"{matchedEntry.Friendly} ({name.Split('.').Last()})" : matchedEntry.Friendly,
+                    FriendlyAr = fAr,
+                    FriendlyEn = fEn,
                     RiskCode = matchedEntry.Risk,
-                    RiskAr = matchedEntry.RiskAr,
-                    Note = note,
+                    RiskArStored = matchedEntry.RiskAr,
+                    NoteAr = noteAr,
+                    NoteEn = noteEn,
                     IsFramework = p.IsFramework,
                     NonRemovable = p.NonRemovable
                 });
@@ -184,8 +199,9 @@ public static class AppxScannerService
             {
                 list.Add(new InstalledAppItem
                 {
-                    Name = name, Friendly = name, RiskCode = "DANGER", RiskAr = "خطر",
-                    Note = "حرج: مكتبة تشغيل (Runtime/Framework) تعتمد عليها البرامج",
+                    Name = name, FriendlyAr = name, FriendlyEn = name, RiskCode = "DANGER", RiskArStored = "خطر",
+                    NoteAr = "حرج: مكتبة تشغيل (Runtime/Framework) تعتمد عليها البرامج",
+                    NoteEn = "CRITICAL: Runtime/Framework library required by apps",
                     IsFramework = true, NonRemovable = p.NonRemovable
                 });
             }
@@ -193,8 +209,9 @@ public static class AppxScannerService
             {
                 list.Add(new InstalledAppItem
                 {
-                    Name = name, Friendly = name, RiskCode = "DANGER", RiskAr = "خطر",
-                    Note = "حرج: مكوّن أساسي في ويندوز (محمي من النظام)",
+                    Name = name, FriendlyAr = name, FriendlyEn = name, RiskCode = "DANGER", RiskArStored = "خطر",
+                    NoteAr = "حرج: مكوّن أساسي في ويندوز (محمي من النظام)",
+                    NoteEn = "CRITICAL: Core Windows component (system protected)",
                     IsFramework = false, NonRemovable = true
                 });
             }
@@ -202,8 +219,9 @@ public static class AppxScannerService
             {
                 list.Add(new InstalledAppItem
                 {
-                    Name = name, Friendly = name, RiskCode = "DANGER", RiskAr = "خطر",
-                    Note = "كوديك وسائط أو حزمة لغة أو دعم طابعات للنظام",
+                    Name = name, FriendlyAr = name, FriendlyEn = name, RiskCode = "DANGER", RiskArStored = "خطر",
+                    NoteAr = "كوديك وسائط أو حزمة لغة أو دعم طابعات للنظام",
+                    NoteEn = "Media codec, language pack, or system print support",
                     IsFramework = false, NonRemovable = p.NonRemovable
                 });
             }
@@ -211,8 +229,9 @@ public static class AppxScannerService
             {
                 list.Add(new InstalledAppItem
                 {
-                    Name = name, Friendly = name, RiskCode = "CAUTION", RiskAr = "حذر",
-                    Note = "أداة هاردوير أو تعريفات مصنّع — أبقِها إن كنت تستخدمها",
+                    Name = name, FriendlyAr = name, FriendlyEn = name, RiskCode = "CAUTION", RiskArStored = "حذر",
+                    NoteAr = "أداة هاردوير أو تعريفات مصنّع — أبقِها إن كنت تستخدمها",
+                    NoteEn = "OEM hardware or driver utility — keep if you use it",
                     IsFramework = false, NonRemovable = p.NonRemovable
                 });
             }
@@ -220,8 +239,9 @@ public static class AppxScannerService
             {
                 list.Add(new InstalledAppItem
                 {
-                    Name = name, Friendly = name, RiskCode = "SAFE", RiskAr = "آمن",
-                    Note = "تطبيق ترويجي مثبّت مسبقاً — آمن للإزالة",
+                    Name = name, FriendlyAr = name, FriendlyEn = name, RiskCode = "SAFE", RiskArStored = "آمن",
+                    NoteAr = "تطبيق ترويجي مثبّت مسبقاً — آمن للإزالة",
+                    NoteEn = "Preinstalled promotional app — safe to remove",
                     IsFramework = false, NonRemovable = p.NonRemovable
                 });
             }
@@ -229,8 +249,9 @@ public static class AppxScannerService
             {
                 list.Add(new InstalledAppItem
                 {
-                    Name = name, Friendly = name, RiskCode = "UNKNOWN", RiskAr = "غير معروف",
-                    Note = "تطبيق متجر خارجي أو جديد — راجعه قبل الحذف",
+                    Name = name, FriendlyAr = name, FriendlyEn = name, RiskCode = "UNKNOWN", RiskArStored = "غير معروف",
+                    NoteAr = "تطبيق متجر خارجي أو جديد — راجعه قبل الحذف",
+                    NoteEn = "Third-party or new Store app — review before removing",
                     IsFramework = false, NonRemovable = p.NonRemovable
                 });
             }

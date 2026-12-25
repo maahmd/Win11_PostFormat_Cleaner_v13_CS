@@ -1,4 +1,4 @@
-# Install_Online.ps1 - One-Liner Bootstrapper for Win11Cleaner v13.3.0 (C# Self-Contained EXE)
+# Install_Online.ps1 - One-Liner Bootstrapper for Win11Cleaner v13.4.0 (C# Self-Contained EXE)
 # Author: Mohamad Saad (maahmd@gmail.com)
 # Usage after fresh Windows install:
 #   irm "https://raw.githubusercontent.com/maahmd/Win11_PostFormat_Cleaner_v13_CS/main/Install_Online.ps1" | iex
@@ -8,7 +8,7 @@ $InstallDir = "$env:USERPROFILE\Desktop\Win11_PostFormat_Suite"
 
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $ProgressPreference = 'SilentlyContinue'
-$headers = @{ "User-Agent" = "Win11Cleaner-Bootstrap/13.3.0" }
+$headers = @{ "User-Agent" = "Win11Cleaner-Bootstrap/13.4.0" }
 
 Write-Host "Fetching latest GitHub Release from $Repo..." -ForegroundColor Cyan
 $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/latest" -Headers $headers -ErrorAction Stop

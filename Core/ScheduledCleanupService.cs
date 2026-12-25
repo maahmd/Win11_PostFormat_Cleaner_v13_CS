@@ -19,8 +19,9 @@ public static class ScheduledCleanupService
     public const string FullTaskName = TaskFolder + TaskName;
     public const string CliArgument = "--scheduled-clean";
 
-    private static readonly string[] DayNamesEn = { "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday" };
+    public static readonly string[] DayNamesEn = { "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday" };
     public static readonly string[] DayNamesAr = { "الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت" };
+    public static string[] GetDayNames() => L.IsEn ? DayNamesEn : DayNamesAr;
 
     public static string DescribeSchedule(ScheduledCleanupSettings s)
     {
@@ -29,9 +30,9 @@ public static class ScheduledCleanupService
         string time = $"{hour:00}:{minute:00}";
         return s.Frequency switch
         {
-            "Daily" => $"يومياً الساعة {time}",
-            "Monthly" => $"شهرياً يوم {Math.Clamp(s.DayOfMonth, 1, 28)} الساعة {time}",
-            _ => $"كل {DayNamesAr[Math.Clamp(s.DayOfWeek, 0, 6)]} الساعة {time}"
+            "Daily" => L.T($"يومياً الساعة {time}", $"Daily at {time}"),
+            "Monthly" => L.T($"شهرياً يوم {Math.Clamp(s.DayOfMonth, 1, 28)} الساعة {time}", $"Monthly on day {Math.Clamp(s.DayOfMonth, 1, 28)} at {time}"),
+            _ => L.T($"كل {DayNamesAr[Math.Clamp(s.DayOfWeek, 0, 6)]} الساعة {time}", $"Every {DayNamesEn[Math.Clamp(s.DayOfWeek, 0, 6)]} at {time}")
         };
     }
 
@@ -208,22 +209,22 @@ if ($i.LastRunTime -and $i.LastRunTime.Year -gt 2000) { 'LAST=' + $i.LastRunTime
 
     public static string DescribeState(string state) => state.ToLowerInvariant() switch
     {
-        "ready" => "مفعّلة وجاهزة ✓",
-        "running" => "قيد التشغيل الآن",
-        "queued" => "في قائمة الانتظار",
-        "disabled" => "معطّلة",
-        "" => "غير معروفة",
+        "ready" => L.T("مفعّلة وجاهزة ✓", "Enabled & Ready ✓"),
+        "running" => L.T("قيد التشغيل الآن", "Running now"),
+        "queued" => L.T("في قائمة الانتظار", "Queued"),
+        "disabled" => L.T("معطّلة", "Disabled"),
+        "" => L.T("غير معروفة", "Unknown"),
         _ => state
     };
 
     public static string DescribeLastResult(string code) => code switch
     {
         "" => "",
-        "0" => "نجح ✓",
-        "267009" => "قيد التشغيل الآن",
-        "267011" => "لم يُشغَّل بعد",
-        "267014" => "أُوقف يدوياً",
-        _ => $"انتهى برمز {code}"
+        "0" => L.T("نجح ✓", "Succeeded ✓"),
+        "267009" => L.T("قيد التشغيل الآن", "Running now"),
+        "267011" => L.T("لم يُشغَّل بعد", "Never run yet"),
+        "267014" => L.T("أُوقف يدوياً", "Stopped manually"),
+        _ => L.T($"انتهى برمز {code}", $"Exit code {code}")
     };
 
     /// <summary>ينفّذ التنظيف المجدول عند استدعاء البرنامج من Task Scheduler (بدون واجهة).</summary>

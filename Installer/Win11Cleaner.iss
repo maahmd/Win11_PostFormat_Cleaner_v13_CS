@@ -1,9 +1,9 @@
-; Win11Cleaner.iss — Official Inno Setup 6 Installer Script
+; Win11Cleaner.iss — Official Inno Setup 6 Installer Script (Arabic + English)
 ; Author: Mohamad Saad (maahmd@gmail.com)
 ; Builds: Setup_Win11Cleaner.exe (Installs to Program Files, Start Menu, Desktop shortcut, Installed Apps entry)
 
 #ifndef AppVersion
-  #define AppVersion "13.3.0"
+  #define AppVersion "13.4.0"
 #endif
 #ifndef PublishDir
   #define PublishDir "..\publish_out"
@@ -34,7 +34,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.19041
 PrivilegesRequired=admin
 WizardStyle=modern
-ShowLanguageDialog=auto
+ShowLanguageDialog=yes
 SetupIconFile=..\Assets\app.ico
 UninstallDisplayIcon={app}\Win11Cleaner.exe
 UninstallDisplayName=Win11 Post-Format Cleaner
@@ -71,3 +71,25 @@ Filename: "{app}\Win11Cleaner.exe"; Description: "{cm:LaunchProgram,Win11 Post-F
 [UninstallRun]
 ; Remove scheduled cleanup task cleanly when uninstalling (ProgramData backups/logs stay untouched)
 Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN ""\Win11Cleaner\ScheduledDeepClean"" /F"; Flags: runhidden; RunOnceId: "RemoveScheduledCleanupTask"
+
+[Code]
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  DataDir, SettingsFile, LangFile, LangCode: string;
+begin
+  if CurStep = ssPostInstall then
+  begin
+    DataDir := ExpandConstant('{commonappdata}\Win11Cleaner\Data');
+    SettingsFile := DataDir + '\settings.json';
+    if not FileExists(SettingsFile) then
+    begin
+      ForceDirectories(DataDir);
+      LangFile := DataDir + '\installer_lang.txt';
+      if ActiveLanguage() = 'arabic' then
+        LangCode := 'ar'
+      else
+        LangCode := 'en';
+      SaveStringToFile(LangFile, LangCode, False);
+    end;
+  end;
+end;

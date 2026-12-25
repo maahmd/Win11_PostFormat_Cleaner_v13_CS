@@ -39,7 +39,9 @@ public static class UpdaterService
         var res = new UpdateCheckResult();
         if (string.IsNullOrWhiteSpace(repo) || repo.Contains("YOUR_USERNAME", StringComparison.OrdinalIgnoreCase))
         {
-            log?.Invoke("[تحديث أونلاين] لم يتم ربط مستودع GitHub بعد — أدخل اسم مستودعك في صفحة «البروفايل وGitHub».");
+            log?.Invoke(L.T(
+                "[تحديث أونلاين] لم يتم ربط مستودع GitHub بعد — أدخل اسم مستودعك في صفحة «البروفايل وGitHub».",
+                "[Updater] GitHub repository is not configured yet — set it in Profile & GitHub."));
             return res;
         }
 
@@ -62,7 +64,9 @@ public static class UpdaterService
                     {
                         await File.WriteAllTextAsync(localAppsDbPath, remoteDb, new UTF8Encoding(false));
                         res.DbUpdated = true;
-                        log?.Invoke("[تحديث أونلاين] تم تحديث قاعدة التطبيقات (apps_db.json) بنجاح!");
+                        log?.Invoke(L.T(
+                            "[تحديث أونلاين] تم تحديث قاعدة التطبيقات (apps_db.json) بنجاح!",
+                            "[Updater] Apps database (apps_db.json) updated successfully!"));
                     }
                 }
             }
@@ -112,16 +116,22 @@ public static class UpdaterService
             if (Version.TryParse(cleanRemote, out var vRemote) && Version.TryParse(localVersion, out var vLocal) && vRemote > vLocal)
             {
                 res.HasAppUpdate = true;
-                log?.Invoke($"[تحديث أونلاين] يتوفر إصدار جديد: v{cleanRemote} (الحالي: v{localVersion}).");
+                log?.Invoke(L.T(
+                    $"[تحديث أونلاين] يتوفر إصدار جديد: v{cleanRemote} (الحالي: v{localVersion}).",
+                    $"[Updater] New version available: v{cleanRemote} (current: v{localVersion})."));
             }
             else
             {
-                log?.Invoke($"[تحديث أونلاين] التطبيق محدث لآخر إصدار (v{localVersion}).");
+                log?.Invoke(L.T(
+                    $"[تحديث أونلاين] التطبيق محدث لآخر إصدار (v{localVersion}).",
+                    $"[Updater] You are on the latest version (v{localVersion})."));
             }
         }
         catch (Exception ex)
         {
-            log?.Invoke($"[تحديث أونلاين] لم يُعثر على إصدار منشور بعد أو تعذّر الاتصال بـ GitHub ({ex.Message}).");
+            log?.Invoke(L.T(
+                $"[تحديث أونلاين] لم يُعثر على إصدار منشور بعد أو تعذّر الاتصال بـ GitHub ({ex.Message}).",
+                $"[Updater] Could not reach GitHub Releases ({ex.Message})."));
         }
 
         return res;
@@ -137,14 +147,18 @@ public static class UpdaterService
 
         if (string.IsNullOrWhiteSpace(downloadUrl))
         {
-            log?.Invoke("[تنبيه] لا يوجد ملف تحديث مرفق في الإصدار الأخير على GitHub.");
+            log?.Invoke(L.T(
+                "[تنبيه] لا يوجد ملف تحديث مرفق في الإصدار الأخير على GitHub.",
+                "[Warning] No update asset was found in the latest GitHub Release."));
             return false;
         }
 
         string? currentExe = Environment.ProcessPath;
         if (string.IsNullOrWhiteSpace(currentExe) || !currentExe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
         {
-            log?.Invoke("[تنبيه] التحديث الذاتي متاح عند التشغيل من ملف Win11Cleaner.exe المجمّع.");
+            log?.Invoke(L.T(
+                "[تنبيه] التحديث الذاتي متاح عند التشغيل من ملف Win11Cleaner.exe المجمّع.",
+                "[Warning] Self-update is available when running from the compiled Win11Cleaner.exe."));
             return false;
         }
 
@@ -153,9 +167,9 @@ public static class UpdaterService
         try
         {
             log?.Invoke(useSetup
-                ? $"جارٍ تنزيل مثبّت التحديث v{info.RemoteVersion} (Setup_Win11Cleaner.exe) من GitHub Releases..."
-                : $"جارٍ تنزيل الإصدار v{info.RemoteVersion} من GitHub Releases...");
-            progress?.Invoke(2, $"بدء تنزيل الإصدار v{info.RemoteVersion}...");
+                ? L.T($"جارٍ تنزيل مثبّت التحديث v{info.RemoteVersion} (Setup_Win11Cleaner.exe) من GitHub Releases...", $"Downloading installer update v{info.RemoteVersion} (Setup_Win11Cleaner.exe)...")
+                : L.T($"جارٍ تنزيل الإصدار v{info.RemoteVersion} من GitHub Releases...", $"Downloading v{info.RemoteVersion} from GitHub Releases..."));
+            progress?.Invoke(2, L.T($"بدء تنزيل الإصدار v{info.RemoteVersion}...", $"Starting download of v{info.RemoteVersion}..."));
 
             using (var resp = await DownloadHttp.GetAsync(downloadUrl, HttpCompletionOption.ResponseHeadersRead))
             {
@@ -181,30 +195,31 @@ public static class UpdaterService
                             lastReportedPct = pct;
                             double mbDone = downloaded / (1024.0 * 1024.0);
                             double mbTotal = totalBytes.Value / (1024.0 * 1024.0);
-                            progress?.Invoke(pct, $"جارٍ التنزيل: {mbDone:F1} / {mbTotal:F1} MB ({(int)((downloaded * 100L) / totalBytes.Value)}%)");
+                            int rawPct = (int)((downloaded * 100L) / totalBytes.Value);
+                            progress?.Invoke(pct, L.T($"جارٍ التنزيل: {mbDone:F1} / {mbTotal:F1} MB ({rawPct}%)", $"Downloading: {mbDone:F1} / {mbTotal:F1} MB ({rawPct}%)"));
                         }
                     }
                     else
                     {
                         double mbDone = downloaded / (1024.0 * 1024.0);
-                        progress?.Invoke(50, $"جارٍ التنزيل: {mbDone:F1} MB...");
+                        progress?.Invoke(50, L.T($"جارٍ التنزيل: {mbDone:F1} MB...", $"Downloading: {mbDone:F1} MB..."));
                     }
                 }
             }
 
             if (!string.IsNullOrWhiteSpace(info.Sha256DownloadUrl))
             {
-                progress?.Invoke(95, "جارٍ التحقق من البصمة الأمنية SHA-256...");
-                log?.Invoke("جارٍ التحقق من بصمة SHA-256 للملف المحمّل...");
+                progress?.Invoke(95, L.T("جارٍ التحقق من البصمة الأمنية SHA-256...", "Verifying SHA-256 checksum..."));
+                log?.Invoke(L.T("جارٍ التحقق من بصمة SHA-256 للملف المحمّل...", "Verifying SHA-256 checksum of downloaded file..."));
                 string sums = await FastHttp.GetStringAsync(info.Sha256DownloadUrl);
                 string actualSha = ComputeSha256Lower(tempFile);
                 if (!sums.Contains(actualSha, StringComparison.OrdinalIgnoreCase))
                 {
                     try { File.Delete(tempFile); } catch { }
-                    log?.Invoke("[خطأ أمني] فشل التحقق من بصمة SHA-256! تم إلغاء التحديث وحذف الملف.");
+                    log?.Invoke(L.T("[خطأ أمني] فشل التحقق من بصمة SHA-256! تم إلغاء التحديث وحذف الملف.", "[Security Error] SHA-256 verification failed! Update canceled and file deleted."));
                     return false;
                 }
-                log?.Invoke($"[تم] تطابقت بصمة SHA-256 بنجاح ({actualSha[..12]}...).");
+                log?.Invoke(L.T($"[تم] تطابقت بصمة SHA-256 بنجاح ({actualSha[..12]}...).", $"[OK] SHA-256 verified ({actualSha[..12]}...)."));
             }
 
             int pid = Environment.ProcessId;
@@ -213,7 +228,7 @@ public static class UpdaterService
 
             if (useSetup)
             {
-                progress?.Invoke(100, "اكتمل التنزيل! جارٍ تشغيل المثبّت الصامت وإعادة التشغيل...");
+                progress?.Invoke(100, L.T("اكتمل التنزيل! جارٍ تشغيل المثبّت الصامت وإعادة التشغيل...", "Download complete! Running silent installer and restarting..."));
                 string runPs1 = Path.Combine(Path.GetTempPath(), $"Win11Cleaner_RunSetupUpdate_{pid}.ps1");
                 string setupScript = $@"
 $ErrorActionPreference = 'SilentlyContinue'
@@ -237,7 +252,7 @@ Remove-Item -LiteralPath $MyInvocation.MyCommand.Path -Force -ErrorAction Silent
                 return true;
             }
 
-            progress?.Invoke(100, "اكتمل التنزيل! جارٍ استبدال النسخة وإعادة التشغيل...");
+            progress?.Invoke(100, L.T("اكتمل التنزيل! جارٍ استبدال النسخة وإعادة التشغيل...", "Download complete! Swapping binary and restarting..."));
 
             // UTF-8 (with BOM for PowerShell 5.1 Arabic path compatibility) cross-drive safe swapper
             string swapPs1 = Path.Combine(Path.GetTempPath(), $"Win11Cleaner_SwapUpdate_{pid}.ps1");

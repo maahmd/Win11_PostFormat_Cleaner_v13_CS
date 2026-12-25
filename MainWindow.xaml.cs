@@ -26,6 +26,9 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     private readonly ICollectionView _tweaksView;
 
     private UpdateCheckResult? _pendingUpdate;
+    private SystemHealthSnapshot? _lastHealthSnap;
+    private string? _lastDbVersion;
+    private ScheduledTaskStatus? _lastSchedStatus;
     private Task? _startupLoadTask;
     private bool _isBusy;
     private bool _logExpanded = true;
@@ -36,12 +39,9 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     {
         InitializeComponent();
 
-        Title = $"منظّف ومتحكّم ويندوز 11 بعد الفرمتة — v{App.AppVersion} | {App.AuthorName}";
-        mainTitleBar.Title = $"منظّف ومتحكّم ويندوز 11 بعد الفرمتة — الإصدار v{App.AppVersion} | {App.AuthorName}";
-        txtSidebarVer.Text = $"v{App.AppVersion}  •  {(RuntimePaths.IsInstalledMode ? "مثبّت (Installed)" : "محمول (Portable)")}";
-
         _settings = BackupAndProfileService.LoadSettings(RuntimePaths.SettingsPath);
         _settings.ScheduledCleanup ??= new ScheduledCleanupSettings();
+        _settings.Language = L.ResolveInitialLanguage(_settings.Language);
         _logFile = Path.Combine(RuntimePaths.LogsDir, $"Run_{DateTime.Now:yyyyMMdd_HHmmss}.log");
         _isInsider = EdgeAndPoliciesService.TestWindowsInsiderEnrolled();
 
@@ -54,16 +54,13 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         dgTweaks.ItemsSource = _tweaksView;
 
         InitSchedulePickers();
+        ApplyLanguage(_settings.Language, save: false, refreshCollections: false);
         LoadSettingsIntoUi();
         ApplyTheme(_settings.Theme != "Light");
     }
 
     private void InitSchedulePickers()
     {
-        cmbSchedDayOfWeek.Items.Clear();
-        foreach (string d in ScheduledCleanupService.DayNamesAr)
-            cmbSchedDayOfWeek.Items.Add(d);
-
         cmbSchedDayOfMonth.Items.Clear();
         for (int d = 1; d <= 28; d++)
             cmbSchedDayOfMonth.Items.Add(d.ToString());
@@ -75,6 +72,81 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         cmbSchedMinute.Items.Clear();
         for (int m = 0; m < 60; m++)
             cmbSchedMinute.Items.Add($"{m:00}");
+    }
+
+    private void ApplyLanguage(string lang, bool save, bool refreshCollections)
+    {
+        L.SetLanguage(lang, updateWpfResources: true);
+        _settings.Language = L.CurrentLang;
+        if (save)
+            BackupAndProfileService.SaveSettings(RuntimePaths.SettingsPath, _settings);
+
+        FlowDirection = L.IsEn ? FlowDirection.LeftToRight : FlowDirection.RightToLeft;
+
+        Title = L.IsEn
+            ? $"Win11 Post-Format Cleaner & System Control — v{App.AppVersion} | {App.AuthorName}"
+            : $"منظّف ومتحكّم ويندوز 11 بعد الفرمتة — v{App.AppVersion} | {App.AuthorName}";
+        mainTitleBar.Title = L.IsEn
+            ? $"Win11 Post-Format Cleaner & System Control — v{App.AppVersion} | {App.AuthorName}"
+            : $"منظّف ومتحكّم ويندوز 11 بعد الفرمتة — الإصدار v{App.AppVersion} | {App.AuthorName}";
+        txtSidebarVer.Text = $"v{App.AppVersion}  •  {(RuntimePaths.IsInstalledMode ? L.T("مثبّت (Installed)", "Installed") : L.T("محمول (Portable)", "Portable"))}";
+
+        btnToggleLang.Content = L.IsEn ? "العربية" : "English";
+        btnToggleLog.Content = _logExpanded
+            ? L.T("إخفاء السجل", "Hide Log")
+            : L.T("إظهار السجل", "Show Log");
+
+        if (!_isBusy)
+            txtAsyncStatus.Text = L.T("جاهز — تطبيق C# أصلي غير متزامن (Async/Await)", "Ready — Native async C# app (Async/Await)");
+
+        // DataGrid column headers (not inside Visual Tree for DynamicResource)
+        colDriftItem.Header = L.T("البند", "Item");
+        colDriftStatus.Header = L.T("الحالة", "Status");
+        colDriftExpected.Header = L.T("المطلوب", "Expected");
+        colDriftActual.Header = L.T("الحالي", "Actual");
+
+        colAppDelete.Header = L.T("حذف", "Remove");
+        colAppName.Header = L.T("التطبيق المثبّت", "Installed App");
+        colAppRisk.Header = L.T("الخطورة", "Risk");
+        colAppNote.Header = L.T("التأثير", "Impact");
+        colAppPkg.Header = L.T("معرّف الحزمة", "Package ID");
+
+        colTweakApply.Header = L.T("تطبيق", "Apply");
+        colTweakCat.Header = L.T("الفئة", "Category");
+        colTweakTitle.Header = L.T("التعديل", "Tweak");
+        colTweakStatus.Header = L.T("الحالة", "Status");
+        colTweakNote.Header = L.T("الشرح", "Description");
+
+        // Repopulate weekday names while preserving selected index
+        int savedDayIdx = cmbSchedDayOfWeek.SelectedIndex >= 0
+            ? cmbSchedDayOfWeek.SelectedIndex
+            : Math.Clamp(_settings.ScheduledCleanup?.DayOfWeek ?? 5, 0, 6);
+        cmbSchedDayOfWeek.Items.Clear();
+        foreach (string d in ScheduledCleanupService.GetDayNames())
+            cmbSchedDayOfWeek.Items.Add(d);
+        cmbSchedDayOfWeek.SelectedIndex = Math.Clamp(savedDayIdx, 0, 6);
+        UpdateScheduleDayPickerVisibility();
+
+        if (!refreshCollections) return;
+
+        foreach (var a in _apps) a.NotifyLanguageChanged();
+        _appsView.Refresh();
+        UpdateAppsStats();
+
+        foreach (var t in _tweaks) t.NotifyLanguageChanged();
+        _tweaksView.Refresh();
+        UpdateTweaksStats();
+
+        try { PopulateDrift(EdgeAndPoliciesService.GetPolicyDriftStatus(), logResult: false); } catch { }
+
+        if (_lastHealthSnap != null)
+            UpdateHealthCards(_lastHealthSnap);
+        if (_lastDbVersion != null)
+            txtDbVersionHeader.Text = L.T($"قاعدة التطبيقات: {_lastDbVersion}", $"Apps DB: {_lastDbVersion}");
+        if (_lastSchedStatus != null)
+            ApplyScheduledTaskStatus(_lastSchedStatus);
+        if (_pendingUpdate != null)
+            ShowUpdateBannerIfAvailable(_pendingUpdate);
     }
 
     private void LoadSettingsIntoUi()
@@ -216,7 +288,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             dotStatus.Fill = (SolidColorBrush)conv.ConvertFromString("#1F8A5B")!;
             pbMain.IsIndeterminate = false;
             pbMain.Value = 0;
-            txtAsyncStatus.Text = status ?? "جاهز — تطبيق C# أصلي غير متزامن (Async/Await)";
+            txtAsyncStatus.Text = status ?? L.T("جاهز — تطبيق C# أصلي غير متزامن (Async/Await)", "Ready — Native async C# app (Async/Await)");
         }
     }
 
@@ -224,7 +296,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     {
         if (_isBusy)
         {
-            AppendLog("[تنبيه] توجد عملية أخرى قيد التنفيذ حالياً، انتظر لحظة حتى تكتمل.");
+            AppendLog(L.T("[تنبيه] توجد عملية أخرى قيد التنفيذ حالياً، انتظر لحظة حتى تكتمل.", "[Notice] Another operation is currently running. Please wait for it to finish."));
             return;
         }
         SetBusy(true, title);
@@ -232,7 +304,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         {
             if (_startupLoadTask is { IsCompleted: false })
             {
-                SetProgress(0, 1, "انتظار اكتمال الفحص الأولي السريع...", indeterminate: true);
+                SetProgress(0, 1, L.T("انتظار اكتمال الفحص الأولي السريع...", "Waiting for initial quick scan..."), indeterminate: true);
                 try { await _startupLoadTask; } catch { }
                 SetProgress(0, 1, title, indeterminate: true);
             }
@@ -241,24 +313,30 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         }
         catch (Exception ex)
         {
-            AppendLog($"[خطأ] {ex.Message}");
-            SetBusy(false, "انتهت العملية مع تنبيه (راجع السجل)");
+            AppendLog(L.T($"[خطأ] {ex.Message}", $"[Error] {ex.Message}"));
+            SetBusy(false, L.T("انتهت العملية مع تنبيه (راجع السجل)", "Completed with notice (check log)"));
         }
     }
 
     // ==================== STARTUP ====================
     private async void Window_Loaded(object sender, RoutedEventArgs e)
     {
-        AppendLog($"مرحباً بك في منظّف ومتحكّم ويندوز 11 الشامل v{App.AppVersion} — تطوير {App.AuthorName} ({App.AuthorEmail}).");
-        AppendLog($"[الوضع] {(RuntimePaths.IsInstalledMode ? "نسخة مثبّتة على النظام" : "نسخة محمولة (Portable)")} | مجلد البيانات والنسخ: {RuntimePaths.BaseDir}");
+        AppendLog(L.T(
+            $"مرحباً بك في منظّف ومتحكّم ويندوز 11 الشامل v{App.AppVersion} — تطوير {App.AuthorName} ({App.AuthorEmail}).",
+            $"Welcome to Win11 Post-Format Cleaner Suite v{App.AppVersion} — by {App.AuthorName} ({App.AuthorEmail})."));
+        AppendLog(L.T(
+            $"[الوضع] {(RuntimePaths.IsInstalledMode ? "نسخة مثبّتة على النظام" : "نسخة محمولة (Portable)")} | مجلد البيانات والنسخ: {RuntimePaths.BaseDir}",
+            $"[Mode] {(RuntimePaths.IsInstalledMode ? "Installed" : "Portable")} | Data & backups folder: {RuntimePaths.BaseDir}"));
         if (_isInsider)
         {
             brdInsiderPill.Visibility = Visibility.Visible;
-            AppendLog("[حماية Insider] تم اكتشاف اشتراك Windows Insider — تم تفعيل الحماية التلقائية لمنع تعطيل Telemetry.");
+            AppendLog(L.T(
+                "[حماية Insider] تم اكتشاف اشتراك Windows Insider — تم تفعيل الحماية التلقائية لمنع تعطيل Telemetry.",
+                "[Insider Safety] Windows Insider enrollment detected — Telemetry disabling is automatically skipped."));
         }
 
         pbMain.IsIndeterminate = true;
-        txtAsyncStatus.Text = "جارٍ تحميل القوائم في الخلفية...";
+        txtAsyncStatus.Text = L.T("جارٍ تحميل القوائم في الخلفية...", "Loading lists in background...");
 
         _startupLoadTask = RunInitialScanAsync();
         await _startupLoadTask;
@@ -296,11 +374,11 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
             ApplyScheduledTaskStatus(await schedTask);
 
-            AppendLog("[جاهز] اكتمل الفحص المحلي السريع بنجاح.");
+            AppendLog(L.T("[جاهز] اكتمل الفحص المحلي السريع بنجاح.", "[Ready] Initial quick local scan completed."));
         }
         catch (Exception ex)
         {
-            AppendLog($"[تنبيه] {ex.Message}");
+            AppendLog(L.T($"[تنبيه] {ex.Message}", $"[Notice] {ex.Message}"));
         }
         finally
         {
@@ -308,7 +386,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             {
                 pbMain.IsIndeterminate = false;
                 pbMain.Value = 0;
-                txtAsyncStatus.Text = "جاهز — تطبيق C# أصلي غير متزامن (Async/Await)";
+                txtAsyncStatus.Text = L.T("جاهز — تطبيق C# أصلي غير متزامن (Async/Await)", "Ready — Native async C# app (Async/Await)");
             }
         }
     }
@@ -349,23 +427,37 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         BackupAndProfileService.SaveSettings(RuntimePaths.SettingsPath, _settings);
     }
 
+    private void BtnToggleLang_Click(object sender, RoutedEventArgs e)
+    {
+        ApplyLanguage(L.IsEn ? "ar" : "en", save: true, refreshCollections: true);
+        AppendLog(L.T("[اللغة] تم التبديل إلى العربية.", "[Language] Switched to English."));
+    }
+
     private void BtnToggleLog_Click(object sender, RoutedEventArgs e)
     {
         _logExpanded = !_logExpanded;
         rowLogArea.Height = new GridLength(_logExpanded ? 125 : 0);
         txtLog.Visibility = _logExpanded ? Visibility.Visible : Visibility.Collapsed;
-        btnToggleLog.Content = _logExpanded ? "إخفاء السجل" : "إظهار السجل";
+        btnToggleLog.Content = _logExpanded
+            ? L.T("إخفاء السجل", "Hide Log")
+            : L.T("إظهار السجل", "Show Log");
     }
 
     private async void BtnUniGet_Click(object sender, RoutedEventArgs e)
     {
-        await RunBusyAsync("جارٍ فتح أو تثبيت UniGetUI...", async () =>
+        await RunBusyAsync(L.T("جارٍ فتح أو تثبيت UniGetUI...", "Opening or installing UniGetUI..."), async () =>
         {
             string st = await Task.Run(() => SystemTweaksService.LaunchOrInstallUniGetUiAsync(AppendLog));
             if (st == "INSTALLED")
-                System.Windows.MessageBox.Show("تم تثبيت UniGetUI بنجاح! افتح تبويب Package Bundles لاستعادة ملف حزمك (.ubundle).", "UniGetUI جاهز", MessageBoxButton.OK, MessageBoxImage.Information);
+                System.Windows.MessageBox.Show(
+                    L.T("تم تثبيت UniGetUI بنجاح! افتح تبويب Package Bundles لاستعادة ملف حزمك (.ubundle).",
+                        "UniGetUI installed successfully! Open the Package Bundles tab to restore your .ubundle file."),
+                    L.T("UniGetUI جاهز", "UniGetUI Ready"), MessageBoxButton.OK, MessageBoxImage.Information);
             else if (st == "FAILED")
-                System.Windows.MessageBox.Show("تعذّر تثبيت UniGetUI تلقائياً. يمكنك تنزيله مباشرة من github.com/marticliment/UniGetUI", "تنبيه", MessageBoxButton.OK, MessageBoxImage.Warning);
+                System.Windows.MessageBox.Show(
+                    L.T("تعذّر تثبيت UniGetUI تلقائياً. يمكنك تنزيله مباشرة من github.com/marticliment/UniGetUI",
+                        "Could not install UniGetUI automatically. Download it directly from github.com/marticliment/UniGetUI"),
+                    L.T("تنبيه", "Notice"), MessageBoxButton.OK, MessageBoxImage.Warning);
         });
     }
 
@@ -373,7 +465,8 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     private void CopyAuthorEmailToClipboard()
     {
         Clipboard.SetText(App.AuthorEmail);
-        AppendLog($"[تم النسخ] تم نسخ بريد المطوّر ({App.AuthorName}): {App.AuthorEmail}");
+        AppendLog(L.T($"[تم النسخ] تم نسخ بريد المطوّر ({App.AuthorName}): {App.AuthorEmail}",
+                      $"[Copied] Developer email copied ({App.AuthorName}): {App.AuthorEmail}"));
     }
 
     private void TxtAuthorEmail_Click(object sender, MouseButtonEventArgs e) => CopyAuthorEmailToClipboard();
@@ -395,26 +488,37 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     // ==================== UI POPULATION HELPERS ====================
     private void UpdateHealthCards(SystemHealthSnapshot snap)
     {
+        _lastHealthSnap = snap;
         txtCardRam.Text = $"{snap.UsedRamGB} / {snap.TotalRamGB} GB";
-        txtCardRamPct.Text = $"النسبة المستهلكة: {snap.RamPercent}%";
+        txtCardRamPct.Text = L.T($"النسبة المستهلكة: {snap.RamPercent}%", $"Usage: {snap.RamPercent}%");
         txtCardProcs.Text = snap.Processes.ToString();
-        txtCardAiSvc.Text = snap.WSAIFabric;
+        txtCardAiSvc.Text = snap.WSAIFabric == "غير موجودة" && L.IsEn
+            ? "Not installed"
+            : snap.WSAIFabric == "Not installed" && !L.IsEn
+                ? "غير موجودة"
+                : snap.WSAIFabric;
         txtCardCFree.Text = $"{snap.CFreeGB} GB";
-        txtRamMiniHeader.Text = $"الرام: {snap.UsedRamGB} GB ({snap.RamPercent}%)  |  عمليات: {snap.Processes}";
+        txtRamMiniHeader.Text = L.T(
+            $"الرام: {snap.UsedRamGB} GB ({snap.RamPercent}%)  |  عمليات: {snap.Processes}",
+            $"RAM: {snap.UsedRamGB} GB ({snap.RamPercent}%)  |  Procs: {snap.Processes}");
     }
 
-    private void PopulateDrift(List<DriftItem> list)
+    private void PopulateDrift(List<DriftItem> list, bool logResult = true)
     {
         dgDrift.ItemsSource = list;
+        if (!logResult) return;
         int drifted = list.Count(x => x.StatusCode == "DRIFT");
         AppendLog(drifted > 0
-            ? $"[فحص الأقفال] تم رصد {drifted} بند/قفل مكسور أو غير مفعّل."
-            : "[فحص الأقفال] ممتاز! جميع الأقفال الـ 12 سليمة وEdge محذوف.");
+            ? L.T($"[فحص الأقفال] تم رصد {drifted} بند/قفل مكسور أو غير مفعّل.",
+                  $"[Drift Audit] Detected {drifted} drifted or disabled lock(s).")
+            : L.T("[فحص الأقفال] ممتاز! جميع الأقفال الـ 12 سليمة وEdge محذوف.",
+                  "[Drift Audit] All 12 locks are healthy and Edge is removed."));
     }
 
     private void PopulateApps(AppScanResult scan, bool autoSelectSafe)
     {
-        txtDbVersionHeader.Text = $"قاعدة التطبيقات: {scan.DbVersion}";
+        _lastDbVersion = scan.DbVersion;
+        txtDbVersionHeader.Text = L.T($"قاعدة التطبيقات: {scan.DbVersion}", $"Apps DB: {scan.DbVersion}");
         var prev = new HashSet<string>(_apps.Where(a => a.Selected).Select(a => a.Name), StringComparer.OrdinalIgnoreCase);
 
         _suppressDangerCheck = true;
@@ -428,7 +532,8 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         _suppressDangerCheck = false;
         _appsView.Refresh();
         UpdateAppsStats();
-        AppendLog($"[تم] تم رصد {scan.Apps.Count} حزمة تطبيق على الجهاز.");
+        AppendLog(L.T($"[تم] تم رصد {scan.Apps.Count} حزمة تطبيق على الجهاز.",
+                      $"[OK] Detected {scan.Apps.Count} AppX packages on this PC."));
     }
 
     private void AppItem_PropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -437,8 +542,9 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         if (sender is InstalledAppItem item && item.Selected && item.RiskCode == "DANGER")
         {
             var ans = System.Windows.MessageBox.Show(
-                $"تحذير خطير: التطبيق «{item.Friendly}» مصنّف [خطر]!\nالسبب: {item.Note}\n\nحذفه قد يعطّل المتجر أو أمن ويندوز أو الألعاب. هل أنت متأكد من تحديده؟",
-                "تحذير خطورة عالية", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                L.T($"تحذير خطير: التطبيق «{item.Friendly}» مصنّف [خطر]!\nالسبب: {item.Note}\n\nحذفه قد يعطّل المتجر أو أمن ويندوز أو الألعاب. هل أنت متأكد من تحديده؟",
+                    $"Danger Warning: \"{item.Friendly}\" is rated [Danger]!\nReason: {item.Note}\n\nRemoving it may break the Store, Windows Security, or gaming. Are you sure you want to select it?"),
+                L.T("تحذير خطورة عالية", "High Risk Warning"), MessageBoxButton.YesNo, MessageBoxImage.Warning);
             if (ans != MessageBoxResult.Yes)
             {
                 _suppressDangerCheck = true;
@@ -457,7 +563,9 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         int dang = _apps.Count(a => a.RiskCode == "DANGER");
         int unk = _apps.Count(a => a.RiskCode == "UNKNOWN");
         int sel = _apps.Count(a => a.Selected);
-        txtAppsStats.Text = $"الإجمالي: {tot}  |  آمن: {safe}  |  حذر: {caut}  |  خطر: {dang}  |  غير معروف: {unk}  |  المحدد للحذف: {sel}";
+        txtAppsStats.Text = L.T(
+            $"الإجمالي: {tot}  |  آمن: {safe}  |  حذر: {caut}  |  خطر: {dang}  |  غير معروف: {unk}  |  المحدد للحذف: {sel}",
+            $"Total: {tot}  |  Safe: {safe}  |  Caution: {caut}  |  Danger: {dang}  |  Unknown: {unk}  |  Selected: {sel}");
     }
 
     private bool FilterAppPredicate(object obj)
@@ -488,8 +596,15 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         _tweaks.Clear();
         foreach (var t in list) _tweaks.Add(t);
         _tweaksView.Refresh();
+        UpdateTweaksStats();
+    }
+
+    private void UpdateTweaksStats()
+    {
         int applied = _tweaks.Count(t => t.IsApplied);
-        txtTweaksStats.Text = $"المطبّق حالياً على جهازك: {applied} من أصل {_tweaks.Count} تعديلاً (25 موصى به + 4 اختياري).";
+        txtTweaksStats.Text = L.T(
+            $"المطبّق حالياً على جهازك: {applied} من أصل {_tweaks.Count} تعديلاً (25 موصى به + 4 اختياري).",
+            $"Currently applied on this PC: {applied} of {_tweaks.Count} tweaks (25 recommended + 4 optional).");
     }
 
     private bool FilterTweakPredicate(object obj)
@@ -509,9 +624,10 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         _pendingUpdate = upd;
         string notes = (upd.Changelog ?? "").Replace("**", "").Split('\n')[0].Trim();
         if (notes.Length > 70) notes = notes[..70] + "...";
-        txtUpdateBannerMsg.Text = string.IsNullOrEmpty(notes)
-            ? $"يتوفر إصدار جديد: v{upd.RemoteVersion} (الحالي: v{App.AppVersion})"
-            : $"يتوفر إصدار جديد: v{upd.RemoteVersion} (الحالي: v{App.AppVersion}) — {notes}";
+        string prefix = L.T(
+            $"يتوفر إصدار جديد: v{upd.RemoteVersion} (الحالي: v{App.AppVersion})",
+            $"New version available: v{upd.RemoteVersion} (Current: v{App.AppVersion})");
+        txtUpdateBannerMsg.Text = string.IsNullOrEmpty(notes) ? prefix : $"{prefix} — {notes}";
         brdUpdateBanner.Visibility = Visibility.Visible;
     }
 
@@ -526,7 +642,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     // ==================== PAGE 0: POLICIES ====================
     private async void BtnCheckDrift_Click(object sender, RoutedEventArgs e)
     {
-        await RunBusyAsync("جارٍ فحص حالة الأقفال الـ 12...", async () =>
+        await RunBusyAsync(L.T("جارٍ فحص حالة الأقفال الـ 12...", "Auditing all 12 policy locks..."), async () =>
         {
             var drift = await Task.Run(EdgeAndPoliciesService.GetPolicyDriftStatus);
             PopulateDrift(drift);
@@ -535,15 +651,21 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
     private async void BtnRepairDrift_Click(object sender, RoutedEventArgs e)
     {
-        if (System.Windows.MessageBox.Show("سيتم إصلاح الأقفال المكسورة فقط وإزالة Edge إن عاد بعد التحديث. متابعة؟", "إصلاح التراجع", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        if (System.Windows.MessageBox.Show(
+                L.T("سيتم إصلاح الأقفال المكسورة فقط وإزالة Edge إن عاد بعد التحديث. متابعة؟",
+                    "Repair only drifted locks and remove Edge if restored by Windows Update. Continue?"),
+                L.T("إصلاح التراجع", "Repair Drift"), MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
 
-        await RunBusyAsync("جارٍ إصلاح الأقفال المكسورة...", async () =>
+        await RunBusyAsync(L.T("جارٍ إصلاح الأقفال المكسورة...", "Repairing drifted policy locks..."), async () =>
         {
             await RunSafetyNetAsync();
             int fixedCnt = await Task.Run(() => EdgeAndPoliciesService.RepairDriftedPoliciesAsync(AppendLog));
             PopulateDrift(await Task.Run(EdgeAndPoliciesService.GetPolicyDriftStatus));
-            System.Windows.MessageBox.Show($"انتهى فحص وإصلاح الأقفال ({fixedCnt} إجراءات).", "تم", MessageBoxButton.OK, MessageBoxImage.Information);
+            System.Windows.MessageBox.Show(
+                L.T($"انتهى فحص وإصلاح الأقفال ({fixedCnt} إجراءات).",
+                    $"Drift audit and repair completed ({fixedCnt} action(s))."),
+                L.T("تم", "Done"), MessageBoxButton.OK, MessageBoxImage.Information);
         });
     }
 
@@ -582,19 +704,25 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     {
         var steps = CollectSelectedPolicySteps();
         if (steps.Count == 0) return;
-        if (System.Windows.MessageBox.Show($"تطبيق {steps.Count} قفل وإجراء محدد (مع حماية WebView2)؟", "تأكيد التنفيذ", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        if (System.Windows.MessageBox.Show(
+                L.T($"تطبيق {steps.Count} قفل وإجراء محدد (مع حماية WebView2)؟",
+                    $"Apply {steps.Count} selected policy lock(s) (with WebView2 protected)?"),
+                L.T("تأكيد التنفيذ", "Confirm Action"), MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
 
-        await RunBusyAsync("جارٍ تطبيق الأقفال وحذف Edge...", async () =>
+        await RunBusyAsync(L.T("جارٍ تطبيق الأقفال وحذف Edge...", "Applying locks and removing Edge..."), async () =>
         {
             await RunSafetyNetAsync();
             for (int i = 0; i < steps.Count; i++)
             {
-                SetProgress(i + 1, steps.Count, $"تنفيذ ({i + 1}/{steps.Count}): {steps[i]}");
+                SetProgress(i + 1, steps.Count, L.T($"تنفيذ ({i + 1}/{steps.Count}): {steps[i]}", $"Running ({i + 1}/{steps.Count}): {steps[i]}"));
                 await Task.Run(() => ExecutePolicyStepAsync(steps[i]));
             }
             PopulateDrift(await Task.Run(EdgeAndPoliciesService.GetPolicyDriftStatus));
-            System.Windows.MessageBox.Show("تم تطبيق الأقفال بنجاح! يُنصح بإعادة التشغيل مرة واحدة.", "اكتمل", MessageBoxButton.OK, MessageBoxImage.Information);
+            System.Windows.MessageBox.Show(
+                L.T("تم تطبيق الأقفال بنجاح! يُنصح بإعادة التشغيل مرة واحدة.",
+                    "Policy locks applied successfully! A single restart is recommended."),
+                L.T("اكتمل", "Completed"), MessageBoxButton.OK, MessageBoxImage.Information);
         });
     }
 
@@ -608,7 +736,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
     private async void BtnRescanApps_Click(object sender, RoutedEventArgs e)
     {
-        await RunBusyAsync("جارٍ إعادة فحص التطبيقات المثبّتة...", async () =>
+        await RunBusyAsync(L.T("جارٍ إعادة فحص التطبيقات المثبّتة...", "Rescanning installed apps..."), async () =>
         {
             var scan = await Task.Run(() => AppxScannerService.ScanInstalledAppsAsync(RuntimePaths.AppsDbPath, AppendLog));
             PopulateApps(scan, autoSelectSafe: false);
@@ -636,26 +764,36 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         var targets = _apps.Where(a => a.Selected).ToList();
         if (targets.Count == 0)
         {
-            System.Windows.MessageBox.Show("لم يتم تحديد أي تطبيق للحذف.", "تنبيه", MessageBoxButton.OK, MessageBoxImage.Information);
+            System.Windows.MessageBox.Show(
+                L.T("لم يتم تحديد أي تطبيق للحذف.", "No apps are selected for removal."),
+                L.T("تنبيه", "Notice"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
         int dang = targets.Count(a => a.RiskCode == "DANGER");
-        string extra = dang > 0 ? $"\n!!! تنبيه: يوجد {dang} تطبيق(ات) مصنّفة [خطر] !!!" : "";
-        if (System.Windows.MessageBox.Show($"هل تريد حذف {targets.Count} تطبيق(ات) محددة؟{extra}", "تأكيد الحذف", MessageBoxButton.YesNo, dang > 0 ? MessageBoxImage.Warning : MessageBoxImage.Question) != MessageBoxResult.Yes)
+        string extra = dang > 0
+            ? L.T($"\n!!! تنبيه: يوجد {dang} تطبيق(ات) مصنّفة [خطر] !!!",
+                  $"\n!!! Warning: {dang} selected app(s) are rated [Danger] !!!")
+            : "";
+        if (System.Windows.MessageBox.Show(
+                L.T($"هل تريد حذف {targets.Count} تطبيق(ات) محددة؟{extra}",
+                    $"Remove {targets.Count} selected app(s)?{extra}"),
+                L.T("تأكيد الحذف", "Confirm Removal"), MessageBoxButton.YesNo, dang > 0 ? MessageBoxImage.Warning : MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
 
-        await RunBusyAsync("جارٍ حذف التطبيقات المحددة...", async () =>
+        await RunBusyAsync(L.T("جارٍ حذف التطبيقات المحددة...", "Removing selected apps..."), async () =>
         {
             await RunSafetyNetAsync();
             for (int i = 0; i < targets.Count; i++)
             {
                 var t = targets[i];
-                SetProgress(i + 1, targets.Count, $"حذف ({i + 1}/{targets.Count}): {t.Friendly}");
+                SetProgress(i + 1, targets.Count, L.T($"حذف ({i + 1}/{targets.Count}): {t.Friendly}", $"Removing ({i + 1}/{targets.Count}): {t.Friendly}"));
                 await Task.Run(() => AppxScannerService.UninstallSingleAppxAsync(t.Name, $"{t.Friendly} [{t.RiskAr}]", AppendLog));
             }
-            SetProgress(0, 1, "إعادة فحص القائمة بعد الحذف...", indeterminate: true);
+            SetProgress(0, 1, L.T("إعادة فحص القائمة بعد الحذف...", "Rescanning apps list..."), indeterminate: true);
             PopulateApps(await Task.Run(() => AppxScannerService.ScanInstalledAppsAsync(RuntimePaths.AppsDbPath, AppendLog)), autoSelectSafe: false);
-            System.Windows.MessageBox.Show("انتهى حذف التطبيقات وتحديث القائمة بنجاح!", "اكتمل", MessageBoxButton.OK, MessageBoxImage.Information);
+            System.Windows.MessageBox.Show(
+                L.T("انتهى حذف التطبيقات وتحديث القائمة بنجاح!", "Selected apps removed and list refreshed!"),
+                L.T("اكتمل", "Completed"), MessageBoxButton.OK, MessageBoxImage.Information);
         });
     }
 
@@ -664,7 +802,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
     private async void BtnDetectTweaks_Click(object sender, RoutedEventArgs e)
     {
-        await RunBusyAsync("جارٍ فحص التعديلات المطبّقة...", async () =>
+        await RunBusyAsync(L.T("جارٍ فحص التعديلات المطبّقة...", "Scanning applied tweaks..."), async () =>
         {
             var prev = new HashSet<string>(_tweaks.Where(t => t.Selected).Select(t => t.Id));
             var list = await Task.Run(() => SystemTweaksService.DetectAllTweaksAsync(false, prev));
@@ -675,12 +813,13 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     private void BtnSelectRecommendedTweaks_Click(object sender, RoutedEventArgs e)
     {
         foreach (var t in _tweaks) t.Selected = t.IsDefault;
-        AppendLog("[تم] تم تحديد التعديلات الـ 25 الموصى بها حسب بروفايلك.");
+        AppendLog(L.T("[تم] تم تحديد التعديلات الـ 25 الموصى بها حسب بروفايلك.",
+                      "[OK] Selected the 25 recommended tweaks from your profile."));
     }
 
     private async void BtnRestartExplorer_Click(object sender, RoutedEventArgs e)
     {
-        await RunBusyAsync("جارٍ إعادة تشغيل Explorer...", () => Task.Run(() => SystemTweaksService.RestartExplorerAsync(AppendLog)));
+        await RunBusyAsync(L.T("جارٍ إعادة تشغيل Explorer...", "Restarting Explorer..."), () => Task.Run(() => SystemTweaksService.RestartExplorerAsync(AppendLog)));
     }
 
     private async void BtnApplyTweaksOnly_Click(object sender, RoutedEventArgs e) => await RunTweaksBatchAsync(apply: true);
@@ -691,48 +830,66 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         var sel = _tweaks.Where(t => t.Selected).ToList();
         if (sel.Count == 0)
         {
-            System.Windows.MessageBox.Show("حدّد تعديلاً واحداً على الأقل أولاً.", "تنبيه", MessageBoxButton.OK, MessageBoxImage.Information);
+            System.Windows.MessageBox.Show(
+                L.T("حدّد تعديلاً واحداً على الأقل أولاً.", "Select at least one tweak first."),
+                L.T("تنبيه", "Notice"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
-        string msg = apply ? $"تطبيق {sel.Count} تعديل تحكم على النظام؟" : $"التراجع وإعادة الإعداد الافتراضي لويندوز لـ {sel.Count} تعديل(ات)؟";
-        if (System.Windows.MessageBox.Show(msg, apply ? "تأكيد التطبيق" : "تأكيد التراجع", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        string msg = apply
+            ? L.T($"تطبيق {sel.Count} تعديل تحكم على النظام؟", $"Apply {sel.Count} system tweak(s)?")
+            : L.T($"التراجع وإعادة الإعداد الافتراضي لويندوز لـ {sel.Count} تعديل(ات)؟", $"Revert {sel.Count} tweak(s) to Windows defaults?");
+        if (System.Windows.MessageBox.Show(
+                msg,
+                apply ? L.T("تأكيد التطبيق", "Confirm Apply") : L.T("تأكيد التراجع", "Confirm Revert"),
+                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
 
-        await RunBusyAsync(apply ? "جارٍ تطبيق التعديلات..." : "جارٍ التراجع عن التعديلات...", async () =>
-        {
-            if (apply) await RunSafetyNetAsync();
-            for (int i = 0; i < sel.Count; i++)
+        await RunBusyAsync(
+            apply ? L.T("جارٍ تطبيق التعديلات...", "Applying tweaks...") : L.T("جارٍ التراجع عن التعديلات...", "Reverting tweaks..."),
+            async () =>
             {
-                SetProgress(i + 1, sel.Count, $"{(apply ? "تطبيق" : "تراجع")} ({i + 1}/{sel.Count}): {sel[i].Id}");
-                await Task.Run(() => SystemTweaksService.InvokeTweakAsync(sel[i].Id, apply, _isInsider, AppendLog));
-            }
-            await Task.Run(() => SystemTweaksService.RestartExplorerAsync(AppendLog));
-            var prev = new HashSet<string>(_tweaks.Where(t => t.Selected).Select(t => t.Id));
-            PopulateTweaks(await Task.Run(() => SystemTweaksService.DetectAllTweaksAsync(false, prev)));
-            System.Windows.MessageBox.Show(apply ? "تم تطبيق التعديلات وإعادة تشغيل Explorer بنجاح!" : "تم التراجع عن التعديلات المحددة بنجاح!", "اكتمل", MessageBoxButton.OK, MessageBoxImage.Information);
-        });
+                if (apply) await RunSafetyNetAsync();
+                for (int i = 0; i < sel.Count; i++)
+                {
+                    SetProgress(i + 1, sel.Count,
+                        $"{(apply ? L.T("تطبيق", "Applying") : L.T("تراجع", "Reverting"))} ({i + 1}/{sel.Count}): {sel[i].Id}");
+                    await Task.Run(() => SystemTweaksService.InvokeTweakAsync(sel[i].Id, apply, _isInsider, AppendLog));
+                }
+                await Task.Run(() => SystemTweaksService.RestartExplorerAsync(AppendLog));
+                var prev = new HashSet<string>(_tweaks.Where(t => t.Selected).Select(t => t.Id));
+                PopulateTweaks(await Task.Run(() => SystemTweaksService.DetectAllTweaksAsync(false, prev)));
+                System.Windows.MessageBox.Show(
+                    apply
+                        ? L.T("تم تطبيق التعديلات وإعادة تشغيل Explorer بنجاح!", "Tweaks applied and Explorer restarted!")
+                        : L.T("تم التراجع عن التعديلات المحددة بنجاح!", "Selected tweaks reverted to defaults!"),
+                    L.T("اكتمل", "Completed"), MessageBoxButton.OK, MessageBoxImage.Information);
+            });
     }
 
     // ==================== PAGE 3: CLEANUP & DIAGNOSTICS ====================
     private async void BtnHealthSnapshot_Click(object sender, RoutedEventArgs e)
     {
-        await RunBusyAsync("جارٍ تحديث لقطة الأداء...", async () =>
+        await RunBusyAsync(L.T("جارٍ تحديث لقطة الأداء...", "Refreshing health snapshot..."), async () =>
         {
             var snap = await Task.Run(SystemTweaksService.GetSystemHealthSnapshot);
             UpdateHealthCards(snap);
-            AppendLog($"[لقطة الأداء] الرام: {snap.UsedRamGB}/{snap.TotalRamGB} GB ({snap.RamPercent}%) | العمليات: {snap.Processes} | WSAIFabricSvc: {snap.WSAIFabric} | الحر على C: {snap.CFreeGB} GB");
+            AppendLog(L.T(
+                $"[لقطة الأداء] الرام: {snap.UsedRamGB}/{snap.TotalRamGB} GB ({snap.RamPercent}%) | العمليات: {snap.Processes} | WSAIFabricSvc: {snap.WSAIFabric} | الحر على C: {snap.CFreeGB} GB",
+                $"[Health] RAM: {snap.UsedRamGB}/{snap.TotalRamGB} GB ({snap.RamPercent}%) | Procs: {snap.Processes} | WSAIFabricSvc: {snap.WSAIFabric} | C: Free: {snap.CFreeGB} GB"));
         });
     }
 
     private async void BtnSleepStudy_Click(object sender, RoutedEventArgs e)
     {
-        await RunBusyAsync("جارٍ توليد تقرير السكون المحلي (SleepStudy)...", () =>
+        await RunBusyAsync(L.T("جارٍ توليد تقرير السكون المحلي (SleepStudy)...", "Generating local SleepStudy report..."), () =>
             Task.Run(() => SystemTweaksService.GenerateSleepStudyReportAsync(RuntimePaths.LogsDir, AppendLog)));
     }
 
     private async void BtnRunDeepCleanup_Click(object sender, RoutedEventArgs e)
     {
-        if (System.Windows.MessageBox.Show("بدء التنظيف العميق للملفات المؤقتة والكاش المحدد؟", "تأكيد التنظيف", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        if (System.Windows.MessageBox.Show(
+                L.T("بدء التنظيف العميق للملفات المؤقتة والكاش المحدد؟", "Start deep cleanup of the selected temp/cache items?"),
+                L.T("تأكيد التنظيف", "Confirm Cleanup"), MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
 
         bool tWu = chkCleanTempWU.IsChecked == true;
@@ -742,15 +899,18 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         bool dism = chkRunDism.IsChecked == true;
         bool sfc = chkRunSfc.IsChecked == true;
 
-        await RunBusyAsync("جارٍ تنفيذ التنظيف العميق...", async () =>
+        await RunBusyAsync(L.T("جارٍ تنفيذ التنظيف العميق...", "Running deep cleanup..."), async () =>
         {
             var before = await Task.Run(SystemTweaksService.GetSystemHealthSnapshot);
             double freed = await Task.Run(() => SystemTweaksService.InvokeDeepCleanupAsync(tWu, sh, dw, dns, dism, AppendLog, sfc));
             var after = await Task.Run(SystemTweaksService.GetSystemHealthSnapshot);
             UpdateHealthCards(after);
-            string? rep = SystemTweaksService.SaveHealthComparisonReport(RuntimePaths.LogsDir, before, after, "التنظيف العميق");
-            if (rep != null) AppendLog($"[تقرير] تم حفظ تقرير المقارنة في: {rep}");
-            System.Windows.MessageBox.Show($"اكتمل التنظيف العميق بنجاح! تم تحرير {freed} MB من الملفات المؤقتة والكاش.", "تم التنظيف", MessageBoxButton.OK, MessageBoxImage.Information);
+            string? rep = SystemTweaksService.SaveHealthComparisonReport(RuntimePaths.LogsDir, before, after, L.T("التنظيف العميق", "Deep Cleanup"));
+            if (rep != null) AppendLog(L.T($"[تقرير] تم حفظ تقرير المقارنة في: {rep}", $"[Report] Comparison report saved to: {rep}"));
+            System.Windows.MessageBox.Show(
+                L.T($"اكتمل التنظيف العميق بنجاح! تم تحرير {freed} MB من الملفات المؤقتة والكاش.",
+                    $"Deep cleanup completed! Freed {freed} MB of temp & cache files."),
+                L.T("تم التنظيف", "Cleanup Complete"), MessageBoxButton.OK, MessageBoxImage.Information);
         });
     }
 
@@ -774,14 +934,14 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         }
         else if (freq == "Monthly")
         {
-            lblSchedDay.Text = "يوم الشهر:";
+            lblSchedDay.Text = L.T("يوم الشهر:", "Day of month:");
             lblSchedDay.Visibility = Visibility.Visible;
             cmbSchedDayOfWeek.Visibility = Visibility.Collapsed;
             cmbSchedDayOfMonth.Visibility = Visibility.Visible;
         }
         else
         {
-            lblSchedDay.Text = "اليوم:";
+            lblSchedDay.Text = L.T("اليوم:", "Day:");
             lblSchedDay.Visibility = Visibility.Visible;
             cmbSchedDayOfWeek.Visibility = Visibility.Visible;
             cmbSchedDayOfMonth.Visibility = Visibility.Collapsed;
@@ -814,6 +974,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
     private void ApplyScheduledTaskStatus(ScheduledTaskStatus st)
     {
+        _lastSchedStatus = st;
         Dispatcher.Invoke(() =>
         {
             _schedTaskExists = st.Exists;
@@ -822,19 +983,24 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
             if (!st.Exists)
             {
-                txtSchedStatus.Text = "الحالة: غير مفعّل حالياً — اختر التكرار والوقت وخيارات التنظيف بالأعلى ثم اضغط «حفظ وتفعيل الجدولة».";
+                txtSchedStatus.Text = L.T(
+                    "الحالة: غير مفعّل حالياً — اختر التكرار والوقت وخيارات التنظيف بالأعلى ثم اضغط «حفظ وتفعيل الجدولة».",
+                    "Status: Not active — pick frequency, time, and cleanup items above, then click \"Save & Enable Schedule\".");
                 return;
             }
 
             var sb = new StringBuilder();
-            sb.Append($"الحالة: {ScheduledCleanupService.DescribeState(st.State)}");
-            sb.Append($"  |  الموعد المحفوظ: {ScheduledCleanupService.DescribeSchedule(_settings.ScheduledCleanup)}");
+            sb.Append(L.T(
+                $"الحالة: {ScheduledCleanupService.DescribeState(st.State)}  |  الموعد المحفوظ: {ScheduledCleanupService.DescribeSchedule(_settings.ScheduledCleanup)}",
+                $"Status: {ScheduledCleanupService.DescribeState(st.State)}  |  Saved Schedule: {ScheduledCleanupService.DescribeSchedule(_settings.ScheduledCleanup)}"));
             if (!string.IsNullOrWhiteSpace(st.NextRun))
-                sb.Append($"\nالتشغيل القادم: {st.NextRun}");
+                sb.Append(L.T($"\nالتشغيل القادم: {st.NextRun}", $"\nNext Run: {st.NextRun}"));
             if (!string.IsNullOrWhiteSpace(st.LastRun))
             {
-                string resAr = ScheduledCleanupService.DescribeLastResult(st.LastResult);
-                sb.Append($"  |  آخر تشغيل: {st.LastRun}{(string.IsNullOrEmpty(resAr) ? "" : $" ({resAr})")}");
+                string resText = ScheduledCleanupService.DescribeLastResult(st.LastResult);
+                sb.Append(L.T(
+                    $"  |  آخر تشغيل: {st.LastRun}{(string.IsNullOrEmpty(resText) ? "" : $" ({resText})")}",
+                    $"  |  Last Run: {st.LastRun}{(string.IsNullOrEmpty(resText) ? "" : $" ({resText})")}"));
             }
 
             string? currentExe = Environment.ProcessPath;
@@ -842,7 +1008,9 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
                 !string.IsNullOrWhiteSpace(st.ExecutablePath) &&
                 !string.Equals(st.ExecutablePath, currentExe, StringComparison.OrdinalIgnoreCase))
             {
-                sb.Append("\n[تنبيه] يبدو أنك نقلت ملف البرنامج لمجلد آخر — اضغط «حفظ وتفعيل الجدولة» لتحديث المسار في Task Scheduler.");
+                sb.Append(L.T(
+                    "\n[تنبيه] يبدو أنك نقلت ملف البرنامج لمجلد آخر — اضغط «حفظ وتفعيل الجدولة» لتحديث المسار في Task Scheduler.",
+                    "\n[Notice] Executable path changed — click \"Save & Enable Schedule\" to update Task Scheduler."));
             }
 
             txtSchedStatus.Text = sb.ToString();
@@ -854,11 +1022,14 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         var sc = ReadScheduleFromUi();
         if (!sc.CleanTempWu && !sc.CleanShaders && !sc.CleanDelivWer && !sc.FlushDns && !sc.RunDism && !sc.RunSfc)
         {
-            System.Windows.MessageBox.Show("يرجى تفعيل خيار تنظيف واحد على الأقل بالأعلى قبل حفظ الجدولة.", "لا توجد خيارات محددة", MessageBoxButton.OK, MessageBoxImage.Warning);
+            System.Windows.MessageBox.Show(
+                L.T("يرجى تفعيل خيار تنظيف واحد على الأقل بالأعلى قبل حفظ الجدولة.",
+                    "Please enable at least one cleanup option above before saving the schedule."),
+                L.T("لا توجد خيارات محددة", "No Options Selected"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
-        await RunBusyAsync("جارٍ حفظ وتفعيل مهمة التنظيف التلقائي المجدول...", async () =>
+        await RunBusyAsync(L.T("جارٍ حفظ وتفعيل مهمة التنظيف التلقائي المجدول...", "Saving and enabling scheduled cleanup task..."), async () =>
         {
             sc.Enabled = true;
             BackupAndProfileService.SaveSettings(RuntimePaths.SettingsPath, _settings);
@@ -873,34 +1044,46 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
             if (ok)
                 System.Windows.MessageBox.Show(
-                    $"تم تفعيل التنظيف التلقائي المجدول بنجاح!\n\nالموعد: {ScheduledCleanupService.DescribeSchedule(sc)}" +
-                    (string.IsNullOrWhiteSpace(st.NextRun) ? "" : $"\nالتشغيل القادم: {st.NextRun}") +
-                    "\n\nسيعمل البرنامج بالخلفية بصمت بدون نافذة UAC ويحفظ تقريراً في مجلد Logs.",
-                    "تم تفعيل الجدولة", MessageBoxButton.OK, MessageBoxImage.Information);
+                    L.T($"تم تفعيل التنظيف التلقائي المجدول بنجاح!\n\nالموعد: {ScheduledCleanupService.DescribeSchedule(sc)}" +
+                        (string.IsNullOrWhiteSpace(st.NextRun) ? "" : $"\nالتشغيل القادم: {st.NextRun}") +
+                        "\n\nسيعمل البرنامج بالخلفية بصمت بدون نافذة UAC ويحفظ تقريراً في مجلد Logs.",
+                        $"Scheduled auto-cleanup enabled!\n\nSchedule: {ScheduledCleanupService.DescribeSchedule(sc)}" +
+                        (string.IsNullOrWhiteSpace(st.NextRun) ? "" : $"\nNext Run: {st.NextRun}") +
+                        "\n\nIt runs silently in the background without UAC prompts and writes reports to Logs."),
+                    L.T("تم تفعيل الجدولة", "Schedule Enabled"), MessageBoxButton.OK, MessageBoxImage.Information);
             else
-                System.Windows.MessageBox.Show("تعذّر إنشاء مهمة التنظيف المجدول. راجع السجل بالأسفل للتفاصيل.", "تنبيه", MessageBoxButton.OK, MessageBoxImage.Warning);
+                System.Windows.MessageBox.Show(
+                    L.T("تعذّر إنشاء مهمة التنظيف المجدول. راجع السجل بالأسفل للتفاصيل.",
+                        "Failed to create scheduled cleanup task. Check the log below for details."),
+                    L.T("تنبيه", "Notice"), MessageBoxButton.OK, MessageBoxImage.Warning);
         });
     }
 
     private async void BtnSchedRunNow_Click(object sender, RoutedEventArgs e)
     {
-        await RunBusyAsync("جارٍ تشغيل مهمة التنظيف المجدول في الخلفية...", async () =>
+        await RunBusyAsync(L.T("جارٍ تشغيل مهمة التنظيف المجدول في الخلفية...", "Starting scheduled cleanup task in background..."), async () =>
         {
             bool ok = await Task.Run(() => ScheduledCleanupService.RunNowAsync(AppendLog));
             await Task.Delay(1200);
             var st = await Task.Run(ScheduledCleanupService.GetStatusAsync);
             ApplyScheduledTaskStatus(st);
             if (ok)
-                System.Windows.MessageBox.Show("بدأ تشغيل التنظيف المجدول بالخلفية الآن.\nبعد انتهائه خلال ثوانٍ ستجد التقرير داخل مجلد Logs (ويمكنك فتحه من الزر بالأسفل).", "قيد التشغيل", MessageBoxButton.OK, MessageBoxImage.Information);
+                System.Windows.MessageBox.Show(
+                    L.T("بدأ تشغيل التنظيف المجدول بالخلفية الآن.\nبعد انتهائه خلال ثوانٍ ستجد التقرير داخل مجلد Logs (ويمكنك فتحه من الزر بالأسفل).",
+                        "Scheduled cleanup is running in the background.\nIn a few seconds, find the report in the Logs folder."),
+                    L.T("قيد التشغيل", "Running"), MessageBoxButton.OK, MessageBoxImage.Information);
         });
     }
 
     private async void BtnSchedRemove_Click(object sender, RoutedEventArgs e)
     {
-        if (System.Windows.MessageBox.Show("هل تريد إيقاف وحذف التنظيف التلقائي المجدول من Windows Task Scheduler؟", "تأكيد الحذف", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        if (System.Windows.MessageBox.Show(
+                L.T("هل تريد إيقاف وحذف التنظيف التلقائي المجدول من Windows Task Scheduler؟",
+                    "Disable and remove scheduled auto-cleanup from Windows Task Scheduler?"),
+                L.T("تأكيد الحذف", "Confirm Removal"), MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
 
-        await RunBusyAsync("جارٍ إيقاف وحذف مهمة التنظيف المجدول...", async () =>
+        await RunBusyAsync(L.T("جارٍ إيقاف وحذف مهمة التنظيف المجدول...", "Removing scheduled cleanup task..."), async () =>
         {
             await Task.Run(() => ScheduledCleanupService.UnregisterAsync(AppendLog));
             _settings.ScheduledCleanup.Enabled = false;
@@ -925,13 +1108,14 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     private void BtnSaveSettings_Click(object sender, RoutedEventArgs e)
     {
         SaveUiSettingsToDisk();
-        AppendLog("[تم] تم حفظ إعدادات التحديث والأمان في Data\\settings.json.");
+        AppendLog(L.T("[تم] تم حفظ إعدادات التحديث والأمان في Data\\settings.json.",
+                      "[OK] Update and safety settings saved to Data\\settings.json."));
     }
 
     private async void BtnCheckUpdatesNow_Click(object sender, RoutedEventArgs e)
     {
         SaveUiSettingsToDisk();
-        await RunBusyAsync("جارٍ فحص التحديثات وقاعدة التطبيقات من GitHub...", async () =>
+        await RunBusyAsync(L.T("جارٍ فحص التحديثات وقاعدة التطبيقات من GitHub...", "Checking GitHub for updates and Apps DB..."), async () =>
         {
             var upd = await UpdaterService.CheckUpdatesAsync(
                 App.AppVersion, _settings.GitHubRepo, _settings.GitHubBranch,
@@ -947,12 +1131,14 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         if (_pendingUpdate == null) return;
         bool willUseSetup = RuntimePaths.IsInstalledMode && !string.IsNullOrWhiteSpace(_pendingUpdate.SetupDownloadUrl);
         string confirmMsg = willUseSetup
-            ? $"تنزيل مثبّت التحديث v{_pendingUpdate.RemoteVersion} والتحقق من SHA-256 ثم الترقية الصامتة وإعادة تشغيل التطبيق تلقائياً؟\n(ستبقى جميع إعداداتك ونسخك الاحتياطية محفوظة في ProgramData)"
-            : $"تنزيل الإصدار v{_pendingUpdate.RemoteVersion} والتحقق من SHA-256 ثم إعادة تشغيل التطبيق تلقائياً؟";
-        if (System.Windows.MessageBox.Show(confirmMsg, "تحديث التطبيق", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            ? L.T($"تنزيل مثبّت التحديث v{_pendingUpdate.RemoteVersion} والتحقق من SHA-256 ثم الترقية الصامتة وإعادة تشغيل التطبيق تلقائياً؟\n(ستبقى جميع إعداداتك ونسخك الاحتياطية محفوظة في ProgramData)",
+                  $"Download update installer v{_pendingUpdate.RemoteVersion}, verify SHA-256, silently upgrade, and relaunch automatically?\n(All settings and backups in ProgramData will be preserved)")
+            : L.T($"تنزيل الإصدار v{_pendingUpdate.RemoteVersion} والتحقق من SHA-256 ثم إعادة تشغيل التطبيق تلقائياً؟",
+                  $"Download v{_pendingUpdate.RemoteVersion}, verify SHA-256, and relaunch automatically?");
+        if (System.Windows.MessageBox.Show(confirmMsg, L.T("تحديث التطبيق", "Update Application"), MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
 
-        await RunBusyAsync("جارٍ تنزيل والتحقق من التحديث...", async () =>
+        await RunBusyAsync(L.T("جارٍ تنزيل والتحقق من التحديث...", "Downloading and verifying update..."), async () =>
         {
             bool ok = await UpdaterService.DownloadAndApplySelfUpdateAsync(
                 _pendingUpdate,
@@ -964,7 +1150,10 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
                 });
             if (ok)
             {
-                System.Windows.MessageBox.Show("تم التحقق من التحديث! سيُغلق التطبيق ويُعاد تشغيله تلقائياً بالإصدار الجديد.", "جاري التحديث", MessageBoxButton.OK, MessageBoxImage.Information);
+                System.Windows.MessageBox.Show(
+                    L.T("تم التحقق من التحديث! سيُغلق التطبيق ويُعاد تشغيله تلقائياً بالإصدار الجديد.",
+                        "Update verified! The app will close and relaunch automatically with the new version."),
+                    L.T("جاري التحديث", "Updating"), MessageBoxButton.OK, MessageBoxImage.Information);
                 Application.Current.Shutdown();
             }
         });
@@ -976,12 +1165,13 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         string br = txtGithubBranch.Text.Trim();
         string cmd = $"irm \"https://raw.githubusercontent.com/{repo}/{br}/Install_Online.ps1\" | iex";
         Clipboard.SetText(cmd);
-        AppendLog($"[تم النسخ] أمر التشغيل المباشر بعد الفرمتة: {cmd}");
+        AppendLog(L.T($"[تم النسخ] أمر التشغيل المباشر بعد الفرمتة: {cmd}",
+                      $"[Copied] Post-format one-liner command: {cmd}"));
     }
 
     private async void BtnCreateBackupNow_Click(object sender, RoutedEventArgs e)
     {
-        await RunBusyAsync("جارٍ إنشاء نسخة احتياطية للريجستري ونقطة استعادة...", async () =>
+        await RunBusyAsync(L.T("جارٍ إنشاء نسخة احتياطية للريجستري ونقطة استعادة...", "Creating registry backup and restore point..."), async () =>
         {
             await BackupAndProfileService.NewRegistrySnapshotBackupAsync(RuntimePaths.BackupsDir, AppendLog);
             if (chkAutoRestorePoint.IsChecked == true)
@@ -993,12 +1183,13 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     {
         var dlg = new OpenFolderDialog
         {
-            Title = "اختر مجلد النسخة الاحتياطية (Backup_...) من داخل مجلد Backups",
+            Title = L.T("اختر مجلد النسخة الاحتياطية (Backup_...) من داخل مجلد Backups",
+                        "Select a backup folder (Backup_...) inside Backups"),
             InitialDirectory = RuntimePaths.BackupsDir
         };
         if (dlg.ShowDialog() != true) return;
 
-        await RunBusyAsync("جارٍ استعادة نسخة الريجستري الاحتياطية...", async () =>
+        await RunBusyAsync(L.T("جارٍ استعادة نسخة الريجستري الاحتياطية...", "Restoring registry backup..."), async () =>
         {
             await Task.Run(() => BackupAndProfileService.RestoreRegistryBackupFolderAsync(dlg.FolderName, AppendLog));
             PopulateDrift(await Task.Run(EdgeAndPoliciesService.GetPolicyDriftStatus));
@@ -1041,7 +1232,8 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             RemoveAppxIds = _apps.Where(a => a.Selected).Select(a => a.Name).ToList()
         };
         BackupAndProfileService.ExportProfile(sfd.FileName, prof);
-        AppendLog($"[تم] تم تصدير بروفايل التنظيف والتحكم إلى: {sfd.FileName}");
+        AppendLog(L.T($"[تم] تم تصدير بروفايل التنظيف والتحكم إلى: {sfd.FileName}",
+                      $"[OK] Profile exported to: {sfd.FileName}"));
     }
 
     private void BtnImportProfile_Click(object sender, RoutedEventArgs e)
@@ -1054,7 +1246,11 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         if (ofd.ShowDialog() != true) return;
 
         var prof = BackupAndProfileService.ImportProfile(ofd.FileName);
-        if (prof == null) { AppendLog("[خطأ] تعذّر قراءة ملف البروفايل."); return; }
+        if (prof == null)
+        {
+            AppendLog(L.T("[خطأ] تعذّر قراءة ملف البروفايل.", "[Error] Could not read profile file."));
+            return;
+        }
 
         chkRemoveEdge.IsChecked = prof.Policies.RemoveEdge;
         chkBlockEdge.IsChecked = prof.Policies.BlockEdge;
@@ -1075,7 +1271,8 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         var twSet = new HashSet<string>(prof.SystemTweaks, StringComparer.OrdinalIgnoreCase);
         foreach (var t in _tweaks) t.Selected = twSet.Contains(t.Id);
 
-        AppendLog($"[تم] تم استيراد بروفايل التنظيف والتحكم بنجاح: {ofd.FileName}");
+        AppendLog(L.T($"[تم] تم استيراد بروفايل التنظيف والتحكم بنجاح: {ofd.FileName}",
+                      $"[OK] Profile imported successfully: {ofd.FileName}"));
     }
 
     private void BtnCopySilentCmd_Click(object sender, RoutedEventArgs e)
@@ -1083,14 +1280,16 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         string exe = Environment.ProcessPath ?? Path.Combine(RuntimePaths.InstallDir, "Win11Cleaner.exe");
         string cmd = $"\"{exe}\" --profile \"{RuntimePaths.DefaultProfilePath}\" --silent";
         Clipboard.SetText(cmd);
-        AppendLog($"[تم النسخ] أمر التشغيل الصامت: {cmd}");
+        AppendLog(L.T($"[تم النسخ] أمر التشغيل الصامت: {cmd}",
+                      $"[Copied] Silent execution command: {cmd}"));
     }
 
     private async void BtnRunEverythingAll_Click(object sender, RoutedEventArgs e)
     {
         if (System.Windows.MessageBox.Show(
-                "سيتم الآن تنفيذ التنظيف والتحكم الشامل بالكامل:\n1. حفظ نقطة استعادة ونسخة ريجستري احتياطية (22 مفتاحاً)\n2. تطبيق الأقفال وإزالة Edge وRecall وClick to Do\n3. حذف تطبيقات AppX المحددة\n4. تطبيق تعديلات النظام المحددة\n5. تنظيف الكاش وإعادة تشغيل Explorer + حفظ تقرير مقارنة قبل ← بعد\n\n(تثبيت برامجك متروك لـ UniGetUI) — متابعة؟",
-                "التنفيذ الشامل بعد الفرمتة", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+                L.T("سيتم الآن تنفيذ التنظيف والتحكم الشامل بالكامل:\n1. حفظ نقطة استعادة ونسخة ريجستري احتياطية (22 مفتاحاً)\n2. تطبيق الأقفال وإزالة Edge وRecall وClick to Do\n3. حذف تطبيقات AppX المحددة\n4. تطبيق تعديلات النظام المحددة\n5. تنظيف الكاش وإعادة تشغيل Explorer + حفظ تقرير مقارنة قبل ← بعد\n\n(تثبيت برامجك متروك لـ UniGetUI) — متابعة؟",
+                    "This will execute the full post-format suite:\n1. Create a restore point and registry backup (22 keys)\n2. Apply locks and remove Edge, Recall & Click to Do\n3. Remove selected AppX apps\n4. Apply selected system tweaks\n5. Deep cache cleanup, restart Explorer, and save before/after report\n\n(App installs are left to UniGetUI) — Continue?"),
+                L.T("التنفيذ الشامل بعد الفرمتة", "Full Post-Format Run"), MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
 
         var polSteps = CollectSelectedPolicySteps();
@@ -1103,10 +1302,12 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         bool dism = chkRunDism.IsChecked == true;
         bool sfc = chkRunSfc.IsChecked == true;
 
-        await RunBusyAsync("جارٍ تنفيذ التنظيف والتحكم الشامل...", async () =>
+        await RunBusyAsync(L.T("جارٍ تنفيذ التنظيف والتحكم الشامل...", "Running full post-format suite..."), async () =>
         {
             var before = await Task.Run(SystemTweaksService.GetSystemHealthSnapshot);
-            AppendLog($"[قبل التنظيف] رام: {before.UsedRamGB}/{before.TotalRamGB} GB ({before.RamPercent}%) | عمليات: {before.Processes} | WSAIFabric: {before.WSAIFabric} | C حر: {before.CFreeGB} GB");
+            AppendLog(L.T(
+                $"[قبل التنظيف] رام: {before.UsedRamGB}/{before.TotalRamGB} GB ({before.RamPercent}%) | عمليات: {before.Processes} | WSAIFabric: {before.WSAIFabric} | C حر: {before.CFreeGB} GB",
+                $"[Before] RAM: {before.UsedRamGB}/{before.TotalRamGB} GB ({before.RamPercent}%) | Procs: {before.Processes} | WSAIFabric: {before.WSAIFabric} | C: Free: {before.CFreeGB} GB"));
 
             await RunSafetyNetAsync();
 
@@ -1115,30 +1316,33 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
             foreach (var st in polSteps)
             {
-                cur++; SetProgress(cur, total, $"الأقفال ({cur}/{total}): {st}");
+                cur++; SetProgress(cur, total, L.T($"الأقفال ({cur}/{total}): {st}", $"Locks ({cur}/{total}): {st}"));
                 await Task.Run(() => ExecutePolicyStepAsync(st));
             }
             foreach (var a in appTargets)
             {
-                cur++; SetProgress(cur, total, $"حذف تطبيق ({cur}/{total}): {a.Friendly}");
+                cur++; SetProgress(cur, total, L.T($"حذف تطبيق ({cur}/{total}): {a.Friendly}", $"Removing app ({cur}/{total}): {a.Friendly}"));
                 await Task.Run(() => AppxScannerService.UninstallSingleAppxAsync(a.Name, $"{a.Friendly} [{a.RiskAr}]", AppendLog));
             }
             foreach (var t in tweakTargets)
             {
-                cur++; SetProgress(cur, total, $"تعديل النظام ({cur}/{total}): {t.Id}");
+                cur++; SetProgress(cur, total, L.T($"تعديل النظام ({cur}/{total}): {t.Id}", $"Tweak ({cur}/{total}): {t.Id}"));
                 await Task.Run(() => SystemTweaksService.InvokeTweakAsync(t.Id, apply: true, _isInsider, AppendLog));
             }
 
-            cur++; SetProgress(cur, total, "التنظيف العميق للكاش...");
+            cur++; SetProgress(cur, total, L.T("التنظيف العميق للكاش...", "Deep cache cleanup..."));
             double freedMb = await Task.Run(() => SystemTweaksService.InvokeDeepCleanupAsync(tWu, sh, dw, dns, dism, AppendLog, sfc));
 
-            cur++; SetProgress(cur, total, "إعادة تشغيل Explorer وتحديث اللقطة...");
+            cur++; SetProgress(cur, total, L.T("إعادة تشغيل Explorer وتحديث اللقطة...", "Restarting Explorer and refreshing health snapshot..."));
             await Task.Run(() => SystemTweaksService.RestartExplorerAsync(AppendLog));
             var after = await Task.Run(SystemTweaksService.GetSystemHealthSnapshot);
-            AppendLog($"[بعد التنظيف] رام: {after.UsedRamGB}/{after.TotalRamGB} GB ({after.RamPercent}%) | عمليات: {after.Processes} | WSAIFabric: {after.WSAIFabric} | كاش محرّر: {freedMb} MB");
+            AppendLog(L.T(
+                $"[بعد التنظيف] رام: {after.UsedRamGB}/{after.TotalRamGB} GB ({after.RamPercent}%) | عمليات: {after.Processes} | WSAIFabric: {after.WSAIFabric} | كاش محرّر: {freedMb} MB",
+                $"[After] RAM: {after.UsedRamGB}/{after.TotalRamGB} GB ({after.RamPercent}%) | Procs: {after.Processes} | WSAIFabric: {after.WSAIFabric} | Cache freed: {freedMb} MB"));
 
-            string? repPath = SystemTweaksService.SaveHealthComparisonReport(RuntimePaths.LogsDir, before, after, "التنفيذ الشامل بعد الفرمتة");
-            if (repPath != null) AppendLog($"[تقرير] تم حفظ تقرير المقارنة في: {repPath}");
+            string? repPath = SystemTweaksService.SaveHealthComparisonReport(
+                RuntimePaths.LogsDir, before, after, L.T("التنفيذ الشامل بعد الفرمتة", "Full Post-Format Run"));
+            if (repPath != null) AppendLog(L.T($"[تقرير] تم حفظ تقرير المقارنة في: {repPath}", $"[Report] Comparison report saved to: {repPath}"));
 
             UpdateHealthCards(after);
             PopulateDrift(await Task.Run(EdgeAndPoliciesService.GetPolicyDriftStatus));
@@ -1146,14 +1350,20 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             var prev = new HashSet<string>(_tweaks.Where(t => t.Selected).Select(t => t.Id));
             PopulateTweaks(await Task.Run(() => SystemTweaksService.DetectAllTweaksAsync(false, prev)));
 
-            string summary =
+            string summary = L.T(
                 $"اكتمل التنظيف والتحكم الشامل بنجاح!\n\nمقارنة قبل ← بعد:\n" +
                 $"• الرام المستهلكة: {before.UsedRamGB} GB ← {after.UsedRamGB} GB\n" +
                 $"• عدد العمليات: {before.Processes} ← {after.Processes}\n" +
                 $"• الكاش المحرّر: {freedMb} MB\n" +
                 $"• خدمة WSAIFabricSvc: {before.WSAIFabric} ← {after.WSAIFabric}\n\n" +
-                $"يمكنك الآن فتح UniGetUI لاستعادة برامجك ثم إعادة تشغيل الجهاز.";
-            System.Windows.MessageBox.Show(summary, "اكتمل التنظيف الشامل", MessageBoxButton.OK, MessageBoxImage.Information);
+                $"يمكنك الآن فتح UniGetUI لاستعادة برامجك ثم إعادة تشغيل الجهاز.",
+                $"Full post-format run completed!\n\nBefore -> After:\n" +
+                $"• RAM Used: {before.UsedRamGB} GB -> {after.UsedRamGB} GB\n" +
+                $"• Processes: {before.Processes} -> {after.Processes}\n" +
+                $"• Cache Freed: {freedMb} MB\n" +
+                $"• WSAIFabricSvc: {before.WSAIFabric} -> {after.WSAIFabric}\n\n" +
+                $"You can now open UniGetUI to restore your apps, then restart your PC.");
+            System.Windows.MessageBox.Show(summary, L.T("اكتمل التنظيف الشامل", "Full Run Completed"), MessageBoxButton.OK, MessageBoxImage.Information);
         });
     }
 }

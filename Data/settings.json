@@ -4,6 +4,7 @@
   "AutoCheckUpdatesOnStart": true,
   "AutoSyncAppsDbOnStart": true,
   "Theme": "Dark",
+  "Language": "",
   "CreateRestorePointBeforeApply": true,
   "CreateRegistryBackupBeforeApply": true
 }

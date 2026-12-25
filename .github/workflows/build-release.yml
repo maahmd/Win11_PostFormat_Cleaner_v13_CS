@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'رقم الإصدار للنشر (اختياري، مثال: v13.3.0 — اتركه فارغاً للبناء الاختباري فقط)'
+        description: 'رقم الإصدار للنشر (اختياري، مثال: v13.4.0 — اتركه فارغاً للبناء الاختباري فقط)'
         required: false
         default: ''
 
@@ -70,32 +70,35 @@ jobs:
       - name: Build Windows Installer (Inno Setup 6)
         shell: pwsh
         run: |
-          $iscc = (Get-Command "ISCC.exe" -ErrorAction SilentlyContinue).Source
+          $realCandidates = @(
+            "C:\Program Files (x86)\Inno Setup 6\ISCC.exe",
+            "C:\Program Files\Inno Setup 6\ISCC.exe"
+          )
+          $iscc = $realCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
           if (-not $iscc) {
-            $candidates = @(
-              "C:\Program Files (x86)\Inno Setup 6\ISCC.exe",
-              "C:\Program Files\Inno Setup 6\ISCC.exe"
-            )
-            $iscc = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+            $iscc = (Get-Command "ISCC.exe" -ErrorAction SilentlyContinue).Source
           }
           if (-not $iscc) {
             Write-Host "Installing Inno Setup 6 via Chocolatey..."
             choco install innosetup -y --no-progress
-            $iscc = @(
-              "C:\Program Files (x86)\Inno Setup 6\ISCC.exe",
-              "C:\Program Files\Inno Setup 6\ISCC.exe"
-            ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+            $iscc = $realCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+            if (-not $iscc) { $iscc = (Get-Command "ISCC.exe" -ErrorAction SilentlyContinue).Source }
           }
           if (-not $iscc) { throw "ISCC.exe not found after installation attempt." }
 
           [xml]$proj = Get-Content "Win11Cleaner.csproj"
           $appVer = ($proj.Project.PropertyGroup.Version | Select-Object -First 1)
-          if (-not $appVer) { $appVer = "13.3.0" }
+          if (-not $appVer) { $appVer = "13.4.0" }
 
           $isccDir = Split-Path $iscc -Parent
-          $arabicIsl = Join-Path $isccDir "Languages\Arabic.isl"
+          $arabicCandidates = @(
+            (Join-Path $isccDir "Languages\Arabic.isl"),
+            "C:\Program Files (x86)\Inno Setup 6\Languages\Arabic.isl",
+            "C:\Program Files\Inno Setup 6\Languages\Arabic.isl"
+          )
+          $arabicIsl = $arabicCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
           $isccArgs = @("/DAppVersion=$appVer")
-          if (Test-Path $arabicIsl) {
+          if ($arabicIsl) {
             Write-Host "Arabic.isl found at $arabicIsl - enabling Arabic + English installer UI."
             $isccArgs += "/DUseArabic=1"
           } else {

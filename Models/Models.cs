@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using Win11Cleaner.Core;
 
 namespace Win11Cleaner.Models;
 
@@ -10,6 +11,7 @@ public sealed class AppSettings
     public bool AutoCheckUpdatesOnStart { get; set; } = true;
     public bool AutoSyncAppsDbOnStart { get; set; } = true;
     public string Theme { get; set; } = "Dark";
+    public string Language { get; set; } = "";
     public bool CreateRestorePointBeforeApply { get; set; } = true;
     public bool CreateRegistryBackupBeforeApply { get; set; } = true;
     public ScheduledCleanupSettings ScheduledCleanup { get; set; } = new();
@@ -75,12 +77,41 @@ public sealed class InstalledAppItem : INotifyPropertyChanged
     }
 
     public string Name { get; set; } = "";
-    public string Friendly { get; set; } = "";
+    public string FriendlyAr { get; set; } = "";
+    public string FriendlyEn { get; set; } = "";
+    public string Friendly
+    {
+        get => L.IsEn && !string.IsNullOrEmpty(FriendlyEn) ? FriendlyEn : FriendlyAr;
+        set => FriendlyAr = value;
+    }
+
     public string RiskCode { get; set; } = "UNKNOWN";
-    public string RiskAr { get; set; } = "غير معروف";
-    public string Note { get; set; } = "";
+    public string RiskArStored { get; set; } = "غير معروف";
+    public string RiskAr
+    {
+        get => L.IsEn
+            ? RiskCode switch { "SAFE" => "Safe", "CAUTION" => "Caution", "DANGER" => "Danger", _ => "Unknown" }
+            : RiskArStored;
+        set => RiskArStored = value;
+    }
+
+    public string NoteAr { get; set; } = "";
+    public string NoteEn { get; set; } = "";
+    public string Note
+    {
+        get => L.IsEn && !string.IsNullOrEmpty(NoteEn) ? NoteEn : NoteAr;
+        set => NoteAr = value;
+    }
+
     public bool IsFramework { get; set; }
     public bool NonRemovable { get; set; }
+
+    public void NotifyLanguageChanged()
+    {
+        OnPropertyChanged(nameof(Friendly));
+        OnPropertyChanged(nameof(RiskAr));
+        OnPropertyChanged(nameof(Note));
+    }
 
     public event PropertyChangedEventHandler? PropertyChanged;
     private void OnPropertyChanged([CallerMemberName] string? prop = null) =>
@@ -89,7 +120,7 @@ public sealed class InstalledAppItem : INotifyPropertyChanged
 
 public sealed class AppScanResult
 {
-    public string DbVersion { get; set; } = "غير معروف";
+    public string DbVersion { get; set; } = "2026.12.25";
     public List<InstalledAppItem> Apps { get; set; } = new();
 }
 
@@ -97,7 +128,6 @@ public sealed class SystemTweakItem : INotifyPropertyChanged
 {
     private bool _selected;
     private bool _isApplied;
-    private string _statusText = "افتراضي";
 
     public bool Selected
     {
@@ -113,23 +143,48 @@ public sealed class SystemTweakItem : INotifyPropertyChanged
             if (_isApplied != value)
             {
                 _isApplied = value;
-                StatusText = value ? "مطبّق ✓" : "افتراضي";
                 OnPropertyChanged();
+                OnPropertyChanged(nameof(StatusText));
             }
         }
     }
 
-    public string StatusText
-    {
-        get => _statusText;
-        set { if (_statusText != value) { _statusText = value; OnPropertyChanged(); } }
-    }
+    public string StatusText => IsApplied ? L.T("مطبّق ✓", "Applied ✓") : L.T("افتراضي", "Default");
 
     public string Id { get; set; } = "";
-    public string Category { get; set; } = "";
-    public string Title { get; set; } = "";
-    public string Note { get; set; } = "";
+    public string CategoryAr { get; set; } = "";
+    public string CategoryEn { get; set; } = "";
+    public string Category
+    {
+        get => L.IsEn && !string.IsNullOrEmpty(CategoryEn) ? CategoryEn : CategoryAr;
+        set => CategoryAr = value;
+    }
+
+    public string TitleAr { get; set; } = "";
+    public string TitleEn { get; set; } = "";
+    public string Title
+    {
+        get => L.IsEn && !string.IsNullOrEmpty(TitleEn) ? TitleEn : TitleAr;
+        set => TitleAr = value;
+    }
+
+    public string NoteAr { get; set; } = "";
+    public string NoteEn { get; set; } = "";
+    public string Note
+    {
+        get => L.IsEn && !string.IsNullOrEmpty(NoteEn) ? NoteEn : NoteAr;
+        set => NoteAr = value;
+    }
+
     public bool IsDefault { get; set; }
+
+    public void NotifyLanguageChanged()
+    {
+        OnPropertyChanged(nameof(Category));
+        OnPropertyChanged(nameof(Title));
+        OnPropertyChanged(nameof(Note));
+        OnPropertyChanged(nameof(StatusText));
+    }
 
     public event PropertyChangedEventHandler? PropertyChanged;
     private void OnPropertyChanged([CallerMemberName] string? prop = null) =>

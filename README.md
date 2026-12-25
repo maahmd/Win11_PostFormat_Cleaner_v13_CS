@@ -1,6 +1,6 @@
-# Win11 Post-Format Cleaner & System Control Suite (`v13.3.0`)
+# Win11 Post-Format Cleaner & System Control Suite (`v13.4.0`)
 
-أداة أصلية متكاملة مبنية بلغة **C# + WPF-UI (.NET 8 Self-Contained Single-File EXE)** لتنظيف وضبط نظام **Windows 11 (24H2 / 25H2 / 26H2 & Insider)** بعد الفرمتة مباشرةً، بواجهة عربية عصرية (`Mica Dark & Light`) وأداء غير متزامن (`Async/Await`) مع قابلية تراجع كاملة `100%`.
+أداة أصلية متكاملة مبنية بلغة **C# + WPF-UI (.NET 8 Self-Contained Single-File EXE)** لتنظيف وضبط نظام **Windows 11 (24H2 / 25H2 / 26H2 & Insider)** بعد الفرمتة مباشرةً، بواجهة عصرية ثنائية اللغة (**العربية RTL / English LTR** مع تبديل فوري بدون إعادة تشغيل ومظهر `Mica Dark & Light`) وأداء غير متزامن (`Async/Await`) مع قابلية تراجع كاملة `100%`.
 
 - **تطوير:** **Mohamad Saad**
 - **التواصل:** [maahmd@gmail.com](mailto:maahmd@gmail.com)
@@ -11,6 +11,7 @@
 
 ### 1. المثبّت الرسمي على ويندوز *(موصى به للجهاز الأساسي)*
 نزّل **`Setup_Win11Cleaner.exe`** من صفحة [آخر إصدار (GitHub Releases)](https://github.com/maahmd/Win11_PostFormat_Cleaner_v13_CS/releases/latest) وثبّته كأي برنامج عادي:
+- يعرض نافذة اختيار اللغة (**العربية / English**) عند بدء التثبيت، ويمرّر لغتك تلقائياً للبرنامج في أول تشغيل.
 - يثبّت البرنامج في مسار ثابت (`C:\Program Files\Win11Cleaner`) لضمان ثبات **التنظيف التلقائي المجدول**.
 - يضيف اختصاراً في قائمة ابدأ وعلى سطح المكتب، ويظهر في **«التطبيقات المثبّتة»**.
 - يحفظ الإعدادات والنسخ الاحتياطية والسجلات بأمان في **`C:\ProgramData\Win11Cleaner`** حتى لا تُمسح عند أي تحديث أو ترقية.

@@ -76,7 +76,7 @@ SENSITIVE_KEYWORDS_RE = re.compile(
 def fetch_text(url: str) -> str:
     req = urllib.request.Request(
         url,
-        headers={"User-Agent": "Win11Cleaner-UpstreamSync/13.2 (+https://github.com/maahmd/Win11_PostFormat_Cleaner_v13_CS)"},
+        headers={"User-Agent": "Win11Cleaner-UpstreamSync/13.4 (+https://github.com/maahmd/Win11_PostFormat_Cleaner_v13_CS)"},
     )
     with urllib.request.urlopen(req, timeout=20) as resp:
         return resp.read().decode("utf-8-sig")
