@@ -89,13 +89,24 @@ public static class UpdaterService
 
             if (root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
             {
+                string fallbackExe = "";
                 foreach (var a in assets.EnumerateArray())
                 {
                     string aName = a.TryGetProperty("name", out var nEl) ? (nEl.GetString() ?? "") : "";
                     string dl = a.TryGetProperty("browser_download_url", out var uEl) ? (uEl.GetString() ?? "") : "";
-                    if (aName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) res.ExeDownloadUrl = dl;
-                    if (aName.Equals("SHA256SUMS.txt", StringComparison.OrdinalIgnoreCase)) res.Sha256DownloadUrl = dl;
+                    if (aName.Equals("Win11Cleaner.exe", StringComparison.OrdinalIgnoreCase))
+                        res.ExeDownloadUrl = dl;
+                    else if (aName.Equals("Setup_Win11Cleaner.exe", StringComparison.OrdinalIgnoreCase)
+                             || (aName.Contains("Setup", StringComparison.OrdinalIgnoreCase) && aName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)))
+                        res.SetupDownloadUrl = dl;
+                    else if (aName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && string.IsNullOrEmpty(fallbackExe))
+                        fallbackExe = dl;
+
+                    if (aName.Equals("SHA256SUMS.txt", StringComparison.OrdinalIgnoreCase))
+                        res.Sha256DownloadUrl = dl;
                 }
+                if (string.IsNullOrEmpty(res.ExeDownloadUrl))
+                    res.ExeDownloadUrl = fallbackExe;
             }
 
             if (Version.TryParse(cleanRemote, out var vRemote) && Version.TryParse(localVersion, out var vLocal) && vRemote > vLocal)
@@ -121,9 +132,12 @@ public static class UpdaterService
         Action<string>? log,
         Action<int, string>? progress = null)
     {
-        if (string.IsNullOrWhiteSpace(info.ExeDownloadUrl))
+        bool useSetup = RuntimePaths.IsInstalledMode && !string.IsNullOrWhiteSpace(info.SetupDownloadUrl);
+        string downloadUrl = useSetup ? info.SetupDownloadUrl : info.ExeDownloadUrl;
+
+        if (string.IsNullOrWhiteSpace(downloadUrl))
         {
-            log?.Invoke("[تنبيه] لا يوجد ملف Win11Cleaner.exe مرفق في الإصدار الأخير على GitHub.");
+            log?.Invoke("[تنبيه] لا يوجد ملف تحديث مرفق في الإصدار الأخير على GitHub.");
             return false;
         }
 
@@ -134,18 +148,21 @@ public static class UpdaterService
             return false;
         }
 
-        string tempExe = Path.Combine(Path.GetTempPath(), $"Win11Cleaner_v{info.RemoteVersion}_{Guid.NewGuid():N}.exe");
+        string filePrefix = useSetup ? "Setup_Win11Cleaner" : "Win11Cleaner";
+        string tempFile = Path.Combine(Path.GetTempPath(), $"{filePrefix}_v{info.RemoteVersion}_{Guid.NewGuid():N}.exe");
         try
         {
-            log?.Invoke($"جارٍ تنزيل الإصدار v{info.RemoteVersion} من GitHub Releases...");
+            log?.Invoke(useSetup
+                ? $"جارٍ تنزيل مثبّت التحديث v{info.RemoteVersion} (Setup_Win11Cleaner.exe) من GitHub Releases..."
+                : $"جارٍ تنزيل الإصدار v{info.RemoteVersion} من GitHub Releases...");
             progress?.Invoke(2, $"بدء تنزيل الإصدار v{info.RemoteVersion}...");
 
-            using (var resp = await DownloadHttp.GetAsync(info.ExeDownloadUrl, HttpCompletionOption.ResponseHeadersRead))
+            using (var resp = await DownloadHttp.GetAsync(downloadUrl, HttpCompletionOption.ResponseHeadersRead))
             {
                 resp.EnsureSuccessStatusCode();
                 long? totalBytes = resp.Content.Headers.ContentLength;
                 await using var netStream = await resp.Content.ReadAsStreamAsync();
-                await using var fileStream = new FileStream(tempExe, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true);
+                await using var fileStream = new FileStream(tempFile, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true);
 
                 byte[] buffer = new byte[81920];
                 long downloaded = 0;
@@ -180,23 +197,50 @@ public static class UpdaterService
                 progress?.Invoke(95, "جارٍ التحقق من البصمة الأمنية SHA-256...");
                 log?.Invoke("جارٍ التحقق من بصمة SHA-256 للملف المحمّل...");
                 string sums = await FastHttp.GetStringAsync(info.Sha256DownloadUrl);
-                string actualSha = ComputeSha256Lower(tempExe);
+                string actualSha = ComputeSha256Lower(tempFile);
                 if (!sums.Contains(actualSha, StringComparison.OrdinalIgnoreCase))
                 {
-                    try { File.Delete(tempExe); } catch { }
+                    try { File.Delete(tempFile); } catch { }
                     log?.Invoke("[خطأ أمني] فشل التحقق من بصمة SHA-256! تم إلغاء التحديث وحذف الملف.");
                     return false;
                 }
                 log?.Invoke($"[تم] تطابقت بصمة SHA-256 بنجاح ({actualSha[..12]}...).");
             }
 
+            int pid = Environment.ProcessId;
+            string escTemp = tempFile.Replace("'", "''");
+            string escTarget = currentExe.Replace("'", "''");
+
+            if (useSetup)
+            {
+                progress?.Invoke(100, "اكتمل التنزيل! جارٍ تشغيل المثبّت الصامت وإعادة التشغيل...");
+                string runPs1 = Path.Combine(Path.GetTempPath(), $"Win11Cleaner_RunSetupUpdate_{pid}.ps1");
+                string setupScript = $@"
+$ErrorActionPreference = 'SilentlyContinue'
+$setup = '{escTemp}'
+$dst = '{escTarget}'
+Wait-Process -Id {pid} -Timeout 30 -ErrorAction SilentlyContinue
+Unblock-File -LiteralPath $setup -ErrorAction SilentlyContinue
+Start-Process -FilePath $setup -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /FORCECLOSEAPPLICATIONS' -Wait
+Remove-Item -LiteralPath $setup -Force -ErrorAction SilentlyContinue
+Start-Process -FilePath $dst
+Remove-Item -LiteralPath $MyInvocation.MyCommand.Path -Force -ErrorAction SilentlyContinue
+";
+                await File.WriteAllTextAsync(runPs1, setupScript, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = "powershell.exe",
+                    Arguments = $"-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File \"{runPs1}\"",
+                    UseShellExecute = false,
+                    CreateNoWindow = true
+                });
+                return true;
+            }
+
             progress?.Invoke(100, "اكتمل التنزيل! جارٍ استبدال النسخة وإعادة التشغيل...");
 
             // UTF-8 (with BOM for PowerShell 5.1 Arabic path compatibility) cross-drive safe swapper
-            string swapPs1 = Path.Combine(Path.GetTempPath(), $"Win11Cleaner_SwapUpdate_{Environment.ProcessId}.ps1");
-            int pid = Environment.ProcessId;
-            string escTemp = tempExe.Replace("'", "''");
-            string escTarget = currentExe.Replace("'", "''");
+            string swapPs1 = Path.Combine(Path.GetTempPath(), $"Win11Cleaner_SwapUpdate_{pid}.ps1");
 
             string psScript = $@"
 $ErrorActionPreference = 'SilentlyContinue'
@@ -234,7 +278,7 @@ Remove-Item -LiteralPath $MyInvocation.MyCommand.Path -Force -ErrorAction Silent
         }
         catch (Exception ex)
         {
-            try { if (File.Exists(tempExe)) File.Delete(tempExe); } catch { }
+            try { if (File.Exists(tempFile)) File.Delete(tempFile); } catch { }
             log?.Invoke($"[خطأ] فشل تنزيل التحديث: {ex.Message}");
             return false;
         }

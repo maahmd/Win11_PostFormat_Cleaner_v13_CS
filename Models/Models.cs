@@ -175,6 +175,7 @@ public sealed class UpdateCheckResult
     public string RemoteVersion { get; set; } = "";
     public string Changelog { get; set; } = "";
     public string ExeDownloadUrl { get; set; } = "";
+    public string SetupDownloadUrl { get; set; } = "";
     public string Sha256DownloadUrl { get; set; } = "";
     public string ReleasePageUrl { get; set; } = "";
     public bool DbUpdated { get; set; }

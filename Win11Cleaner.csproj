@@ -8,11 +8,11 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>Win11Cleaner</AssemblyName>
     <RootNamespace>Win11Cleaner</RootNamespace>
-    <Version>13.2.0</Version>
-    <InformationalVersion>13.2.0</InformationalVersion>
+    <Version>13.3.0</Version>
+    <InformationalVersion>13.3.0</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
-    <AssemblyVersion>13.2.0.0</AssemblyVersion>
-    <FileVersion>13.2.0.0</FileVersion>
+    <AssemblyVersion>13.3.0.0</AssemblyVersion>
+    <FileVersion>13.3.0.0</FileVersion>
     <Authors>Mohamad Saad (maahmd@gmail.com)</Authors>
     <Company>Mohamad Saad</Company>
     <Copyright>Copyright © 2026 Mohamad Saad (maahmd@gmail.com)</Copyright>
@@ -21,11 +21,16 @@
     <Product>Win11 Post-Format Cleaner &amp; System Control Suite</Product>
     <Description>Native C# + WPF-UI Windows 11 Post-Format Cleaner by Mohamad Saad (OLED + Gaming + Insider Safe)</Description>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="WPF-UI" Version="3.0.5" />
     <PackageReference Include="System.ServiceProcess.ServiceController" Version="8.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\app.ico" />
   </ItemGroup>
 
   <ItemGroup>

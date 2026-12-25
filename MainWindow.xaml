@@ -2,7 +2,8 @@
                  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-                 Title="منظّف ومتحكّم ويندوز 11 بعد الفرمتة — v13.2.0 | Mohamad Saad"
+                 Title="منظّف ومتحكّم ويندوز 11 بعد الفرمتة — v13.3.0 | Mohamad Saad"
+                 Icon="Assets/app.ico"
                  Height="880" Width="1230" MinHeight="740" MinWidth="1050"
                  WindowStartupLocation="CenterScreen"
                  FlowDirection="RightToLeft"
@@ -86,7 +87,7 @@
 
         <!-- Native Windows 11 Mica TitleBar -->
         <ui:TitleBar x:Name="mainTitleBar" Grid.Row="0"
-                     Title="منظّف ومتحكّم ويندوز 11 بعد الفرمتة — الإصدار v13.2.0 | Mohamad Saad"
+                     Title="منظّف ومتحكّم ويندوز 11 بعد الفرمتة — الإصدار v13.3.0 | Mohamad Saad"
                      ShowMinimize="True" ShowMaximize="True" ShowClose="True"
                      Height="36"/>
 
@@ -106,7 +107,7 @@
                             </Border>
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="منظّف ويندوز 11" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}"/>
-                                <TextBlock x:Name="txtSidebarVer" Text="v13.2.0  •  C# Native Mica" FontSize="11.5" Foreground="{DynamicResource FgSecondary}"/>
+                                <TextBlock x:Name="txtSidebarVer" Text="v13.3.0  •  C# Native Mica" FontSize="11.5" Foreground="{DynamicResource FgSecondary}"/>
                             </StackPanel>
                         </StackPanel>
                         <Border x:Name="brdInsiderPill" Background="{DynamicResource WarningBg}" CornerRadius="6" Padding="8,4" Margin="0,10,0,0" Visibility="Collapsed">

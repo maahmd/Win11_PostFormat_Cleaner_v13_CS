@@ -8,7 +8,33 @@ namespace Win11Cleaner.Core;
 
 public static class RuntimePaths
 {
-    public static string BaseDir => AppContext.BaseDirectory;
+    public static string InstallDir => AppContext.BaseDirectory;
+    public static bool IsInstalledMode { get; } = DetectInstalledMode();
+
+    private static bool DetectInstalledMode()
+    {
+        try
+        {
+            if (File.Exists(Path.Combine(InstallDir, "installed.flag")))
+                return true;
+
+            string full = Path.GetFullPath(InstallDir);
+            string pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+            string pfx86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+
+            if (!string.IsNullOrEmpty(pf) && full.StartsWith(pf, StringComparison.OrdinalIgnoreCase))
+                return true;
+            if (!string.IsNullOrEmpty(pfx86) && full.StartsWith(pfx86, StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+        catch { }
+        return false;
+    }
+
+    public static string BaseDir => IsInstalledMode
+        ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Win11Cleaner")
+        : InstallDir;
+
     public static string DataDir => Path.Combine(BaseDir, "Data");
     public static string BackupsDir => Path.Combine(BaseDir, "Backups");
     public static string LogsDir => Path.Combine(BaseDir, "Logs");

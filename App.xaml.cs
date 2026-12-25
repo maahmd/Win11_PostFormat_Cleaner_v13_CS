@@ -16,7 +16,7 @@ public partial class App : Application
     private static string ResolveVersion()
     {
         var v = typeof(App).Assembly.GetName().Version;
-        return v != null ? $"{v.Major}.{v.Minor}.{Math.Max(0, v.Build)}" : "13.2.0";
+        return v != null ? $"{v.Major}.{v.Minor}.{Math.Max(0, v.Build)}" : "13.3.0";
     }
 
     private async void Application_Startup(object sender, StartupEventArgs e)

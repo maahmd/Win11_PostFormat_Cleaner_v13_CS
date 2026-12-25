@@ -1,0 +1,73 @@
+; Win11Cleaner.iss — Official Inno Setup 6 Installer Script
+; Author: Mohamad Saad (maahmd@gmail.com)
+; Builds: Setup_Win11Cleaner.exe (Installs to Program Files, Start Menu, Desktop shortcut, Installed Apps entry)
+
+#ifndef AppVersion
+  #define AppVersion "13.3.0"
+#endif
+#ifndef PublishDir
+  #define PublishDir "..\publish_out"
+#endif
+#ifndef OutputDir
+  #define OutputDir "..\installer_out"
+#endif
+
+[Setup]
+; Fixed AppId so future installer versions upgrade in place cleanly
+AppId={{7E4A6F21-9B83-4C5E-A2D1-6F8B9C10D4E2}
+AppName=Win11 Post-Format Cleaner
+AppVersion={#AppVersion}
+AppVerName=Win11 Post-Format Cleaner v{#AppVersion}
+AppPublisher=Mohamad Saad
+AppPublisherURL=https://github.com/maahmd/Win11_PostFormat_Cleaner_v13_CS
+AppSupportURL=https://github.com/maahmd/Win11_PostFormat_Cleaner_v13_CS/issues
+AppUpdatesURL=https://github.com/maahmd/Win11_PostFormat_Cleaner_v13_CS/releases/latest
+VersionInfoVersion={#AppVersion}.0
+VersionInfoCompany=Mohamad Saad
+VersionInfoDescription=Win11 Post-Format Cleaner Setup
+VersionInfoCopyright=Copyright (C) 2026 Mohamad Saad (maahmd@gmail.com)
+DefaultDirName={autopf}\Win11Cleaner
+DefaultGroupName=Win11 Post-Format Cleaner
+DisableProgramGroupPage=yes
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+MinVersion=10.0.19041
+PrivilegesRequired=admin
+WizardStyle=modern
+ShowLanguageDialog=auto
+SetupIconFile=..\Assets\app.ico
+UninstallDisplayIcon={app}\Win11Cleaner.exe
+UninstallDisplayName=Win11 Post-Format Cleaner
+OutputDir={#OutputDir}
+OutputBaseFilename=Setup_Win11Cleaner
+Compression=lzma2/fast
+SolidCompression=yes
+CloseApplications=force
+RestartApplications=no
+
+[Languages]
+#ifdef UseArabic
+Name: "arabic"; MessagesFile: "compiler:Languages\Arabic.isl"
+#endif
+Name: "english"; MessagesFile: "compiler:Default.isl"
+
+[Tasks]
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
+
+[Files]
+Source: "{#PublishDir}\Win11Cleaner.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "installed.flag"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\Undo_All_Policies.reg"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
+
+[Icons]
+Name: "{group}\Win11 Post-Format Cleaner"; Filename: "{app}\Win11Cleaner.exe"; IconFilename: "{app}\Win11Cleaner.exe"
+Name: "{group}\{cm:UninstallProgram,Win11 Post-Format Cleaner}"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\Win11 Post-Format Cleaner"; Filename: "{app}\Win11Cleaner.exe"; IconFilename: "{app}\Win11Cleaner.exe"; Tasks: desktopicon
+
+[Run]
+Filename: "{app}\Win11Cleaner.exe"; Description: "{cm:LaunchProgram,Win11 Post-Format Cleaner}"; Flags: nowait postinstall skipifsilent shellexec
+
+[UninstallRun]
+; Remove scheduled cleanup task cleanly when uninstalling (ProgramData backups/logs stay untouched)
+Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN ""\Win11Cleaner\ScheduledDeepClean"" /F"; Flags: runhidden; RunOnceId: "RemoveScheduledCleanupTask"

@@ -1,4 +1,4 @@
-﻿# build_local.ps1 - 1-Command Local Build inside VS Code Terminal (~30s)
+# build_local.ps1 - 1-Command Local Build inside VS Code Terminal (~30s)
 param(
     [switch]$RunOnly
 )
@@ -29,3 +29,33 @@ $sizeMb = [Math]::Round((Get-Item $exe).Length / 1MB, 2)
 
 Write-Host "[3/3] DONE! Built: $exe ($sizeMb MB)" -ForegroundColor Green
 Write-Host "      SHA-256: $hash" -ForegroundColor Yellow
+
+$iscc = (Get-Command "ISCC.exe" -ErrorAction SilentlyContinue).Source
+if (-not $iscc) {
+    $candidates = @(
+        "C:\Program Files (x86)\Inno Setup 6\ISCC.exe",
+        "C:\Program Files\Inno Setup 6\ISCC.exe"
+    )
+    $iscc = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+}
+
+if ($iscc) {
+    [xml]$proj = Get-Content "Win11Cleaner.csproj"
+    $appVer = ($proj.Project.PropertyGroup.Version | Select-Object -First 1)
+    if (-not $appVer) { $appVer = "13.3.0" }
+    $isccArgs = @("/DAppVersion=$appVer")
+    $arabicIsl = Join-Path (Split-Path $iscc -Parent) "Languages\Arabic.isl"
+    if (Test-Path $arabicIsl) { $isccArgs += "/DUseArabic=1" }
+    $isccArgs += "Installer\Win11Cleaner.iss"
+
+    Write-Host "[+] Building Inno Setup installer (Setup_Win11Cleaner.exe)..." -ForegroundColor Cyan
+    & $iscc @isccArgs
+    $setupExe = Join-Path $PSScriptRoot "installer_out\Setup_Win11Cleaner.exe"
+    if (Test-Path $setupExe) {
+        $sHash = (Get-FileHash -Path $setupExe -Algorithm SHA256).Hash.ToLowerInvariant()
+        $sMb = [Math]::Round((Get-Item $setupExe).Length / 1MB, 2)
+        Write-Host "[OK] Built installer: $setupExe ($sMb MB)" -ForegroundColor Green
+        Write-Host "     SHA-256: $sHash" -ForegroundColor Yellow
+    }
+}
+

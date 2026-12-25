@@ -2,6 +2,7 @@
 bin/
 obj/
 publish_out/
+installer_out/
 .vs/
 
 # Runtime personal data

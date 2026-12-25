@@ -1,0 +1,3 @@
+# Marks an installed copy of Win11 Post-Format Cleaner.
+# When this file is present next to Win11Cleaner.exe, user data (Data, Backups, Logs, Profiles)
+# is stored in %ProgramData%\Win11Cleaner so upgrades never overwrite personal backups or settings.

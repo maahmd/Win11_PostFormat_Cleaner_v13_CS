@@ -38,7 +38,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
         Title = $"منظّف ومتحكّم ويندوز 11 بعد الفرمتة — v{App.AppVersion} | {App.AuthorName}";
         mainTitleBar.Title = $"منظّف ومتحكّم ويندوز 11 بعد الفرمتة — الإصدار v{App.AppVersion} | {App.AuthorName}";
-        txtSidebarVer.Text = $"v{App.AppVersion}  •  C# Native Mica";
+        txtSidebarVer.Text = $"v{App.AppVersion}  •  {(RuntimePaths.IsInstalledMode ? "مثبّت (Installed)" : "محمول (Portable)")}";
 
         _settings = BackupAndProfileService.LoadSettings(RuntimePaths.SettingsPath);
         _settings.ScheduledCleanup ??= new ScheduledCleanupSettings();
@@ -250,6 +250,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     private async void Window_Loaded(object sender, RoutedEventArgs e)
     {
         AppendLog($"مرحباً بك في منظّف ومتحكّم ويندوز 11 الشامل v{App.AppVersion} — تطوير {App.AuthorName} ({App.AuthorEmail}).");
+        AppendLog($"[الوضع] {(RuntimePaths.IsInstalledMode ? "نسخة مثبّتة على النظام" : "نسخة محمولة (Portable)")} | مجلد البيانات والنسخ: {RuntimePaths.BaseDir}");
         if (_isInsider)
         {
             brdInsiderPill.Visibility = Visibility.Visible;
@@ -944,7 +945,11 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     private async void BtnApplySelfUpdate_Click(object sender, RoutedEventArgs e)
     {
         if (_pendingUpdate == null) return;
-        if (System.Windows.MessageBox.Show($"تنزيل الإصدار v{_pendingUpdate.RemoteVersion} والتحقق من SHA-256 ثم إعادة تشغيل التطبيق تلقائياً؟", "تحديث التطبيق", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        bool willUseSetup = RuntimePaths.IsInstalledMode && !string.IsNullOrWhiteSpace(_pendingUpdate.SetupDownloadUrl);
+        string confirmMsg = willUseSetup
+            ? $"تنزيل مثبّت التحديث v{_pendingUpdate.RemoteVersion} والتحقق من SHA-256 ثم الترقية الصامتة وإعادة تشغيل التطبيق تلقائياً؟\n(ستبقى جميع إعداداتك ونسخك الاحتياطية محفوظة في ProgramData)"
+            : $"تنزيل الإصدار v{_pendingUpdate.RemoteVersion} والتحقق من SHA-256 ثم إعادة تشغيل التطبيق تلقائياً؟";
+        if (System.Windows.MessageBox.Show(confirmMsg, "تحديث التطبيق", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
 
         await RunBusyAsync("جارٍ تنزيل والتحقق من التحديث...", async () =>
@@ -1075,7 +1080,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
     private void BtnCopySilentCmd_Click(object sender, RoutedEventArgs e)
     {
-        string exe = Environment.ProcessPath ?? Path.Combine(RuntimePaths.BaseDir, "Win11Cleaner.exe");
+        string exe = Environment.ProcessPath ?? Path.Combine(RuntimePaths.InstallDir, "Win11Cleaner.exe");
         string cmd = $"\"{exe}\" --profile \"{RuntimePaths.DefaultProfilePath}\" --silent";
         Clipboard.SetText(cmd);
         AppendLog($"[تم النسخ] أمر التشغيل الصامت: {cmd}");

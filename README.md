@@ -1,4 +1,4 @@
-# Win11 Post-Format Cleaner & System Control Suite (`v13.2.0`)
+# Win11 Post-Format Cleaner & System Control Suite (`v13.3.0`)
 
 أداة أصلية متكاملة مبنية بلغة **C# + WPF-UI (.NET 8 Self-Contained Single-File EXE)** لتنظيف وضبط نظام **Windows 11 (24H2 / 25H2 / 26H2 & Insider)** بعد الفرمتة مباشرةً، بواجهة عربية عصرية (`Mica Dark & Light`) وأداء غير متزامن (`Async/Await`) مع قابلية تراجع كاملة `100%`.
 
@@ -7,9 +7,17 @@
 
 ---
 
-## التثبيت والتشغيل السريع بعد الفرمتة (One-Liner)
+## طرق التثبيت والتشغيل
 
-افتح **Windows PowerShell** كمسؤول (**Run as Administrator**) والصق الأمر التالي:
+### 1. المثبّت الرسمي على ويندوز *(موصى به للجهاز الأساسي)*
+نزّل **`Setup_Win11Cleaner.exe`** من صفحة [آخر إصدار (GitHub Releases)](https://github.com/maahmd/Win11_PostFormat_Cleaner_v13_CS/releases/latest) وثبّته كأي برنامج عادي:
+- يثبّت البرنامج في مسار ثابت (`C:\Program Files\Win11Cleaner`) لضمان ثبات **التنظيف التلقائي المجدول**.
+- يضيف اختصاراً في قائمة ابدأ وعلى سطح المكتب، ويظهر في **«التطبيقات المثبّتة»**.
+- يحفظ الإعدادات والنسخ الاحتياطية والسجلات بأمان في **`C:\ProgramData\Win11Cleaner`** حتى لا تُمسح عند أي تحديث أو ترقية.
+- عند إلغاء التثبيت، يحذف تلقائياً مهمة `Task Scheduler` ويُبقي نسخك الاحتياطية محفوظة.
+
+### 2. النسخة المحمولة (`Portable`) أو التشغيل السريع بعد الفرمتة (One-Liner)
+يمكنك تنزيل **`Win11Cleaner.exe`** مباشرةً (تعمل من أي مجلد أو فلاشة وتحفظ بياناتها بجانب الملف)، أو فتح **Windows PowerShell** كمسؤول (**Run as Administrator**) ولصق الأمر التالي:
 
 ```powershell
 irm "https://raw.githubusercontent.com/maahmd/Win11_PostFormat_Cleaner_v13_CS/main/Install_Online.ps1" | iex
