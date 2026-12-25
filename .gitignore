@@ -10,7 +10,8 @@ Backups/
 Logs/
 *.user
 
-# Upstream check temp report & Python cache
+# Upstream check temp reports & Python cache
 missing_report.md
+upstream_features_report.md
 __pycache__/
 

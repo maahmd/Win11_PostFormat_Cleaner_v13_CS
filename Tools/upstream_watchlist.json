@@ -1,0 +1,75 @@
+{
+  "updated_at": "2026-12-25",
+  "sources": [
+    {
+      "repo": "ChrisTitusTech/winutil",
+      "name": "WinUtil (Chris Titus Tech)",
+      "focus_ar": "تعديلات النظام والخدمات والخصوصية والأداء",
+      "track_mode": "release",
+      "default_branch": "main",
+      "last_reviewed_tag": "26.12.13",
+      "last_reviewed_sha": "aae45786e58737aa1eb8d6694d20100178a07895",
+      "last_reviewed_date": "2026-12-13"
+    },
+    {
+      "repo": "Raphire/Win11Debloat",
+      "name": "Win11Debloat",
+      "focus_ar": "تطبيقات ويندوز 11 وتعديلات 25H2/26H2 والخصوصية",
+      "track_mode": "release",
+      "default_branch": "master",
+      "last_reviewed_tag": "2026.12.09",
+      "last_reviewed_sha": "44f1731cbd5b5b45cd572c4faf2543194e4807c4",
+      "last_reviewed_date": "2026-12-09"
+    },
+    {
+      "repo": "hellzerg/optimizer",
+      "name": "Optimizer",
+      "focus_ar": "أداة C# للخصوصية والأمان وتعديلات الريجستري والشبكة",
+      "track_mode": "release",
+      "default_branch": "master",
+      "last_reviewed_tag": "18.1",
+      "last_reviewed_sha": "a01ddd969f97a4e9fb6bac0a7b4861fb2673233f",
+      "last_reviewed_date": "2026-12-19"
+    },
+    {
+      "repo": "memstechtips/Winhance",
+      "name": "Winhance",
+      "focus_ar": "تطبيق C# WPF لتحسين وضبط ويندوز 11 الحديث",
+      "track_mode": "release",
+      "default_branch": "main",
+      "last_reviewed_tag": "v26.12.20",
+      "last_reviewed_sha": "5c2b70091b70e5ab654055ad667cd2bf2b56d4fe",
+      "last_reviewed_date": "2026-12-20"
+    },
+    {
+      "repo": "zoicware/RemoveWindowsAI",
+      "name": "RemoveWindowsAI",
+      "focus_ar": "حذف وقفل كل ميزات الذكاء الاصطناعي (Copilot / Gaming & Edge Copilot / Recall / Click to Do)",
+      "track_mode": "commits",
+      "default_branch": "main",
+      "last_reviewed_tag": "",
+      "last_reviewed_sha": "c1c6288b8a319be72db04cd6ddf263c7401053e5",
+      "last_reviewed_date": "2026-12-24"
+    },
+    {
+      "repo": "farag2/Sophia-Script-for-Windows",
+      "name": "Sophia Script for Windows",
+      "focus_ar": "المرجع الذهبي لتعديلات الريجستري الرسمية والآمنة 100%",
+      "track_mode": "release",
+      "default_branch": "main",
+      "last_reviewed_tag": "8.2.0",
+      "last_reviewed_sha": "02cdc7ded96cde8dd10953aa0e97ac00eb88c53b",
+      "last_reviewed_date": "2026-12-20"
+    },
+    {
+      "repo": "ShadowWhisperer/Remove-MS-Edge",
+      "name": "Remove-MS-Edge",
+      "focus_ar": "التخصص الدقيق في حذف Microsoft Edge وتجاوز قيوده الجديدة",
+      "track_mode": "release_or_commits",
+      "default_branch": "main",
+      "last_reviewed_tag": "2.3",
+      "last_reviewed_sha": "79146734e1b901d7709357bcb8c177475d672084",
+      "last_reviewed_date": "2026-10-30"
+    }
+  ]
+}

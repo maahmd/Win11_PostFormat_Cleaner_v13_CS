@@ -1,4 +1,4 @@
-name: Weekly Sync New Apps (Win11Debloat + Winhance)
+name: Weekly Upstream Sync & Features Radar (7 Sources)
 
 on:
   schedule:
@@ -98,4 +98,75 @@ jobs:
                 body
               });
               core.info(`Created issue #${created.data.number}`);
+            }
+
+      - name: Check 7 upstream projects for new features & releases
+        id: features
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python Tools/check_upstream_features.py
+
+      - name: Create, update, or close Features Radar Issue
+        uses: actions/github-script@v9
+        env:
+          FEATURES_UPDATES_COUNT: ${{ steps.features.outputs.count || 0 }}
+        with:
+          script: |
+            const fs = require('fs');
+            const count = Number(process.env.FEATURES_UPDATES_COUNT || 0);
+            const marker = '<!-- upstream-features-radar -->';
+
+            const openIssues = await github.paginate(github.rest.issues.listForRepo, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              per_page: 50
+            });
+
+            const existing = openIssues.find(i =>
+              !i.pull_request &&
+              ((i.body && i.body.includes(marker)) || i.title.startsWith('رادار الميزات والإصدارات الجديدة'))
+            );
+
+            if (count === 0) {
+              core.info('All 7 upstream sources match Tools/upstream_watchlist.json.');
+              if (existing) {
+                await github.rest.issues.createComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: existing.number,
+                  body: 'تمت مراجعة وتحديث جميع المصادر السبعة في `Tools/upstream_watchlist.json`، لذا أُغلقت هذه التذكرة تلقائياً.'
+                });
+                await github.rest.issues.update({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: existing.number,
+                  state: 'closed'
+                });
+              }
+              return;
+            }
+
+            const body = fs.readFileSync('upstream_features_report.md', 'utf8');
+            const title = `رادار الميزات والإصدارات الجديدة (${count}) — 7 مصادر عالمية`;
+
+            if (existing) {
+              if (existing.body !== body || existing.title !== title) {
+                await github.rest.issues.update({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: existing.number,
+                  title,
+                  body
+                });
+              }
+              core.info(`Updated features radar issue #${existing.number}`);
+            } else {
+              const created = await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title,
+                body
+              });
+              core.info(`Created features radar issue #${created.data.number}`);
             }
