@@ -89,8 +89,8 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             ? $"Win11 Post-Format Cleaner & System Control — v{App.AppVersion} | {App.AuthorName}"
             : $"منظّف ومتحكّم ويندوز 11 بعد الفرمتة — v{App.AppVersion} | {App.AuthorName}";
         mainTitleBar.Title = L.IsEn
-            ? $"Win11 Post-Format Cleaner & System Control — v{App.AppVersion} | {App.AuthorName}"
-            : $"منظّف ومتحكّم ويندوز 11 بعد الفرمتة — الإصدار v{App.AppVersion} | {App.AuthorName}";
+            ? $"Win11 Post-Format Cleaner — v{App.AppVersion} | {App.AuthorName}"
+            : $"منظّف ويندوز 11 الشامل — v{App.AppVersion} | {App.AuthorName}";
         txtSidebarVer.Text = $"v{App.AppVersion}  •  {(RuntimePaths.IsInstalledMode ? L.T("مثبّت (Installed)", "Installed") : L.T("محمول (Portable)", "Portable"))}";
 
         btnToggleLang.Content = L.IsEn ? "العربية" : "English";
@@ -196,10 +196,15 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     private void ApplyTheme(bool isDark)
     {
         FluentCard.IsDarkTheme = isDark;
+        var theme = isDark ? ApplicationTheme.Dark : ApplicationTheme.Light;
         ApplicationThemeManager.Apply(
-            isDark ? ApplicationTheme.Dark : ApplicationTheme.Light,
+            theme,
             Wpf.Ui.Controls.WindowBackdropType.Mica,
-            true);
+            false);
+        ApplicationAccentColorManager.Apply(
+            isDark ? Color.FromRgb(59, 130, 246) : Color.FromRgb(37, 99, 235),
+            theme,
+            false);
 
         if (iconTheme != null)
         {
@@ -740,13 +745,21 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     {
         if (!upd.HasAppUpdate) return;
         _pendingUpdate = upd;
-        string notes = (upd.Changelog ?? "").Replace("**", "").Split('\n')[0].Trim();
-        if (notes.Length > 70) notes = notes[..70] + "...";
-        string prefix = L.T(
-            $"يتوفر إصدار جديد: v{upd.RemoteVersion} (الحالي: v{App.AppVersion})",
-            $"New version available: v{upd.RemoteVersion} (Current: v{App.AppVersion})");
-        txtUpdateBannerMsg.Text = string.IsNullOrEmpty(notes) ? prefix : $"{prefix} — {notes}";
+        string notes = (upd.Changelog ?? "")
+            .Replace("**", "")
+            .Replace("`", "")
+            .Split('\n')[0]
+            .Trim();
+        txtUpdateBannerTitle.Text = L.T(
+            $"يتوفر إصدار جديد: v{upd.RemoteVersion}  (الإصدار الحالي: v{App.AppVersion})",
+            $"New version available: v{upd.RemoteVersion}  (Current: v{App.AppVersion})");
+        txtUpdateBannerMsg.Text = notes;
+        txtUpdateBannerMsg.Visibility = string.IsNullOrEmpty(notes) ? Visibility.Collapsed : Visibility.Visible;
+
+        bool wasHidden = brdUpdateBanner.Visibility != Visibility.Visible;
         brdUpdateBanner.Visibility = Visibility.Visible;
+        if (wasHidden && IsLoaded)
+            FluentMotion.AnimatePageEnter(brdUpdateBanner);
     }
 
     private async Task RunSafetyNetAsync()
@@ -1249,6 +1262,106 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         });
     }
 
+    private void BtnDismissUpdateBanner_Click(object sender, RoutedEventArgs e)
+    {
+        brdUpdateBanner.Visibility = Visibility.Collapsed;
+    }
+
+    private void BtnUpdateDetails_Click(object sender, RoutedEventArgs e)
+    {
+        if (_pendingUpdate == null) return;
+        string body = !string.IsNullOrWhiteSpace(_pendingUpdate.FullChangelog)
+            ? _pendingUpdate.FullChangelog
+            : _pendingUpdate.Changelog;
+        if (string.IsNullOrWhiteSpace(body))
+            body = L.T("لا تتوفر ملاحظات إضافية لهذا الإصدار.", "No additional release notes were provided.");
+
+        var dlg = new Wpf.Ui.Controls.FluentWindow
+        {
+            Owner = this,
+            Width = 680,
+            Height = 480,
+            MinWidth = 520,
+            MinHeight = 360,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            WindowBackdropType = Wpf.Ui.Controls.WindowBackdropType.Mica,
+            WindowCornerPreference = Wpf.Ui.Controls.WindowCornerPreference.Round,
+            ExtendsContentIntoTitleBar = true,
+            FlowDirection = FlowDirection,
+            FontFamily = FontFamily,
+            Title = L.T($"ما الجديد في الإصدار v{_pendingUpdate.RemoteVersion}", $"What's New in v{_pendingUpdate.RemoteVersion}")
+        };
+
+        var root = new Grid();
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+        var titleBar = new Wpf.Ui.Controls.TitleBar
+        {
+            Title = dlg.Title,
+            ShowMinimize = false,
+            ShowMaximize = false,
+            ShowClose = true,
+            Height = 36
+        };
+        Grid.SetRow(titleBar, 0);
+        root.Children.Add(titleBar);
+
+        var bodyBox = new TextBox
+        {
+            Text = body,
+            IsReadOnly = true,
+            TextWrapping = TextWrapping.Wrap,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            Background = Resources["BgCard"] as Brush,
+            Foreground = Resources["FgPrimary"] as Brush,
+            BorderBrush = Resources["BorderCard"] as Brush,
+            BorderThickness = new Thickness(1),
+            Padding = new Thickness(14, 12, 14, 12),
+            Margin = new Thickness(16, 10, 16, 10),
+            FontSize = 13
+        };
+        Grid.SetRow(bodyBox, 1);
+        root.Children.Add(bodyBox);
+
+        var footer = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Margin = new Thickness(16, 4, 16, 14)
+        };
+
+        if (!string.IsNullOrWhiteSpace(_pendingUpdate.ReleasePageUrl))
+        {
+            var btnOpenWeb = new Wpf.Ui.Controls.Button
+            {
+                Content = L.T("فتح الصفحة على GitHub", "Open on GitHub"),
+                Icon = new Wpf.Ui.Controls.SymbolIcon(Wpf.Ui.Controls.SymbolRegular.GlobeArrowUp20),
+                Appearance = Wpf.Ui.Controls.ControlAppearance.Secondary,
+                Margin = new Thickness(0, 0, 8, 0),
+                Padding = new Thickness(12, 6, 12, 6)
+            };
+            btnOpenWeb.Click += (_, _) => ProcessHelper.LaunchDetached(_pendingUpdate.ReleasePageUrl);
+            footer.Children.Add(btnOpenWeb);
+        }
+
+        var btnClose = new Wpf.Ui.Controls.Button
+        {
+            Content = L.T("إغلاق", "Close"),
+            Appearance = Wpf.Ui.Controls.ControlAppearance.Primary,
+            Padding = new Thickness(16, 6, 16, 6)
+        };
+        btnClose.Click += (_, _) => dlg.Close();
+        footer.Children.Add(btnClose);
+
+        Grid.SetRow(footer, 2);
+        root.Children.Add(footer);
+
+        dlg.Content = root;
+        dlg.ShowDialog();
+    }
+
     private async void BtnApplySelfUpdate_Click(object sender, RoutedEventArgs e)
     {
         if (_pendingUpdate == null) return;
@@ -1269,7 +1382,11 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
                 (pct, msg) =>
                 {
                     SetProgress(pct, 100, msg, indeterminate: false);
-                    Dispatcher.InvokeAsync(() => txtUpdateBannerMsg.Text = msg);
+                    Dispatcher.InvokeAsync(() =>
+                    {
+                        txtUpdateBannerMsg.Visibility = Visibility.Visible;
+                        txtUpdateBannerMsg.Text = msg;
+                    });
                 });
             if (ok)
             {

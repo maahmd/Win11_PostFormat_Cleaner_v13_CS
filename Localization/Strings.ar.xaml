@@ -14,23 +14,25 @@
     <sys:String x:Key="S_NavApps">الماسح الحي للتطبيقات</sys:String>
     <sys:String x:Key="S_NavTweaks">التحكم بالنظام (30)</sys:String>
     <sys:String x:Key="S_NavCleanup">التنظيف العميق والتشخيص</sys:String>
-    <sys:String x:Key="S_NavProfile">البروفايل، النسخ وGitHub</sys:String>
+    <sys:String x:Key="S_NavProfile">البروفايل والنسخ والتحديث</sys:String>
     <sys:String x:Key="S_BtnUpdateNow">تحديث الآن</sys:String>
+    <sys:String x:Key="S_BtnUpdateDetails">ما الجديد؟</sys:String>
+    <sys:String x:Key="S_BtnDismissBannerTip">إخفاء تنبيه التحديث مؤقتاً</sys:String>
     <sys:String x:Key="S_SidebarHealthLabel">مراقبة النظام الحية</sys:String>
     <sys:String x:Key="S_LogConsoleLabel">سجل العمليات الحي</sys:String>
 
     <!-- Page 0: Policies & Drift -->
     <sys:String x:Key="S_PolTitle">إزالة Edge والأقفال الأساسية + كاشف التراجع</sys:String>
-    <sys:String x:Key="S_PolSubtitle">اجتثاث آمن لـ Edge خارج أوروبا (مع حماية WebView2 100%)، وأقفال الخصوصية والذكاء الاصطناعي مع كاشف تراجع لـ 12 بنداً.</sys:String>
-    <sys:String x:Key="S_PolGroupBrowser">المتصفح والذاكرة التفاعلية (Edge وRecall)</sys:String>
-    <sys:String x:Key="S_PolGroupAi">الذكاء الاصطناعي والخدمات الخلفية (AI وCloud)</sys:String>
+    <sys:String x:Key="S_PolSubtitle">اجتثاث آمن لـ Edge خارج أوروبا (مع حماية WebView2 بنسبة 100%)، وأقفال الخصوصية والذكاء الاصطناعي مع كاشف تراجع لـ 12 بنداً.</sys:String>
+    <sys:String x:Key="S_PolGroupBrowser">المتصفح والذاكرة التفاعلية (Edge + Recall)</sys:String>
+    <sys:String x:Key="S_PolGroupAi">الذكاء الاصطناعي والخدمات الخلفية (AI + Cloud)</sys:String>
     <sys:String x:Key="S_BtnApplyPolicies">تطبيق الأقفال وحذف Edge الآن</sys:String>
     <sys:String x:Key="S_ChkRemoveEdge">حذف Microsoft Edge بالكامل (يبقي WebView2 سليماً)</sys:String>
-    <sys:String x:Key="S_ChkBlockEdge">قفل منع عودة Edge تلقائياً (Windows Update وEdgeUpdate)</sys:String>
+    <sys:String x:Key="S_ChkBlockEdge">قفل منع عودة Edge تلقائياً (Windows Update + EdgeUpdate)</sys:String>
     <sys:String x:Key="S_ChkCleanOldIfeo">تنظيف بقايا IFEO وتحويل كروم القديمة</sys:String>
     <sys:String x:Key="S_ChkRecallLock">قفل وتعطيل Windows Recall (منع حفظ لقطات الشاشة)</sys:String>
-    <sys:String x:Key="S_ChkWidgetsLock">حذف Widgets مع قفل السياسة (TaskbarDa=0 وDsh)</sys:String>
-    <sys:String x:Key="S_ChkCopilotLock">حذف Copilot وقفل 2026 وCopilotRuntime وإخفاء اسأل Copilot</sys:String>
+    <sys:String x:Key="S_ChkWidgetsLock">حذف Widgets مع قفل السياسة (TaskbarDa=0 + Dsh)</sys:String>
+    <sys:String x:Key="S_ChkCopilotLock">حذف Copilot وقفل CopilotRuntime (2026) وإخفاء اسأل Copilot</sys:String>
     <sys:String x:Key="S_ChkOneDriveLock">حذف OneDrive مع قفل المزامنة (يحفظ ملفاتك المحلية)</sys:String>
     <sys:String x:Key="S_ChkAISvcLock">تحويل WSAIFabricSvc إلى Manual (يوفّر 2–8 GB رام خامل)</sys:String>
     <sys:String x:Key="S_ChkClickToDoLock">قفل وتعطيل Click to Do (التحليل التفاعلي للشاشة)</sys:String>
@@ -77,8 +79,8 @@
 
     <sys:String x:Key="S_CleanOptsTitle">خيارات التنظيف العميق الآمن</sys:String>
     <sys:String x:Key="S_BtnRunDeepClean">تنفيذ التنظيف العميق الآن</sys:String>
-    <sys:String x:Key="S_ChkCleanTempWU">تنظيف الملفات المؤقتة (%TEMP% وWindows\Temp) وذاكرة تنزيل تحديثات ويندوز</sys:String>
-    <sys:String x:Key="S_ChkCleanShaders">تنظيف ذاكرة DirectX وNVIDIA وAMD Shader Cache (مفيد عند تقطّع الألعاب)</sys:String>
+    <sys:String x:Key="S_ChkCleanTempWU">تنظيف الملفات المؤقتة (%TEMP% + Windows\Temp) وكاش تحديثات ويندوز</sys:String>
+    <sys:String x:Key="S_ChkCleanShaders">تنظيف كاش الشيدرز (DirectX / NVIDIA / AMD) لحل تقطّع الألعاب</sys:String>
     <sys:String x:Key="S_ChkCleanDelivWer">تنظيف ذاكرة Delivery Optimization وتقارير الأعطال (WER)</sys:String>
     <sys:String x:Key="S_ChkFlushDns">مسح ذاكرة DNS (ipconfig /flushdns)</sys:String>
     <sys:String x:Key="S_ChkRunDism">تنظيف مخلفات التحديثات WinSxS عبر DISM آمن بدون /ResetBase (يستغرق 1–3 دقائق)</sys:String>
@@ -140,7 +142,7 @@
 
     <sys:String x:Key="S_Card5Title">5. حول البرنامج والمطوّر</sys:String>
     <sys:String x:Key="S_Card5Author">تطوير وإعداد: Mohamad Saad  •  البريد الإلكتروني: maahmd@gmail.com</sys:String>
-    <sys:String x:Key="S_Card5Desc">مزوّد بمزامنة أسبوعية تلقائية لتطبيقات Windows 11 النشطة من مصدري Winhance وWin11Debloat مع استبعاد التطبيقات الموقوفة.</sys:String>
+    <sys:String x:Key="S_Card5Desc">مزوّد بمزامنة أسبوعية تلقائية لتطبيقات Windows 11 النشطة من مصدري (Winhance + Win11Debloat) مع استبعاد التطبيقات الموقوفة.</sys:String>
     <sys:String x:Key="S_BtnCopyEmail">نسخ الإيميل</sys:String>
     <sys:String x:Key="S_BtnMailAuthor">مراسلة المطوّر</sys:String>
     <sys:String x:Key="S_BtnOpenGithub">صفحة المشروع على GitHub</sys:String>

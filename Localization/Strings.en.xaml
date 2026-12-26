@@ -16,6 +16,8 @@
     <sys:String x:Key="S_NavCleanup">Deep Cleanup &amp; Diagnostics</sys:String>
     <sys:String x:Key="S_NavProfile">Profile, Backups &amp; GitHub</sys:String>
     <sys:String x:Key="S_BtnUpdateNow">Update Now</sys:String>
+    <sys:String x:Key="S_BtnUpdateDetails">What's New</sys:String>
+    <sys:String x:Key="S_BtnDismissBannerTip">Dismiss update banner</sys:String>
     <sys:String x:Key="S_SidebarHealthLabel">Live System Telemetry</sys:String>
     <sys:String x:Key="S_LogConsoleLabel">Live Activity Console</sys:String>
 

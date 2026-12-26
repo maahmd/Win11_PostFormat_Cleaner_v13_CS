@@ -85,11 +85,11 @@ public static class UpdaterService
             string cleanRemote = tag.TrimStart('v', 'V');
             res.RemoteVersion = cleanRemote;
             res.ReleasePageUrl = root.TryGetProperty("html_url", out var hEl) ? (hEl.GetString() ?? "") : "";
-            res.Changelog = root.TryGetProperty("body", out var bEl)
-                ? (bEl.GetString() ?? "")
-                    .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                    .FirstOrDefault(line => !line.StartsWith('#')) ?? ""
-                : "";
+            string rawBody = root.TryGetProperty("body", out var bEl) ? (bEl.GetString() ?? "") : "";
+            res.FullChangelog = rawBody.Trim();
+            res.Changelog = rawBody
+                .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .FirstOrDefault(line => !line.StartsWith('#') && !line.StartsWith('|') && !line.StartsWith("---")) ?? "";
 
             if (root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
             {

@@ -1,4 +1,4 @@
-# Win11 Post-Format Cleaner & System Control Suite (`v13.6.0`)
+# Win11 Post-Format Cleaner & System Control Suite (`v13.6.1`)
 
 أداة أصلية متكاملة مبنية بلغة **C# + WPF-UI (.NET 8 Self-Contained Single-File EXE)** لتنظيف وضبط نظام **Windows 11 (24H2 / 25H2 / 26H2 & Insider)** بعد الفرمتة مباشرةً، بواجهة **Windows 11 Fluent 2** احترافية مع تأثيرات إضاءة متتبّعة للماوس (`Reveal Spotlight & Luminous Rim`) وحركات ضغط نابضية (`Spring Motion`)، ثنائية اللغة (**العربية RTL / English LTR** مع تبديل فوري بدون إعادة تشغيل ومظهر `Mica Dark & Light`) وأداء غير متزامن (`Async/Await`) مع قابلية تراجع كاملة `100%`.
 
