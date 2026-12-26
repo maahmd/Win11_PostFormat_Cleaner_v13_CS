@@ -2,7 +2,7 @@
                  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-                 Title="Win11 Post-Format Cleaner — v13.4.0 | Mohamad Saad"
+                 Title="Win11 Post-Format Cleaner — v13.5.0 | Mohamad Saad"
                  Icon="Assets/app.ico"
                  Height="880" Width="1230" MinHeight="740" MinWidth="1050"
                  WindowStartupLocation="CenterScreen"
@@ -87,7 +87,7 @@
 
         <!-- Native Windows 11 Mica TitleBar -->
         <ui:TitleBar x:Name="mainTitleBar" Grid.Row="0"
-                     Title="Win11 Post-Format Cleaner — v13.4.0 | Mohamad Saad"
+                     Title="Win11 Post-Format Cleaner — v13.5.0 | Mohamad Saad"
                      ShowMinimize="True" ShowMaximize="True" ShowClose="True"
                      Height="36"/>
 
@@ -107,7 +107,7 @@
                             </Border>
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="{DynamicResource S_BrandTitle}" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}"/>
-                                <TextBlock x:Name="txtSidebarVer" Text="v13.4.0" FontSize="11.5" Foreground="{DynamicResource FgSecondary}"/>
+                                <TextBlock x:Name="txtSidebarVer" Text="v13.5.0" FontSize="11.5" Foreground="{DynamicResource FgSecondary}"/>
                             </StackPanel>
                         </StackPanel>
                         <Border x:Name="brdInsiderPill" Background="{DynamicResource WarningBg}" CornerRadius="6" Padding="8,4" Margin="0,10,0,0" Visibility="Collapsed">
@@ -376,7 +376,7 @@
                         <TextBlock x:Name="txtAppsStats" Grid.Row="3" Text="..." Foreground="{DynamicResource FgSecondary}" FontSize="12" Margin="0,8,0,0"/>
                     </Grid>
 
-                    <!-- PAGE 2: System Control Tweaks (29 Reversible) -->
+                    <!-- PAGE 2: System Control Tweaks (30 Reversible) -->
                     <Grid x:Name="pageTweaks" Visibility="Collapsed">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>

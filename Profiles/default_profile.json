@@ -1,7 +1,7 @@
 {
   "SchemaVersion": "13.1",
   "ProfileName": "بروفايل التنظيف والتحكم النهائي (Winhance + OLED + Auto HDR + Insider Safe)",
-  "CreatedAt": "2026-12-24",
+  "CreatedAt": "2026-12-26",
   "Policies": {
     "RemoveEdge": true,
     "BlockEdge": true,
@@ -31,6 +31,7 @@
     "DisableVbsHvciForGaming",
     "OledColorAndAutoHdr",
     "PowerPlanAndTimersUserPrefs",
+    "DisablePcieAspmOnAc",
     "DisableModernStandbyNet",
     "DisableFastStartup",
     "DisableUacPrompts",

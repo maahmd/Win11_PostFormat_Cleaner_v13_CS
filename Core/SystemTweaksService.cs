@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.ServiceProcess;
+using System.Text.RegularExpressions;
 using Microsoft.Win32;
 using Win11Cleaner.Models;
 
@@ -9,6 +10,9 @@ namespace Win11Cleaner.Core;
 
 public static class SystemTweaksService
 {
+    private static readonly Guid SubPciExpressGuid = new("501a4d13-42af-4429-9fd1-a8218c268e20");
+    private static readonly Guid AspmSettingGuid = new("ee12f906-d277-404b-b6da-e5fa1a576df5");
+
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
     private struct MEMORYSTATUSEX
     {
@@ -25,6 +29,28 @@ public static class SystemTweaksService
 
     [DllImport("kernel32.dll", CharSet = CharSet.Auto, SetLastError = true)]
     private static extern bool GlobalMemoryStatusEx(ref MEMORYSTATUSEX lpBuffer);
+
+    [DllImport("kernel32.dll", SetLastError = false)]
+    private static extern IntPtr LocalFree(IntPtr hMem);
+
+    [DllImport("powrprof.dll", SetLastError = false)]
+    private static extern uint PowerGetActiveScheme(IntPtr userRootPowerKey, out IntPtr activePolicyGuid);
+
+    [DllImport("powrprof.dll", SetLastError = false)]
+    private static extern uint PowerReadACValueIndex(
+        IntPtr rootPowerKey,
+        ref Guid schemeGuid,
+        ref Guid subGroupOfPowerSettingsGuid,
+        ref Guid powerSettingGuid,
+        out uint acValueIndex);
+
+    [DllImport("powrprof.dll", SetLastError = false)]
+    private static extern uint PowerReadDCValueIndex(
+        IntPtr rootPowerKey,
+        ref Guid schemeGuid,
+        ref Guid subGroupOfPowerSettingsGuid,
+        ref Guid powerSettingGuid,
+        out uint dcValueIndex);
 
     public static SystemHealthSnapshot GetSystemHealthSnapshot()
     {
@@ -87,7 +113,8 @@ public static class SystemTweaksService
         new() { Id = "OledColorAndAutoHdr", CategoryAr = "شاشة OLED وHDR", CategoryEn = "OLED & HDR", TitleAr = "ضبط ألوان OLED وHDR (إيقاف ACM وCABC + تفعيل بث فيديو HDR)", TitleEn = "OLED & HDR tuning (disable ACM/CABC + enable HDR video)", IsDefault = true, NoteAr = "يحمي دقة X-Rite P3 ويقلب الفيديوهات لـ HDR تلقائياً دون HDR دائم للسطح", NoteEn = "Protects X-Rite P3 accuracy & enables HDR video streaming" },
 
         // Power, UAC, Audio, Storage & System
-        new() { Id = "PowerPlanAndTimersUserPrefs", CategoryAr = "الطاقة والأزرار", CategoryEn = "Power", TitleAr = "حزمة الطاقة الكاملة (متوازن + شاشة 5/3 + الغطاء لا شيء + PCIe Off)", TitleEn = "Full power profile (Balanced + lid do nothing + PCIe Off)", IsDefault = true, NoteAr = "يطابق Winhance: سكون بطارية 5 ساعات، زر الطاقة سكون، توفير الطاقة 30%", NoteEn = "Matches Winhance: screen 5/3 min, lid do nothing, power saver 30%" },
+        new() { Id = "PowerPlanAndTimersUserPrefs", CategoryAr = "الطاقة والأزرار", CategoryEn = "Power", TitleAr = "حزمة الطاقة الكاملة (متوازن + شاشة 5/3 + الغطاء لا شيء + توفير 30%)", TitleEn = "Full power profile (Balanced + screen 5/3 + lid do nothing + 30% saver)", IsDefault = true, NoteAr = "يطابق Winhance: سكون بطارية 5 ساعات، زر الطاقة سكون، توفير الطاقة 30%", NoteEn = "Matches Winhance: screen 5/3 min, lid do nothing, power saver 30%" },
+        new() { Id = "DisablePcieAspmOnAc", CategoryAr = "الطاقة والأداء", CategoryEn = "Power & Perf", TitleAr = "تعطيل توفير طاقة PCIe (ASPM = Off) على الشاحن فقط", TitleEn = "Disable PCIe Link State Power Management (ASPM = Off) on AC only", IsDefault = true, NoteAr = "يضبط AC=0 (أقصى ثبات وأداء لـ NVMe وكرت الشاشة على الشاحن) ويبقي توفير الطاقة على البطارية", NoteEn = "Sets AC=0 (max NVMe/GPU stability when plugged in) while preserving battery power saving on DC" },
         new() { Id = "DisableModernStandbyNet", CategoryAr = "طاقة اللابتوب", CategoryEn = "Laptop Power", TitleAr = "تعطيل الشبكة في السكون الحديث (S0 Disconnected عبر powercfg)", TitleEn = "Disable network in Modern Standby (S0 Disconnected)", IsDefault = true, NoteAr = "يمنع استنزاف البطارية والحرارة أثناء السكون دون إقفال واجهة الطاقة", NoteEn = "Prevents battery drain & heat in sleep without locking power UI" },
         new() { Id = "DisableFastStartup", CategoryAr = "الإقلاع واللابتوب", CategoryEn = "Boot & Laptop", TitleAr = "تعطيل الإقلاع السريع الهجين (Fast Startup) مع إبقاء السبات", TitleEn = "Disable Fast Startup (keeps Hibernate enabled)", IsDefault = true, NoteAr = "إغلاق نظيف للنواة والتعريفات يمنع تعليق التعريفات دون إلغاء Hibernate", NoteEn = "Clean kernel shutdown prevents driver glitches while keeping Hibernate" },
         new() { Id = "DisableUacPrompts", CategoryAr = "التحكم (UAC)", CategoryEn = "UAC", TitleAr = "ضبط مستوى UAC على «عدم الإعلام» (مع إبقاء EnableLUA=1 للمتجر)", TitleEn = "Set UAC to Never Notify (keeps EnableLUA=1 for Store)", IsDefault = true, NoteAr = "يزيل نوافذ تنبيه UAC تماماً دون كسر متجر مايكروسوفت وتطبيقات ويندوز", NoteEn = "Removes UAC prompts without breaking Microsoft Store apps" },
@@ -182,6 +209,7 @@ public static class SystemTweaksService
                 RegistryHelper.GetInt(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\VideoSettings", "EnableHDRForPlayback") == 1,
 
             "PowerPlanAndTimersUserPrefs" => await CheckPowerPlanAppliedAsync(),
+            "DisablePcieAspmOnAc" => await CheckPcieAspmAcOnlyOffAsync(),
             "DisableModernStandbyNet" => await CheckModernStandbyNetOffAsync(),
 
             "DisableFastStartup" =>
@@ -230,6 +258,54 @@ public static class SystemTweaksService
         var mon = await ProcessHelper.RunAsync("powercfg.exe", "/query SCHEME_CURRENT SUB_VIDEO VIDEOIDLE", 10_000);
         return lid.StdOut.Contains("0x00000000", StringComparison.OrdinalIgnoreCase) &&
                mon.StdOut.Contains("0x0000012c", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static async Task<(uint? Ac, uint? Dc)> TryReadPcieAspmIndexesAsync()
+    {
+        try
+        {
+            if (PowerGetActiveScheme(IntPtr.Zero, out IntPtr schemePtr) == 0 && schemePtr != IntPtr.Zero)
+            {
+                try
+                {
+                    Guid scheme = Marshal.PtrToStructure<Guid>(schemePtr);
+                    Guid sub = SubPciExpressGuid;
+                    Guid setting = AspmSettingGuid;
+
+                    uint? ac = PowerReadACValueIndex(IntPtr.Zero, ref scheme, ref sub, ref setting, out uint acVal) == 0 ? acVal : null;
+                    uint? dc = PowerReadDCValueIndex(IntPtr.Zero, ref scheme, ref sub, ref setting, out uint dcVal) == 0 ? dcVal : null;
+                    if (ac.HasValue || dc.HasValue)
+                        return (ac, dc);
+                }
+                finally
+                {
+                    LocalFree(schemePtr);
+                }
+            }
+        }
+        catch { }
+
+        // Locale-independent fallback: last two 0xXXXXXXXX indices in powercfg /query are always AC then DC
+        try
+        {
+            var q = await ProcessHelper.RunAsync("powercfg.exe", "/query SCHEME_CURRENT SUB_PCIEXPRESS ee12f906-d277-404b-b6da-e5fa1a576df5", 10_000);
+            var matches = Regex.Matches(q.StdOut, @"0x([0-9a-fA-F]{8})");
+            if (matches.Count >= 2)
+            {
+                uint acVal = Convert.ToUInt32(matches[^2].Groups[1].Value, 16);
+                uint dcVal = Convert.ToUInt32(matches[^1].Groups[1].Value, 16);
+                return (acVal, dcVal);
+            }
+        }
+        catch { }
+
+        return (null, null);
+    }
+
+    private static async Task<bool> CheckPcieAspmAcOnlyOffAsync()
+    {
+        var (ac, dc) = await TryReadPcieAspmIndexesAsync();
+        return ac == 0 && (!dc.HasValue || dc.Value != 0);
     }
 
     private static async Task<bool> CheckModernStandbyNetOffAsync()
@@ -579,8 +655,6 @@ public static class SystemTweaksService
                             "/setdcvalueindex SCHEME_CURRENT SUB_BUTTONS 96996bc0-ad50-47ec-923b-6f41874dd9eb 1",
                             "/setacvalueindex SCHEME_CURRENT SUB_BUTTONS 5ca83367-6e45-459f-a27b-476b1d01c936 0",
                             "/setdcvalueindex SCHEME_CURRENT SUB_BUTTONS 5ca83367-6e45-459f-a27b-476b1d01c936 0",
-                            "/setacvalueindex SCHEME_CURRENT SUB_PCIEXPRESS ee12f906-d277-404b-b6da-e5fa1a576df5 0",
-                            "/setdcvalueindex SCHEME_CURRENT SUB_PCIEXPRESS ee12f906-d277-404b-b6da-e5fa1a576df5 0",
                             "/setacvalueindex SCHEME_CURRENT SUB_PROCESSOR 94d3a615-a999-461e-9262-1231637e728b 1",
                             "/setdcvalueindex SCHEME_CURRENT SUB_PROCESSOR 94d3a615-a999-461e-9262-1231637e728b 0",
                             "/setdcvalueindex SCHEME_CURRENT SUB_ENERGYSAVER ESBATTTHRESHOLD 30",
@@ -602,6 +676,35 @@ public static class SystemTweaksService
                         RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\FlyoutMenuSettings", "ShowHibernateOption", 0, log);
                     else
                         RegistryHelper.DeleteValue(Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\FlyoutMenuSettings", "ShowHibernateOption");
+                    break;
+                }
+                case "DisablePcieAspmOnAc":
+                {
+                    if (apply)
+                    {
+                        await ProcessHelper.RunAsync("powercfg.exe", "/setacvalueindex SCHEME_CURRENT SUB_PCIEXPRESS ee12f906-d277-404b-b6da-e5fa1a576df5 0", 15_000);
+                        // Preserve battery (DC) power savings; if an older build had forced DC=0, restore Windows default (2 = Maximum power savings)
+                        var (_, dc) = await TryReadPcieAspmIndexesAsync();
+                        if (dc == 0)
+                        {
+                            await ProcessHelper.RunAsync("powercfg.exe", "/setdcvalueindex SCHEME_CURRENT SUB_PCIEXPRESS ee12f906-d277-404b-b6da-e5fa1a576df5 2", 15_000);
+                            dc = 2;
+                        }
+                        await ProcessHelper.RunAsync("powercfg.exe", "/setactive SCHEME_CURRENT", 15_000);
+                        log?.Invoke(L.T(
+                            $"[تم] تم تعطيل PCIe ASPM على الشاحن فقط (AC=0 Off)، مع الحفاظ على توفير الطاقة للبطارية (DC={dc?.ToString() ?? "افتراضي"}).",
+                            $"[OK] Disabled PCIe ASPM on AC power only (AC=0 Off), keeping battery power savings on DC (DC={dc?.ToString() ?? "default"})."));
+                    }
+                    else
+                    {
+                        // Restore Windows 11 Balanced defaults: AC=1 (Moderate), DC=2 (Maximum power savings)
+                        await ProcessHelper.RunAsync("powercfg.exe", "/setacvalueindex SCHEME_CURRENT SUB_PCIEXPRESS ee12f906-d277-404b-b6da-e5fa1a576df5 1", 15_000);
+                        await ProcessHelper.RunAsync("powercfg.exe", "/setdcvalueindex SCHEME_CURRENT SUB_PCIEXPRESS ee12f906-d277-404b-b6da-e5fa1a576df5 2", 15_000);
+                        await ProcessHelper.RunAsync("powercfg.exe", "/setactive SCHEME_CURRENT", 15_000);
+                        log?.Invoke(L.T(
+                            "[تم] تمت استعادة إعدادات PCIe ASPM الافتراضية لويندوز (الشاحن AC=1 متوسط، البطارية DC=2 أقصى توفير).",
+                            "[OK] Restored Windows Balanced PCIe ASPM defaults (AC=1 Moderate, DC=2 Maximum power savings)."));
+                    }
                     break;
                 }
                 case "DisableModernStandbyNet":

@@ -602,9 +602,11 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     private void UpdateTweaksStats()
     {
         int applied = _tweaks.Count(t => t.IsApplied);
+        int rec = _tweaks.Count(t => t.IsDefault);
+        int opt = _tweaks.Count - rec;
         txtTweaksStats.Text = L.T(
-            $"المطبّق حالياً على جهازك: {applied} من أصل {_tweaks.Count} تعديلاً (25 موصى به + 4 اختياري).",
-            $"Currently applied on this PC: {applied} of {_tweaks.Count} tweaks (25 recommended + 4 optional).");
+            $"المطبّق حالياً على جهازك: {applied} من أصل {_tweaks.Count} تعديلاً ({rec} موصى به + {opt} اختياري).",
+            $"Currently applied on this PC: {applied} of {_tweaks.Count} tweaks ({rec} recommended + {opt} optional).");
     }
 
     private bool FilterTweakPredicate(object obj)
@@ -812,9 +814,14 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
     private void BtnSelectRecommendedTweaks_Click(object sender, RoutedEventArgs e)
     {
-        foreach (var t in _tweaks) t.Selected = t.IsDefault;
-        AppendLog(L.T("[تم] تم تحديد التعديلات الـ 25 الموصى بها حسب بروفايلك.",
-                      "[OK] Selected the 25 recommended tweaks from your profile."));
+        int rec = 0;
+        foreach (var t in _tweaks)
+        {
+            t.Selected = t.IsDefault;
+            if (t.IsDefault) rec++;
+        }
+        AppendLog(L.T($"[تم] تم تحديد التعديلات الـ {rec} الموصى بها حسب بروفايلك.",
+                      $"[OK] Selected the {rec} recommended tweaks from your profile."));
     }
 
     private async void BtnRestartExplorer_Click(object sender, RoutedEventArgs e)

@@ -12,7 +12,7 @@
     <sys:String x:Key="S_EmailCopyTip">اضغط لنسخ البريد الإلكتروني</sys:String>
     <sys:String x:Key="S_NavPolicies">الأقفال وفحص التراجع</sys:String>
     <sys:String x:Key="S_NavApps">الماسح الحي للتطبيقات</sys:String>
-    <sys:String x:Key="S_NavTweaks">التحكم بالنظام (29)</sys:String>
+    <sys:String x:Key="S_NavTweaks">التحكم بالنظام (30)</sys:String>
     <sys:String x:Key="S_NavCleanup">التنظيف العميق والتشخيص</sys:String>
     <sys:String x:Key="S_NavProfile">البروفايل، النسخ وGitHub</sys:String>
     <sys:String x:Key="S_BtnUpdateNow">تحديث الآن</sys:String>
@@ -51,12 +51,12 @@
     <sys:String x:Key="S_BtnClearApps">إلغاء التحديد</sys:String>
 
     <!-- Page 2: System Tweaks -->
-    <sys:String x:Key="S_TweaksTitle">التحكم بالنظام وتخصيصاتك (29 تعديلاً قابلاً للعكس 100%)</sys:String>
-    <sys:String x:Key="S_TweaksSubtitle">بروفايلك المعتمد (OLED + Auto HDR + حزمة الطاقة + UAC + 26H2) — زر «تحديد الموصى به» يحدّد اختياراتك الـ 25 فوراً.</sys:String>
+    <sys:String x:Key="S_TweaksTitle">التحكم بالنظام وتخصيصاتك (30 تعديلاً قابلاً للعكس 100%)</sys:String>
+    <sys:String x:Key="S_TweaksSubtitle">بروفايلك المعتمد (OLED + Auto HDR + حزمة الطاقة + ASPM + UAC + 26H2) — زر «تحديد الموصى به» يحدّد اختياراتك الـ 26 فوراً.</sys:String>
     <sys:String x:Key="S_BtnApplyTweaks">تطبيق التعديلات المحددة</sys:String>
-    <sys:String x:Key="S_SearchTweaksPlaceholder">ابحث في التعديلات (HDR، الطاقة، UAC...)</sys:String>
+    <sys:String x:Key="S_SearchTweaksPlaceholder">ابحث في التعديلات (HDR، ASPM، الطاقة، UAC...)</sys:String>
     <sys:String x:Key="S_BtnDetectTweaks">فحص المطبّق</sys:String>
-    <sys:String x:Key="S_BtnSelectRecTweaks">تحديد الموصى به (25)</sys:String>
+    <sys:String x:Key="S_BtnSelectRecTweaks">تحديد الموصى به (26)</sys:String>
     <sys:String x:Key="S_BtnUndoTweaks">تراجع عن المحدد</sys:String>
     <sys:String x:Key="S_BtnRestartExplorer">إعادة تشغيل Explorer</sys:String>
 
@@ -124,7 +124,7 @@
     <sys:String x:Key="S_BtnOpenBackups">فتح مجلد النسخ الاحتياطية</sys:String>
 
     <sys:String x:Key="S_Card3Title">3. بروفايل التنظيف والتحكم الشامل (ملف واحد لما بعد الفرمتة)</sys:String>
-    <sys:String x:Key="S_Card3Desc">يحفظ جميع الأقفال + التطبيقات المحذوفة + تعديلات النظام الـ 29، مع حفظ تقرير مقارنة تلقائي (قبل ← بعد) في مجلد Logs.</sys:String>
+    <sys:String x:Key="S_Card3Desc">يحفظ جميع الأقفال + التطبيقات المحذوفة + تعديلات النظام الـ 30، مع حفظ تقرير مقارنة تلقائي (قبل ← بعد) في مجلد Logs.</sys:String>
     <sys:String x:Key="S_BtnExportProf">تصدير البروفايل (JSON)</sys:String>
     <sys:String x:Key="S_BtnImportProf">استيراد بروفايل...</sys:String>
     <sys:String x:Key="S_BtnCopySilent">نسخ أمر التشغيل الصامت (CLI)</sys:String>
