@@ -11,6 +11,7 @@ using Microsoft.Win32;
 using Wpf.Ui.Appearance;
 using Win11Cleaner.Core;
 using Win11Cleaner.Models;
+using Win11Cleaner.UI;
 
 namespace Win11Cleaner;
 
@@ -30,6 +31,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     private string? _lastDbVersion;
     private ScheduledTaskStatus? _lastSchedStatus;
     private Task? _startupLoadTask;
+    private FrameworkElement? _activePage;
     private bool _isBusy;
     private bool _logExpanded = true;
     private bool _suppressDangerCheck;
@@ -92,9 +94,20 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         txtSidebarVer.Text = $"v{App.AppVersion}  •  {(RuntimePaths.IsInstalledMode ? L.T("مثبّت (Installed)", "Installed") : L.T("محمول (Portable)", "Portable"))}";
 
         btnToggleLang.Content = L.IsEn ? "العربية" : "English";
-        btnToggleLog.Content = _logExpanded
+        txtToggleLog.Text = _logExpanded
             ? L.T("إخفاء السجل", "Hide Log")
             : L.T("إظهار السجل", "Show Log");
+        iconToggleLog.Symbol = _logExpanded
+            ? Wpf.Ui.Controls.SymbolRegular.ChevronDown20
+            : Wpf.Ui.Controls.SymbolRegular.ChevronUp20;
+        txtBadgeTweaksNav.Text = _tweaks.Count > 0 ? _tweaks.Count.ToString() : "30";
+
+        if (IsLoaded && navActivePill != null && navRailHost != null)
+        {
+            _ = Dispatcher.InvokeAsync(
+                () => FluentMotion.AnimateNavPill(navActivePill, GetActiveNavButton(), navRailHost, instant: true),
+                System.Windows.Threading.DispatcherPriority.Loaded);
+        }
 
         if (!_isBusy)
             txtAsyncStatus.Text = L.T("جاهز — تطبيق C# أصلي غير متزامن (Async/Await)", "Ready — Native async C# app (Async/Await)");
@@ -182,46 +195,92 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
     private void ApplyTheme(bool isDark)
     {
+        FluentCard.IsDarkTheme = isDark;
         ApplicationThemeManager.Apply(
             isDark ? ApplicationTheme.Dark : ApplicationTheme.Light,
             Wpf.Ui.Controls.WindowBackdropType.Mica,
             true);
 
+        if (iconTheme != null)
+        {
+            iconTheme.Symbol = isDark
+                ? Wpf.Ui.Controls.SymbolRegular.WeatherSunny20
+                : Wpf.Ui.Controls.SymbolRegular.WeatherMoon20;
+        }
+
         static SolidColorBrush BrushOf(string hex) => (SolidColorBrush)new BrushConverter().ConvertFromString(hex)!;
         if (isDark)
         {
-            Resources["BgNav"] = BrushOf("#88141519");
-            Resources["BgCard"] = BrushOf("#B022242B");
-            Resources["BgNavSelected"] = BrushOf("#CC282C37");
-            Resources["BgHover"] = BrushOf("#99313542");
-            Resources["BorderCard"] = BrushOf("#33FFFFFF");
-            Resources["FgPrimary"] = BrushOf("#F3F5F9");
-            Resources["FgSecondary"] = BrushOf("#A6AEBE");
-            Resources["AccentSoft"] = BrushOf("#CC1D3254");
-            Resources["WarningBg"] = BrushOf("#CC362C14");
-            Resources["WarningFg"] = BrushOf("#FDE68A");
+            Resources["BgNav"] = BrushOf("#A611141C");
+            Resources["BgCard"] = BrushOf("#BC1A1E29");
+            Resources["BgCardInset"] = BrushOf("#CC141822");
+            Resources["BgNavSelected"] = BrushOf("#D4232B3D");
+            Resources["BgHover"] = BrushOf("#992A3142");
+            Resources["BgTableHeader"] = BrushOf("#D4161B26");
+            Resources["BgConsole"] = BrushOf("#E00E1118");
+            Resources["BorderCard"] = BrushOf("#28FFFFFF");
+            Resources["BorderSubtle"] = BrushOf("#1AFFFFFF");
+            Resources["TopSheenBrush"] = BrushOf("#32FFFFFF");
 
-            Resources["RowOkBg"] = BrushOf("#142C1F");
-            Resources["RowOkFg"] = BrushOf("#B4F5CC");
-            Resources["RowWarnBg"] = BrushOf("#342A14");
+            Resources["FgPrimary"] = BrushOf("#F4F6FB");
+            Resources["FgSecondary"] = BrushOf("#9CA6BA");
+            Resources["AccentBrush"] = BrushOf("#3B82F6");
+            Resources["AccentBright"] = BrushOf("#60A5FA");
+            Resources["AccentSoft"] = BrushOf("#CC172B4D");
+            Resources["SuccessBrush"] = BrushOf("#10B981");
+            Resources["SuccessSoft"] = BrushOf("#2610B981");
+            Resources["DangerBrush"] = BrushOf("#EF4444");
+            Resources["DangerSoft"] = BrushOf("#26EF4444");
+            Resources["WarningBg"] = BrushOf("#CC362912");
+            Resources["WarningFg"] = BrushOf("#FDE68A");
+            Resources["PurpleSoft"] = BrushOf("#268B5CF6");
+            Resources["PurpleFg"] = BrushOf("#C4B5FD");
+            Resources["CyanSoft"] = BrushOf("#2606B6D4");
+            Resources["CyanFg"] = BrushOf("#67E8F9");
+            Resources["BadgeBg"] = BrushOf("#2A3B82F6");
+            Resources["BadgeFg"] = BrushOf("#93C5FD");
+
+            Resources["RowOkBg"] = BrushOf("#142921");
+            Resources["RowOkFg"] = BrushOf("#B6F7D0");
+            Resources["RowWarnBg"] = BrushOf("#302713");
             Resources["RowWarnFg"] = BrushOf("#FDE68A");
-            Resources["RowDangerBg"] = BrushOf("#3A1818");
+            Resources["RowDangerBg"] = BrushOf("#36171C");
             Resources["RowDangerFg"] = BrushOf("#FCA5A5");
-            Resources["RowUnknownBg"] = BrushOf("#162940");
+            Resources["RowUnknownBg"] = BrushOf("#14253B");
             Resources["RowUnknownFg"] = BrushOf("#BAE6FD");
+            Resources["RowDefaultBg"] = BrushOf("#08FFFFFF");
+            Resources["RowHoverTint"] = BrushOf("#2660A5FA");
         }
         else
         {
-            Resources["BgNav"] = BrushOf("#99EAECEF");
-            Resources["BgCard"] = BrushOf("#E6FFFFFF");
-            Resources["BgNavSelected"] = BrushOf("#CCDCE6F5");
-            Resources["BgHover"] = BrushOf("#99E2E8F0");
-            Resources["BorderCard"] = BrushOf("#28000000");
-            Resources["FgPrimary"] = BrushOf("#111827");
-            Resources["FgSecondary"] = BrushOf("#4B5563");
-            Resources["AccentSoft"] = BrushOf("#E8EFFD");
+            Resources["BgNav"] = BrushOf("#CCF0F3F8");
+            Resources["BgCard"] = BrushOf("#F0FFFFFF");
+            Resources["BgCardInset"] = BrushOf("#F5F4F7FC");
+            Resources["BgNavSelected"] = BrushOf("#E6DCE8FC");
+            Resources["BgHover"] = BrushOf("#B8E3EAF5");
+            Resources["BgTableHeader"] = BrushOf("#EBF1F5F9");
+            Resources["BgConsole"] = BrushOf("#F5F8FAFC");
+            Resources["BorderCard"] = BrushOf("#220F172A");
+            Resources["BorderSubtle"] = BrushOf("#140F172A");
+            Resources["TopSheenBrush"] = BrushOf("#CCFFFFFF");
+
+            Resources["FgPrimary"] = BrushOf("#0F172A");
+            Resources["FgSecondary"] = BrushOf("#475569");
+            Resources["AccentBrush"] = BrushOf("#2563EB");
+            Resources["AccentBright"] = BrushOf("#1D4ED8");
+            Resources["AccentSoft"] = BrushOf("#E6EFFD");
+            Resources["SuccessBrush"] = BrushOf("#059669");
+            Resources["SuccessSoft"] = BrushOf("#22059669");
+            Resources["DangerBrush"] = BrushOf("#DC2626");
+            Resources["DangerSoft"] = BrushOf("#22DC2626");
             Resources["WarningBg"] = BrushOf("#FEF3C7");
             Resources["WarningFg"] = BrushOf("#92400E");
+            Resources["PurpleSoft"] = BrushOf("#1F7C3AED");
+            Resources["PurpleFg"] = BrushOf("#6D28D9");
+            Resources["CyanSoft"] = BrushOf("#1F0891B2");
+            Resources["CyanFg"] = BrushOf("#0E7490");
+            Resources["BadgeBg"] = BrushOf("#222563EB");
+            Resources["BadgeFg"] = BrushOf("#1D4ED8");
 
             Resources["RowOkBg"] = BrushOf("#DCFCE7");
             Resources["RowOkFg"] = BrushOf("#14532D");
@@ -231,6 +290,8 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             Resources["RowDangerFg"] = BrushOf("#7F1D1D");
             Resources["RowUnknownBg"] = BrushOf("#E0F2FE");
             Resources["RowUnknownFg"] = BrushOf("#0C4A6E");
+            Resources["RowDefaultBg"] = BrushOf("#05000000");
+            Resources["RowHoverTint"] = BrushOf("#222563EB");
         }
         _settings.Theme = isDark ? "Dark" : "Light";
     }
@@ -276,16 +337,19 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         btnSchedRunNow.IsEnabled = !busy && _schedTaskExists;
         btnSchedRemove.IsEnabled = !busy && _schedTaskExists;
 
-        var conv = new BrushConverter();
         if (busy)
         {
-            dotStatus.Fill = (SolidColorBrush)conv.ConvertFromString("#F59E0B")!;
+            var busyCol = Color.FromRgb(245, 158, 11);
+            dotStatus.Fill = new SolidColorBrush(busyCol);
+            FluentMotion.UpdateStatusPulse(dotStatusPulse, true, busyCol);
             pbMain.IsIndeterminate = true;
             if (!string.IsNullOrEmpty(status)) txtAsyncStatus.Text = status;
         }
         else
         {
-            dotStatus.Fill = (SolidColorBrush)conv.ConvertFromString("#1F8A5B")!;
+            var okCol = Color.FromRgb(16, 185, 129);
+            dotStatus.Fill = new SolidColorBrush(okCol);
+            FluentMotion.UpdateStatusPulse(dotStatusPulse, false, okCol);
             pbMain.IsIndeterminate = false;
             pbMain.Value = 0;
             txtAsyncStatus.Text = status ?? L.T("جاهز — تطبيق C# أصلي غير متزامن (Async/Await)", "Ready — Native async C# app (Async/Await)");
@@ -321,6 +385,16 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     // ==================== STARTUP ====================
     private async void Window_Loaded(object sender, RoutedEventArgs e)
     {
+        _activePage = pagePolicies;
+        FluentMotion.AnimatePageEnter(pagePolicies);
+        _ = Dispatcher.InvokeAsync(
+            () => FluentMotion.AnimateNavPill(navActivePill, GetActiveNavButton(), navRailHost, instant: true),
+            System.Windows.Threading.DispatcherPriority.Loaded);
+
+        var scanCol = Color.FromRgb(59, 130, 246);
+        dotStatus.Fill = new SolidColorBrush(scanCol);
+        FluentMotion.UpdateStatusPulse(dotStatusPulse, true, scanCol);
+
         AppendLog(L.T(
             $"مرحباً بك في منظّف ومتحكّم ويندوز 11 الشامل v{App.AppVersion} — تطوير {App.AuthorName} ({App.AuthorEmail}).",
             $"Welcome to Win11 Post-Format Cleaner Suite v{App.AppVersion} — by {App.AuthorName} ({App.AuthorEmail})."));
@@ -384,6 +458,9 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         {
             if (!_isBusy)
             {
+                var okCol = Color.FromRgb(16, 185, 129);
+                dotStatus.Fill = new SolidColorBrush(okCol);
+                FluentMotion.UpdateStatusPulse(dotStatusPulse, false, okCol);
                 pbMain.IsIndeterminate = false;
                 pbMain.Value = 0;
                 txtAsyncStatus.Text = L.T("جاهز — تطبيق C# أصلي غير متزامن (Async/Await)", "Ready — Native async C# app (Async/Await)");
@@ -411,14 +488,41 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     }
 
     // ==================== NAVIGATION & SHELL ====================
+    private FrameworkElement GetActiveNavButton()
+    {
+        if (navApps?.IsChecked == true) return navApps;
+        if (navTweaks?.IsChecked == true) return navTweaks;
+        if (navCleanup?.IsChecked == true) return navCleanup;
+        if (navProfile?.IsChecked == true) return navProfile;
+        return navPolicies;
+    }
+
     private void Nav_Checked(object sender, RoutedEventArgs e)
     {
         if (pagePolicies == null) return;
-        pagePolicies.Visibility = navPolicies.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        pageApps.Visibility = navApps.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        pageTweaks.Visibility = navTweaks.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        pageCleanup.Visibility = navCleanup.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        pageProfile.Visibility = navProfile.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+
+        FrameworkElement targetPage;
+        FrameworkElement activeNav;
+        if (navApps.IsChecked == true) { targetPage = pageApps; activeNav = navApps; }
+        else if (navTweaks.IsChecked == true) { targetPage = pageTweaks; activeNav = navTweaks; }
+        else if (navCleanup.IsChecked == true) { targetPage = pageCleanup; activeNav = navCleanup; }
+        else if (navProfile.IsChecked == true) { targetPage = pageProfile; activeNav = navProfile; }
+        else { targetPage = pagePolicies; activeNav = navPolicies; }
+
+        pagePolicies.Visibility = ReferenceEquals(targetPage, pagePolicies) ? Visibility.Visible : Visibility.Collapsed;
+        pageApps.Visibility = ReferenceEquals(targetPage, pageApps) ? Visibility.Visible : Visibility.Collapsed;
+        pageTweaks.Visibility = ReferenceEquals(targetPage, pageTweaks) ? Visibility.Visible : Visibility.Collapsed;
+        pageCleanup.Visibility = ReferenceEquals(targetPage, pageCleanup) ? Visibility.Visible : Visibility.Collapsed;
+        pageProfile.Visibility = ReferenceEquals(targetPage, pageProfile) ? Visibility.Visible : Visibility.Collapsed;
+
+        if (!ReferenceEquals(_activePage, targetPage))
+        {
+            _activePage = targetPage;
+            FluentMotion.AnimatePageEnter(targetPage);
+        }
+
+        if (IsLoaded && navActivePill != null && navRailHost != null)
+            FluentMotion.AnimateNavPill(navActivePill, activeNav, navRailHost);
     }
 
     private void BtnToggleTheme_Click(object sender, RoutedEventArgs e)
@@ -436,11 +540,13 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     private void BtnToggleLog_Click(object sender, RoutedEventArgs e)
     {
         _logExpanded = !_logExpanded;
-        rowLogArea.Height = new GridLength(_logExpanded ? 125 : 0);
-        txtLog.Visibility = _logExpanded ? Visibility.Visible : Visibility.Collapsed;
-        btnToggleLog.Content = _logExpanded
+        FluentMotion.AnimateConsoleDrawer(brdLogContainer, _logExpanded, 132.0);
+        txtToggleLog.Text = _logExpanded
             ? L.T("إخفاء السجل", "Hide Log")
             : L.T("إظهار السجل", "Show Log");
+        iconToggleLog.Symbol = _logExpanded
+            ? Wpf.Ui.Controls.SymbolRegular.ChevronDown20
+            : Wpf.Ui.Controls.SymbolRegular.ChevronUp20;
     }
 
     private async void BtnUniGet_Click(object sender, RoutedEventArgs e)
@@ -489,8 +595,11 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     private void UpdateHealthCards(SystemHealthSnapshot snap)
     {
         _lastHealthSnap = snap;
+        double ramPct = Math.Clamp(snap.RamPercent, 0, 100);
         txtCardRam.Text = $"{snap.UsedRamGB} / {snap.TotalRamGB} GB";
         txtCardRamPct.Text = L.T($"النسبة المستهلكة: {snap.RamPercent}%", $"Usage: {snap.RamPercent}%");
+        pbCardRam.Value = ramPct;
+        pbMiniRam.Value = ramPct;
         txtCardProcs.Text = snap.Processes.ToString();
         txtCardAiSvc.Text = snap.WSAIFabric == "غير موجودة" && L.IsEn
             ? "Not installed"
@@ -506,8 +615,12 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     private void PopulateDrift(List<DriftItem> list, bool logResult = true)
     {
         dgDrift.ItemsSource = list;
-        if (!logResult) return;
         int drifted = list.Count(x => x.StatusCode == "DRIFT");
+        txtBadgeDriftNav.Text = drifted > 0 ? $"! {drifted}" : $"{list.Count} ✓";
+        badgeDriftNav.SetResourceReference(Border.BackgroundProperty, drifted > 0 ? "DangerSoft" : "SuccessSoft");
+        txtBadgeDriftNav.SetResourceReference(TextBlock.ForegroundProperty, drifted > 0 ? "DangerBrush" : "SuccessBrush");
+
+        if (!logResult) return;
         AppendLog(drifted > 0
             ? L.T($"[فحص الأقفال] تم رصد {drifted} بند/قفل مكسور أو غير مفعّل.",
                   $"[Drift Audit] Detected {drifted} drifted or disabled lock(s).")
@@ -566,6 +679,8 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         txtAppsStats.Text = L.T(
             $"الإجمالي: {tot}  |  آمن: {safe}  |  حذر: {caut}  |  خطر: {dang}  |  غير معروف: {unk}  |  المحدد للحذف: {sel}",
             $"Total: {tot}  |  Safe: {safe}  |  Caution: {caut}  |  Danger: {dang}  |  Unknown: {unk}  |  Selected: {sel}");
+        txtBadgeAppsNav.Text = sel.ToString();
+        badgeAppsNav.Visibility = sel > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private bool FilterAppPredicate(object obj)
@@ -607,6 +722,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         txtTweaksStats.Text = L.T(
             $"المطبّق حالياً على جهازك: {applied} من أصل {_tweaks.Count} تعديلاً ({rec} موصى به + {opt} اختياري).",
             $"Currently applied on this PC: {applied} of {_tweaks.Count} tweaks ({rec} recommended + {opt} optional).");
+        txtBadgeTweaksNav.Text = _tweaks.Count > 0 ? _tweaks.Count.ToString() : "30";
     }
 
     private bool FilterTweakPredicate(object obj)

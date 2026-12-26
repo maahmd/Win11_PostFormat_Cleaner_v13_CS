@@ -16,10 +16,14 @@
     <sys:String x:Key="S_NavCleanup">Deep Cleanup &amp; Diagnostics</sys:String>
     <sys:String x:Key="S_NavProfile">Profile, Backups &amp; GitHub</sys:String>
     <sys:String x:Key="S_BtnUpdateNow">Update Now</sys:String>
+    <sys:String x:Key="S_SidebarHealthLabel">Live System Telemetry</sys:String>
+    <sys:String x:Key="S_LogConsoleLabel">Live Activity Console</sys:String>
 
     <!-- Page 0: Policies & Drift -->
     <sys:String x:Key="S_PolTitle">Edge Removal, Core Locks &amp; Drift Detection</sys:String>
     <sys:String x:Key="S_PolSubtitle">Safe non-EEA Edge removal (keeps WebView2 100% intact), privacy &amp; AI locks, plus a 12-item drift detector.</sys:String>
+    <sys:String x:Key="S_PolGroupBrowser">Browser &amp; Screen Memory (Edge &amp; Recall)</sys:String>
+    <sys:String x:Key="S_PolGroupAi">AI Components &amp; Background Services</sys:String>
     <sys:String x:Key="S_BtnApplyPolicies">Apply Locks &amp; Remove Edge Now</sys:String>
     <sys:String x:Key="S_ChkRemoveEdge">Uninstall Microsoft Edge completely (keeps WebView2 intact)</sys:String>
     <sys:String x:Key="S_ChkBlockEdge">Block Edge auto-reinstall (Windows Update &amp; EdgeUpdate)</sys:String>

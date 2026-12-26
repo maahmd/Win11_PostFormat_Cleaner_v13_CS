@@ -16,10 +16,14 @@
     <sys:String x:Key="S_NavCleanup">التنظيف العميق والتشخيص</sys:String>
     <sys:String x:Key="S_NavProfile">البروفايل، النسخ وGitHub</sys:String>
     <sys:String x:Key="S_BtnUpdateNow">تحديث الآن</sys:String>
+    <sys:String x:Key="S_SidebarHealthLabel">مراقبة النظام الحية</sys:String>
+    <sys:String x:Key="S_LogConsoleLabel">سجل العمليات الحي</sys:String>
 
     <!-- Page 0: Policies & Drift -->
     <sys:String x:Key="S_PolTitle">إزالة Edge والأقفال الأساسية + كاشف التراجع</sys:String>
     <sys:String x:Key="S_PolSubtitle">اجتثاث آمن لـ Edge خارج أوروبا (مع حماية WebView2 100%)، وأقفال الخصوصية والذكاء الاصطناعي مع كاشف تراجع لـ 12 بنداً.</sys:String>
+    <sys:String x:Key="S_PolGroupBrowser">المتصفح والذاكرة التفاعلية (Edge وRecall)</sys:String>
+    <sys:String x:Key="S_PolGroupAi">الذكاء الاصطناعي والخدمات الخلفية (AI وCloud)</sys:String>
     <sys:String x:Key="S_BtnApplyPolicies">تطبيق الأقفال وحذف Edge الآن</sys:String>
     <sys:String x:Key="S_ChkRemoveEdge">حذف Microsoft Edge بالكامل (يبقي WebView2 سليماً)</sys:String>
     <sys:String x:Key="S_ChkBlockEdge">قفل منع عودة Edge تلقائياً (Windows Update وEdgeUpdate)</sys:String>
