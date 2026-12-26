@@ -3,7 +3,7 @@
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  xmlns:localui="clr-namespace:Win11Cleaner.UI"
-                 Title="Win11 Post-Format Cleaner — v13.6.1 | Mohamad Saad"
+                 Title="Win11 Post-Format Cleaner — v13.7.0 | Mohamad Saad"
                  Icon="Assets/app.ico"
                  Height="900" Width="1260" MinHeight="740" MinWidth="1060"
                  WindowStartupLocation="CenterScreen"
@@ -12,7 +12,8 @@
                  ExtendsContentIntoTitleBar="True"
                  WindowBackdropType="Mica"
                  WindowCornerPreference="Round"
-                 Loaded="Window_Loaded">
+                 Loaded="Window_Loaded"
+                 Closed="Window_Closed">
 
     <Window.Resources>
         <!-- ==================== FLUENT 2 DESIGN TOKENS ==================== -->
@@ -275,7 +276,7 @@
 
         <!-- Native Windows 11 Mica TitleBar with Custom App Shield Icon -->
         <ui:TitleBar x:Name="mainTitleBar" Grid.Row="0"
-                     Title="Win11 Post-Format Cleaner — v13.6.1 | Mohamad Saad"
+                     Title="Win11 Post-Format Cleaner — v13.7.0 | Mohamad Saad"
                      ShowMinimize="True" ShowMaximize="True" ShowClose="True"
                      Height="38">
             <ui:TitleBar.Icon>
@@ -304,7 +305,7 @@
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="{DynamicResource S_BrandTitle}" FontSize="16.5" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}"/>
                                 <Border Background="{DynamicResource BadgeBg}" CornerRadius="5" Padding="6,2" Margin="0,3,0,0" HorizontalAlignment="Left">
-                                    <TextBlock x:Name="txtSidebarVer" Text="v13.6.1" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BadgeFg}"/>
+                                    <TextBlock x:Name="txtSidebarVer" Text="v13.7.0" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BadgeFg}"/>
                                 </Border>
                             </StackPanel>
                         </StackPanel>
@@ -328,7 +329,8 @@
                                     <TextBlock Text="{DynamicResource S_SidebarHealthLabel}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource FgPrimary}" VerticalAlignment="Center"/>
                                 </DockPanel>
                                 <TextBlock x:Name="txtDbVersionHeader" Text="..." FontSize="11" Foreground="{DynamicResource FgSecondary}" TextWrapping="Wrap"/>
-                                <TextBlock x:Name="txtRamMiniHeader" Text="—" FontSize="11" Foreground="{DynamicResource FgSecondary}" Margin="0,3,0,5"/>
+                                <TextBlock x:Name="txtRamMiniHeader" Text="—" FontSize="11" Foreground="{DynamicResource FgSecondary}" Margin="0,3,0,2" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="txtThermalMiniHeader" Text="..." FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentBright}" Margin="0,0,0,5" TextWrapping="Wrap" FlowDirection="LeftToRight" HorizontalAlignment="Left"/>
                                 <ProgressBar x:Name="pbMiniRam" Height="5" Minimum="0" Maximum="100" Value="0"/>
                             </StackPanel>
                         </localui:FluentCard>
@@ -792,80 +794,227 @@
                         </Border>
                     </Grid>
 
-                    <!-- ==================== PAGE 3: Deep Cleanup, Schedule & Live Diagnostics ==================== -->
+                    <!-- ==================== PAGE 3: Live Hardware Monitor, Per-Drive Storage, Deep Cleanup & Schedule ==================== -->
                     <Grid x:Name="pageCleanup" Visibility="Collapsed">
                         <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
                             <StackPanel>
-                                <!-- Hero Header -->
-                                <Grid Margin="0,0,0,14">
+                                <!-- Hero Header + Live Polling Controls -->
+                                <Grid Margin="0,0,0,10">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
                                     <Border Grid.Column="0" Style="{StaticResource IconMedallion}" Background="{DynamicResource CyanSoft}">
-                                        <ui:SymbolIcon Symbol="Broom24" FontSize="21" Foreground="{DynamicResource CyanFg}"/>
+                                        <ui:SymbolIcon Symbol="Gauge24" FontSize="21" Foreground="{DynamicResource CyanFg}"/>
                                     </Border>
-                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <StackPanel Grid.Column="1" Margin="0,0,12,0" VerticalAlignment="Center">
                                         <TextBlock Text="{DynamicResource S_CleanTitle}" FontSize="20.5" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}" TextWrapping="Wrap"/>
                                         <TextBlock Text="{DynamicResource S_CleanSubtitle}" Foreground="{DynamicResource FgSecondary}" FontSize="12.5" Margin="0,2,0,0" TextWrapping="Wrap"/>
                                     </StackPanel>
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <ui:ToggleSwitch x:Name="chkLiveHwPolling" IsChecked="True" Margin="0,0,10,0" VerticalAlignment="Center"
+                                                         Content="{DynamicResource S_HwLivePolling}"
+                                                         Checked="ChkLiveHwPolling_Changed" Unchecked="ChkLiveHwPolling_Changed"/>
+                                        <ui:Button x:Name="btnRefreshHwNow" Icon="{ui:SymbolIcon ArrowSync24}" Content="{DynamicResource S_BtnRefreshHw}"
+                                                   Appearance="Secondary" Click="BtnHealthSnapshot_Click"/>
+                                    </StackPanel>
                                 </Grid>
 
-                                <!-- 4 Interactive Hover-Lifting Telemetry Hero Cards -->
-                                <UniformGrid Columns="4" Margin="0,0,0,14">
-                                    <localui:FluentCard Padding="14" Margin="0,0,10,0" EnableHoverLift="True" EnableClickRipple="True" AccentGlowColor="#3B82F6">
+                                <!-- Compact System Identity & Uptime Strip -->
+                                <Border Background="{DynamicResource BgCardInset}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1"
+                                        CornerRadius="9" Padding="12,7" Margin="0,0,0,12">
+                                    <WrapPanel Orientation="Horizontal">
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,16,2">
+                                            <ui:SymbolIcon Symbol="DeveloperBoard20" FontSize="14" Foreground="{DynamicResource AccentBright}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                            <TextBlock x:Name="txtSysCpuBanner" Text="..." FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource FgPrimary}" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,16,2">
+                                            <ui:SymbolIcon Symbol="Clock20" FontSize="14" Foreground="{DynamicResource CyanFg}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                            <TextBlock x:Name="txtSysUptimeBanner" Text="..." FontSize="12" Foreground="{DynamicResource FgSecondary}" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,16,2">
+                                            <ui:SymbolIcon Symbol="PulseSquare24" FontSize="14" Foreground="{DynamicResource PurpleFg}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                            <TextBlock x:Name="txtCardProcs" Text="—" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource FgSecondary}" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+                                            <ui:SymbolIcon Symbol="Bot24" FontSize="14" Foreground="{DynamicResource SuccessBrush}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                            <TextBlock x:Name="txtCardAiSvc" Text="—" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource FgSecondary}" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </WrapPanel>
+                                </Border>
+
+                                <!-- Optional Signed PawnIO Driver Hint Banner (Shown ONLY if CPU Package Temp / MB Fans need signed PawnIO) -->
+                                <localui:FluentCard x:Name="brdPawnIoBanner" Visibility="Collapsed" Padding="13,10" Margin="0,0,0,12"
+                                                    Background="{DynamicResource WarningBg}" BorderBrush="{DynamicResource WarningFg}"
+                                                    AccentGlowColor="#F59E0B">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <ui:SymbolIcon Grid.Column="0" Symbol="ShieldCheckmark24" FontSize="20" Foreground="{DynamicResource WarningFg}" Margin="0,0,11,0" VerticalAlignment="Center"/>
+                                        <StackPanel Grid.Column="1" Margin="0,0,12,0" VerticalAlignment="Center">
+                                            <TextBlock Text="{DynamicResource S_PawnIoBannerTitle}" Foreground="{DynamicResource WarningFg}" FontWeight="Bold" FontSize="13" TextWrapping="Wrap"/>
+                                            <TextBlock Text="{DynamicResource S_PawnIoBannerDesc}" Foreground="{DynamicResource FgPrimary}" Opacity="0.9" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <ui:Button x:Name="btnInstallPawnIo" Icon="{ui:SymbolIcon ArrowDownload20}" Content="{DynamicResource S_BtnInstallPawnIo}"
+                                                       Appearance="Primary" Margin="0,0,6,0" Click="BtnInstallPawnIo_Click"/>
+                                            <ui:Button Icon="{ui:SymbolIcon Dismiss16}" Appearance="Secondary" Padding="7,6" Click="BtnDismissPawnIoBanner_Click"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </localui:FluentCard>
+
+                                <!-- 4 Primary Interactive Hover-Lifting Hardware Hero Cards with Live Sparklines -->
+                                <UniformGrid Columns="4" Margin="0,0,0,12">
+                                    <!-- Card 1: CPU Load, Temp & Sparkline -->
+                                    <localui:FluentCard Padding="13" Margin="0,0,10,0" EnableHoverLift="True" EnableClickRipple="True" AccentGlowColor="#3B82F6">
                                         <StackPanel>
-                                            <DockPanel Margin="0,0,0,6">
-                                                <Border DockPanel.Dock="Right" Width="30" Height="30" CornerRadius="8" Background="{DynamicResource BadgeBg}">
-                                                    <ui:SymbolIcon Symbol="Ram20" FontSize="16" Foreground="{DynamicResource AccentBright}"/>
+                                            <DockPanel Margin="0,0,0,5">
+                                                <Border DockPanel.Dock="Right" Width="28" Height="28" CornerRadius="8" Background="{DynamicResource BadgeBg}">
+                                                    <ui:SymbolIcon Symbol="DeveloperBoard24" FontSize="15" Foreground="{DynamicResource AccentBright}"/>
+                                                </Border>
+                                                <TextBlock Text="{DynamicResource S_CardCpuTitle}" Foreground="{DynamicResource FgSecondary}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                            </DockPanel>
+                                            <DockPanel Margin="0,0,0,3">
+                                                <Border x:Name="brdCpuTempPill" DockPanel.Dock="Right" Background="{DynamicResource SuccessSoft}" CornerRadius="6" Padding="7,2" VerticalAlignment="Center">
+                                                    <TextBlock x:Name="txtCardCpuTemp" Text="—" FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource SuccessBrush}" FlowDirection="LeftToRight"/>
+                                                </Border>
+                                                <TextBlock x:Name="txtCardCpuLoad" Text="—" FontSize="21" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}" FlowDirection="LeftToRight" HorizontalAlignment="Left"/>
+                                            </DockPanel>
+                                            <localui:FluentSparkline x:Name="sparkCpu" Height="26" AccentColor="#3B82F6" Margin="0,3,0,4"/>
+                                            <TextBlock x:Name="txtCardCpuDetails" Text="..." Foreground="{DynamicResource FgSecondary}" FontSize="11.5" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                    </localui:FluentCard>
+
+                                    <!-- Card 2: GPU Temp, Load, VRAM & Sparkline -->
+                                    <localui:FluentCard Padding="13" Margin="0,0,10,0" EnableHoverLift="True" EnableClickRipple="True" AccentGlowColor="#8B5CF6">
+                                        <StackPanel>
+                                            <DockPanel Margin="0,0,0,5">
+                                                <Border DockPanel.Dock="Right" Width="28" Height="28" CornerRadius="8" Background="{DynamicResource PurpleSoft}">
+                                                    <ui:SymbolIcon Symbol="Desktop24" FontSize="15" Foreground="{DynamicResource PurpleFg}"/>
+                                                </Border>
+                                                <TextBlock Text="{DynamicResource S_CardGpuTitle}" Foreground="{DynamicResource FgSecondary}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                            </DockPanel>
+                                            <DockPanel Margin="0,0,0,3">
+                                                <Border x:Name="brdGpuTempPill" DockPanel.Dock="Right" Background="{DynamicResource SuccessSoft}" CornerRadius="6" Padding="7,2" VerticalAlignment="Center">
+                                                    <TextBlock x:Name="txtCardGpuTemp" Text="—" FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource SuccessBrush}" FlowDirection="LeftToRight"/>
+                                                </Border>
+                                                <TextBlock x:Name="txtCardGpuLoad" Text="—" FontSize="21" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}" FlowDirection="LeftToRight" HorizontalAlignment="Left"/>
+                                            </DockPanel>
+                                            <localui:FluentSparkline x:Name="sparkGpu" Height="26" AccentColor="#8B5CF6" Margin="0,3,0,4"/>
+                                            <TextBlock x:Name="txtCardGpuName" Text="..." Foreground="{DynamicResource FgSecondary}" FontSize="11.5" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                                        </StackPanel>
+                                    </localui:FluentCard>
+
+                                    <!-- Card 3: RAM Usage & Sparkline -->
+                                    <localui:FluentCard Padding="13" Margin="0,0,10,0" EnableHoverLift="True" EnableClickRipple="True" AccentGlowColor="#06B6D4">
+                                        <StackPanel>
+                                            <DockPanel Margin="0,0,0,5">
+                                                <Border DockPanel.Dock="Right" Width="28" Height="28" CornerRadius="8" Background="{DynamicResource CyanSoft}">
+                                                    <ui:SymbolIcon Symbol="Ram20" FontSize="15" Foreground="{DynamicResource CyanFg}"/>
                                                 </Border>
                                                 <TextBlock Text="{DynamicResource S_CardRamTitle}" Foreground="{DynamicResource FgSecondary}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"/>
                                             </DockPanel>
-                                            <TextBlock x:Name="txtCardRam" Text="—" FontSize="21" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}" FlowDirection="LeftToRight" HorizontalAlignment="Left"/>
-                                            <ProgressBar x:Name="pbCardRam" Height="5" Minimum="0" Maximum="100" Value="0" Margin="0,6,0,4"/>
+                                            <TextBlock x:Name="txtCardRam" Text="—" FontSize="19.5" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}" FlowDirection="LeftToRight" HorizontalAlignment="Left"/>
+                                            <localui:FluentSparkline x:Name="sparkRam" Height="26" AccentColor="#06B6D4" Margin="0,4,0,3"/>
+                                            <ProgressBar x:Name="pbCardRam" Height="4" Minimum="0" Maximum="100" Value="0" Margin="0,0,0,3"/>
                                             <TextBlock x:Name="txtCardRamPct" Text="..." Foreground="{DynamicResource FgSecondary}" FontSize="11.5" TextWrapping="Wrap"/>
                                         </StackPanel>
                                     </localui:FluentCard>
 
-                                    <localui:FluentCard Padding="14" Margin="0,0,10,0" EnableHoverLift="True" EnableClickRipple="True" AccentGlowColor="#8B5CF6">
+                                    <!-- Card 4: Cooling Fans & Laptop Battery Health -->
+                                    <localui:FluentCard Padding="13" EnableHoverLift="True" EnableClickRipple="True" AccentGlowColor="#10B981">
                                         <StackPanel>
-                                            <DockPanel Margin="0,0,0,6">
-                                                <Border DockPanel.Dock="Right" Width="30" Height="30" CornerRadius="8" Background="{DynamicResource PurpleSoft}">
-                                                    <ui:SymbolIcon Symbol="PulseSquare24" FontSize="16" Foreground="{DynamicResource PurpleFg}"/>
+                                            <DockPanel Margin="0,0,0,5">
+                                                <Border DockPanel.Dock="Right" Width="28" Height="28" CornerRadius="8" Background="{DynamicResource SuccessSoft}">
+                                                    <ui:SymbolIcon Symbol="WeatherBlowingSnow24" FontSize="15" Foreground="{DynamicResource SuccessBrush}"/>
                                                 </Border>
-                                                <TextBlock Text="{DynamicResource S_CardProcsTitle}" Foreground="{DynamicResource FgSecondary}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                                <TextBlock Text="{DynamicResource S_CardFansBatTitle}" Foreground="{DynamicResource FgSecondary}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"/>
                                             </DockPanel>
-                                            <TextBlock x:Name="txtCardProcs" Text="—" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}" Margin="0,2,0,4"/>
-                                            <TextBlock Text="{DynamicResource S_CardProcsSub}" Foreground="{DynamicResource FgSecondary}" FontSize="11.5" TextWrapping="Wrap"/>
-                                        </StackPanel>
-                                    </localui:FluentCard>
-
-                                    <localui:FluentCard Padding="14" Margin="0,0,10,0" EnableHoverLift="True" EnableClickRipple="True" AccentGlowColor="#10B981">
-                                        <StackPanel>
-                                            <DockPanel Margin="0,0,0,6">
-                                                <Border DockPanel.Dock="Right" Width="30" Height="30" CornerRadius="8" Background="{DynamicResource SuccessSoft}">
-                                                    <ui:SymbolIcon Symbol="Bot24" FontSize="16" Foreground="{DynamicResource SuccessBrush}"/>
-                                                </Border>
-                                                <TextBlock Text="{DynamicResource S_CardAiSvcTitle}" Foreground="{DynamicResource FgSecondary}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                                            </DockPanel>
-                                            <TextBlock x:Name="txtCardAiSvc" Text="—" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}" Margin="0,2,0,4" TextWrapping="Wrap"/>
-                                            <TextBlock Text="{DynamicResource S_CardAiSvcSub}" Foreground="{DynamicResource FgSecondary}" FontSize="11.5" TextWrapping="Wrap"/>
-                                        </StackPanel>
-                                    </localui:FluentCard>
-
-                                    <localui:FluentCard Padding="14" EnableHoverLift="True" EnableClickRipple="True" AccentGlowColor="#06B6D4">
-                                        <StackPanel>
-                                            <DockPanel Margin="0,0,0,6">
-                                                <Border DockPanel.Dock="Right" Width="30" Height="30" CornerRadius="8" Background="{DynamicResource CyanSoft}">
-                                                    <ui:SymbolIcon Symbol="HardDrive24" FontSize="16" Foreground="{DynamicResource CyanFg}"/>
-                                                </Border>
-                                                <TextBlock Text="{DynamicResource S_CardCFreeTitle}" Foreground="{DynamicResource FgSecondary}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                                            </DockPanel>
-                                            <TextBlock x:Name="txtCardCFree" Text="—" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}" FlowDirection="LeftToRight" HorizontalAlignment="Left" Margin="0,2,0,4"/>
-                                            <TextBlock Text="{DynamicResource S_CardCFreeSub}" Foreground="{DynamicResource FgSecondary}" FontSize="11.5" TextWrapping="Wrap"/>
+                                            <TextBlock x:Name="txtCardCoolingMain" Text="—" FontSize="19.5" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}" FlowDirection="LeftToRight" HorizontalAlignment="Left" Margin="0,1,0,4"/>
+                                            <TextBlock x:Name="txtCardBatteryStatus" Text="..." Foreground="{DynamicResource FgSecondary}" FontSize="11.5" TextWrapping="Wrap" Margin="0,0,0,3"/>
+                                            <TextBlock x:Name="txtCardCFree" Text="..." Foreground="{DynamicResource AccentBright}" FontSize="11.5" FontWeight="SemiBold" TextWrapping="Wrap"/>
                                         </StackPanel>
                                     </localui:FluentCard>
                                 </UniformGrid>
+
+                                <!-- Detailed GPUs + Cooling Fans Strip -->
+                                <Grid x:Name="grdGpusAndFans" Margin="0,0,0,12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="12"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <!-- All Detected GPUs Card -->
+                                    <localui:FluentCard Grid.Column="0" Padding="14,12" AccentGlowColor="#8B5CF6">
+                                        <StackPanel>
+                                            <Grid Margin="0,0,0,8">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Border Grid.Column="0" Style="{StaticResource SmallIconMedallion}" Background="{DynamicResource PurpleSoft}">
+                                                    <ui:SymbolIcon Symbol="Desktop24" FontSize="15" Foreground="{DynamicResource PurpleFg}"/>
+                                                </Border>
+                                                <TextBlock Grid.Column="1" Text="{DynamicResource S_HwGpusHeader}" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                            </Grid>
+                                            <StackPanel x:Name="pnlGpusList"/>
+                                        </StackPanel>
+                                    </localui:FluentCard>
+
+                                    <!-- All Detected Cooling Fans Card -->
+                                    <localui:FluentCard Grid.Column="2" Padding="14,12" AccentGlowColor="#10B981">
+                                        <StackPanel>
+                                            <Grid Margin="0,0,0,8">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Border Grid.Column="0" Style="{StaticResource SmallIconMedallion}" Background="{DynamicResource SuccessSoft}">
+                                                    <ui:SymbolIcon Symbol="WeatherBlowingSnow24" FontSize="15" Foreground="{DynamicResource SuccessBrush}"/>
+                                                </Border>
+                                                <TextBlock Grid.Column="1" Text="{DynamicResource S_HwFansHeader}" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                            </Grid>
+                                            <StackPanel x:Name="pnlFansList"/>
+                                        </StackPanel>
+                                    </localui:FluentCard>
+                                </Grid>
+
+                                <!-- All-Drives Storage Monitor & Before/After Cleanup Comparison Card -->
+                                <localui:FluentCard Padding="15" Margin="0,0,0,12" AccentGlowColor="#06B6D4">
+                                    <StackPanel>
+                                        <Grid Margin="0,0,0,10">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.Column="0" Style="{StaticResource SmallIconMedallion}" Background="{DynamicResource CyanSoft}">
+                                                <ui:SymbolIcon Symbol="HardDrive24" FontSize="16" Foreground="{DynamicResource CyanFg}"/>
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <TextBlock Text="{DynamicResource S_DrivesTitle}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}" TextWrapping="Wrap"/>
+                                                <TextBlock Text="{DynamicResource S_DrivesSubtitle}" Foreground="{DynamicResource FgSecondary}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <WrapPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                            <ui:Button x:Name="btnCaptureBaseline" Icon="{ui:SymbolIcon BookmarkAdd20}" Content="{DynamicResource S_BtnCaptureBaseline}"
+                                                       Appearance="Primary" Margin="0,0,8,4" Click="BtnCaptureBaseline_Click"/>
+                                            <ui:Button x:Name="btnClearBaseline" Icon="{ui:SymbolIcon DismissCircle20}" Content="{DynamicResource S_BtnClearBaseline}"
+                                                       Appearance="Secondary" Margin="0,0,10,4" Visibility="Collapsed" Click="BtnClearBaseline_Click"/>
+                                            <Border x:Name="brdBaselineBadge" Background="{DynamicResource BadgeBg}" CornerRadius="7" Padding="9,4" Margin="0,0,0,4" Visibility="Collapsed" VerticalAlignment="Center">
+                                                <TextBlock x:Name="txtBaselineBadge" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource BadgeFg}"/>
+                                            </Border>
+                                        </WrapPanel>
+
+                                        <!-- Dynamic Per-Drive Storage Tiles (C:, D:, E:, ... with NVMe Temp + Before/After Delta) -->
+                                        <StackPanel x:Name="pnlDrivesList"/>
+                                    </StackPanel>
+                                </localui:FluentCard>
 
                                 <!-- Deep Cleanup Spotlight Card -->
                                 <localui:FluentCard Padding="16" Margin="0,0,0,12" AccentGlowColor="#3B82F6">

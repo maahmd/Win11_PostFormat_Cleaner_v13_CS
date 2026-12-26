@@ -13,7 +13,7 @@
     <sys:String x:Key="S_NavPolicies">الأقفال وفحص التراجع</sys:String>
     <sys:String x:Key="S_NavApps">الماسح الحي للتطبيقات</sys:String>
     <sys:String x:Key="S_NavTweaks">التحكم بالنظام (30)</sys:String>
-    <sys:String x:Key="S_NavCleanup">التنظيف العميق والتشخيص</sys:String>
+    <sys:String x:Key="S_NavCleanup">العتاد، الأقراص والتنظيف</sys:String>
     <sys:String x:Key="S_NavProfile">البروفايل والنسخ والتحديث</sys:String>
     <sys:String x:Key="S_BtnUpdateNow">تحديث الآن</sys:String>
     <sys:String x:Key="S_BtnUpdateDetails">ما الجديد؟</sys:String>
@@ -66,9 +66,23 @@
     <sys:String x:Key="S_BtnUndoTweaks">تراجع عن المحدد</sys:String>
     <sys:String x:Key="S_BtnRestartExplorer">إعادة تشغيل Explorer</sys:String>
 
-    <!-- Page 3: Deep Cleanup, Scheduled Cleanup & Diagnostics -->
-    <sys:String x:Key="S_CleanTitle">التنظيف العميق والتشخيص الحي للنظام</sys:String>
-    <sys:String x:Key="S_CleanSubtitle">تحرير الكاش ومخلفات التحديثات مع حفظ تقرير مقارنة تلقائي (قبل ← بعد) واختصارات فحص ما بعد الفرمتة.</sys:String>
+    <!-- Page 3: Hardware Telemetry, Storage Drives, Deep Cleanup & Diagnostics -->
+    <sys:String x:Key="S_CleanTitle">مراقبة العتاد الحيّة، مساحة الأقراص، والتنظيف العميق</sys:String>
+    <sys:String x:Key="S_CleanSubtitle">حرارة المعالج وكروت الشاشة وسرعة المراوح وصحة البطارية + مقارنة مساحة كل قرص (قبل ← بعد التنظيف).</sys:String>
+    <sys:String x:Key="S_HwLivePolling">تحديث حي (2ث)</sys:String>
+    <sys:String x:Key="S_BtnRefreshHw">تحديث الحساسات</sys:String>
+    <sys:String x:Key="S_PawnIoBannerTitle">تفعيل حرارة المعالج الدقيقة وسرعة مراوح اللوحة (PawnIO الموقّع)</sys:String>
+    <sys:String x:Key="S_PawnIoBannerDesc">حرارة كرت الشاشة والأقراص وصحة البطارية تعمل الآن مباشرةً. لتفعيل قراءة حرارة المعالج (CPU Package) ومراوح اللوحة/اللابتوب بأمان 100% بدون أي إنذار من Windows Defender (بديل WinRing0 الموقّع رسمياً):</sys:String>
+    <sys:String x:Key="S_BtnInstallPawnIo">تثبيت PawnIO الموقّع</sys:String>
+    <sys:String x:Key="S_CardCpuTitle">المعالج (CPU)</sys:String>
+    <sys:String x:Key="S_CardGpuTitle">كرت الشاشة (GPU)</sys:String>
+    <sys:String x:Key="S_CardFansBatTitle">المراوح والبطارية</sys:String>
+    <sys:String x:Key="S_HwGpusHeader">تفاصيل كروت الشاشة المثبّتة</sys:String>
+    <sys:String x:Key="S_HwFansHeader">سرعة المراوح والتبريد (RPM)</sys:String>
+    <sys:String x:Key="S_DrivesTitle">المساحة التخزينية لكل قرص (مقارنة قبل ← بعد التنظيف)</sys:String>
+    <sys:String x:Key="S_DrivesSubtitle">يعرض كل قرص متصل مع حرارة وصحة NVMe/SSD، ويحسب تلقائياً المساحة المحرّرة بعد التنظيف العميق أو الشامل.</sys:String>
+    <sys:String x:Key="S_BtnCaptureBaseline">التقاط نقطة مقارنة (قبل)</sys:String>
+    <sys:String x:Key="S_BtnClearBaseline">مسح المقارنة</sys:String>
     <sys:String x:Key="S_CardRamTitle">استهلاك الرام (RAM)</sys:String>
     <sys:String x:Key="S_CardProcsTitle">العمليات الجارية</sys:String>
     <sys:String x:Key="S_CardProcsSub">عملية نشطة في النظام</sys:String>

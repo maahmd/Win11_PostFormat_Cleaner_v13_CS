@@ -28,10 +28,14 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
     private UpdateCheckResult? _pendingUpdate;
     private SystemHealthSnapshot? _lastHealthSnap;
+    private HardwareTelemetrySnapshot? _lastHwSnap;
     private string? _lastDbVersion;
     private ScheduledTaskStatus? _lastSchedStatus;
     private Task? _startupLoadTask;
     private FrameworkElement? _activePage;
+    private readonly System.Windows.Threading.DispatcherTimer _hwTimer;
+    private bool _hwPollInFlight;
+    private bool _pawnIoBannerDismissed;
     private bool _isBusy;
     private bool _logExpanded = true;
     private bool _suppressDangerCheck;
@@ -40,6 +44,9 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     public MainWindow()
     {
         InitializeComponent();
+
+        _hwTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(5.5) };
+        _hwTimer.Tick += HwTimer_Tick;
 
         _settings = BackupAndProfileService.LoadSettings(RuntimePaths.SettingsPath);
         _settings.ScheduledCleanup ??= new ScheduledCleanupSettings();
@@ -154,6 +161,8 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
         if (_lastHealthSnap != null)
             UpdateHealthCards(_lastHealthSnap);
+        if (_lastHwSnap != null)
+            UpdateHardwareDashboard(_lastHwSnap, pushSparklines: false);
         if (_lastDbVersion != null)
             txtDbVersionHeader.Text = L.T($"قاعدة التطبيقات: {_lastDbVersion}", $"Apps DB: {_lastDbVersion}");
         if (_lastSchedStatus != null)
@@ -334,7 +343,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             btnApplyPoliciesOnly, btnCheckDrift, btnRepairDrift,
             btnRescanApps, btnUninstallAppsOnly,
             btnDetectTweaks, btnApplyTweaksOnly, btnUndoSelectedTweaks, btnRestartExplorer,
-            btnRunDeepCleanup, btnHealthSnapshot, btnSleepStudyReport, btnSchedSave,
+            btnRunDeepCleanup, btnHealthSnapshot, btnRefreshHwNow, btnInstallPawnIo, btnCaptureBaseline, btnSleepStudyReport, btnSchedSave,
             btnCheckUpdatesNow, btnApplySelfUpdate, btnCreateBackupNow, btnRestoreBackup,
             btnRunEverythingAll, btnLaunchOrInstallUniGetUI, btnQuickUniGetHeader
         };
@@ -387,7 +396,13 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         }
     }
 
-    // ==================== STARTUP ====================
+    // ==================== STARTUP & SHUTDOWN ====================
+    private void Window_Closed(object? sender, EventArgs e)
+    {
+        try { _hwTimer.Stop(); } catch { }
+        try { HardwareTelemetryService.Shutdown(); } catch { }
+    }
+
     private async void Window_Loaded(object sender, RoutedEventArgs e)
     {
         _activePage = pagePolicies;
@@ -415,10 +430,16 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         }
 
         pbMain.IsIndeterminate = true;
-        txtAsyncStatus.Text = L.T("جارٍ تحميل القوائم في الخلفية...", "Loading lists in background...");
+        txtAsyncStatus.Text = L.T("جارٍ تحميل القوائم وحساسات العتاد في الخلفية...", "Loading lists & hardware sensors in background...");
 
         _startupLoadTask = RunInitialScanAsync();
         await _startupLoadTask;
+
+        if (chkLiveHwPolling.IsChecked == true)
+        {
+            UpdateHwTimerInterval();
+            _hwTimer.Start();
+        }
 
         if (_settings.AutoCheckUpdatesOnStart || _settings.AutoSyncAppsDbOnStart)
         {
@@ -432,11 +453,12 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         {
             var healthAndDriftTask = Task.Run(() =>
             {
-                var snap = SystemTweaksService.GetSystemHealthSnapshot();
+                var snap = SystemTweaksService.GetSystemHealthSnapshot(includeDrives: true);
                 var drift = EdgeAndPoliciesService.GetPolicyDriftStatus();
                 return (snap, drift);
             });
 
+            var hwTask = Task.Run(HardwareTelemetryService.CaptureSnapshot);
             var tweaksTask = Task.Run(() => SystemTweaksService.DetectAllTweaksAsync(selectDefaults: true));
             var appsTask = Task.Run(() => AppxScannerService.ScanInstalledAppsAsync(RuntimePaths.AppsDbPath, AppendLog));
             var schedTask = Task.Run(ScheduledCleanupService.GetStatusAsync);
@@ -444,6 +466,9 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             var (snap, drift) = await healthAndDriftTask;
             UpdateHealthCards(snap);
             PopulateDrift(drift);
+
+            var hw = await hwTask;
+            UpdateHardwareDashboard(hw, pushSparklines: true);
 
             var tweaks = await tweaksTask;
             PopulateTweaks(tweaks);
@@ -453,7 +478,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
             ApplyScheduledTaskStatus(await schedTask);
 
-            AppendLog(L.T("[جاهز] اكتمل الفحص المحلي السريع بنجاح.", "[Ready] Initial quick local scan completed."));
+            AppendLog(L.T("[جاهز] اكتمل الفحص المحلي وقراءة حساسات العتاد والأقراص بنجاح.", "[Ready] Local scan and hardware/storage telemetry initialized."));
         }
         catch (Exception ex)
         {
@@ -526,8 +551,14 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             FluentMotion.AnimatePageEnter(targetPage);
         }
 
-        if (IsLoaded && navActivePill != null && navRailHost != null)
-            FluentMotion.AnimateNavPill(navActivePill, activeNav, navRailHost);
+        if (IsLoaded)
+        {
+            if (navActivePill != null && navRailHost != null)
+                FluentMotion.AnimateNavPill(navActivePill, activeNav, navRailHost);
+            UpdateHwTimerInterval();
+            if (ReferenceEquals(targetPage, pageCleanup))
+                _ = PollHardwareTelemetryOnceAsync();
+        }
     }
 
     private void BtnToggleTheme_Click(object sender, RoutedEventArgs e)
@@ -596,7 +627,34 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     private void BtnOpenPowerCpl_Click(object sender, RoutedEventArgs e) => ProcessHelper.LaunchDetached("powercfg.cpl");
     private void BtnOpenLogsFolder_Click(object sender, RoutedEventArgs e) => ProcessHelper.LaunchDetached("explorer.exe", $"\"{RuntimePaths.LogsDir}\"");
 
-    // ==================== UI POPULATION HELPERS ====================
+    // ==================== UI POPULATION & LIVE HARDWARE TELEMETRY ====================
+    private void UpdateHwTimerInterval()
+    {
+        if (_hwTimer == null) return;
+        bool onMonitorTab = pageCleanup != null && pageCleanup.Visibility == Visibility.Visible;
+        _hwTimer.Interval = onMonitorTab ? TimeSpan.FromSeconds(2.2) : TimeSpan.FromSeconds(5.5);
+    }
+
+    private async void HwTimer_Tick(object? sender, EventArgs e)
+    {
+        if (_isBusy || _hwPollInFlight || WindowState == WindowState.Minimized) return;
+        if (chkLiveHwPolling?.IsChecked != true) return;
+        await PollHardwareTelemetryOnceAsync();
+    }
+
+    private async Task PollHardwareTelemetryOnceAsync()
+    {
+        if (_hwPollInFlight || _isBusy) return;
+        _hwPollInFlight = true;
+        try
+        {
+            var snap = await Task.Run(HardwareTelemetryService.CaptureSnapshot);
+            UpdateHardwareDashboard(snap, pushSparklines: true);
+        }
+        catch { }
+        finally { _hwPollInFlight = false; }
+    }
+
     private void UpdateHealthCards(SystemHealthSnapshot snap)
     {
         _lastHealthSnap = snap;
@@ -605,16 +663,418 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         txtCardRamPct.Text = L.T($"النسبة المستهلكة: {snap.RamPercent}%", $"Usage: {snap.RamPercent}%");
         pbCardRam.Value = ramPct;
         pbMiniRam.Value = ramPct;
-        txtCardProcs.Text = snap.Processes.ToString();
-        txtCardAiSvc.Text = snap.WSAIFabric == "غير موجودة" && L.IsEn
+        txtCardProcs.Text = L.T($"العمليات: {snap.Processes}", $"Procs: {snap.Processes}");
+        string aiState = snap.WSAIFabric == "غير موجودة" && L.IsEn
             ? "Not installed"
             : snap.WSAIFabric == "Not installed" && !L.IsEn
                 ? "غير موجودة"
                 : snap.WSAIFabric;
-        txtCardCFree.Text = $"{snap.CFreeGB} GB";
+        txtCardAiSvc.Text = $"WSAIFabricSvc: {aiState}";
+        txtCardCFree.Text = L.T($"الحر على C: {snap.CFreeGB} GB", $"C: Free: {snap.CFreeGB} GB");
         txtRamMiniHeader.Text = L.T(
             $"الرام: {snap.UsedRamGB} GB ({snap.RamPercent}%)  |  عمليات: {snap.Processes}",
             $"RAM: {snap.UsedRamGB} GB ({snap.RamPercent}%)  |  Procs: {snap.Processes}");
+    }
+
+    private static (string BgKey, string FgKey) GetThermalResourceKeys(double? tempC)
+    {
+        if (!tempC.HasValue) return ("BadgeBg", "FgSecondary");
+        if (tempC.Value >= 80.0) return ("DangerSoft", "DangerBrush");
+        if (tempC.Value >= 65.0) return ("WarningBg", "WarningFg");
+        return ("SuccessSoft", "SuccessBrush");
+    }
+
+    private void UpdateHardwareDashboard(HardwareTelemetrySnapshot snap, bool pushSparklines = true)
+    {
+        _lastHwSnap = snap;
+
+        // 1. System Identity & Uptime Strip
+        txtSysCpuBanner.Text = $"{snap.CpuName} ({snap.LogicalCores}T)  •  {snap.OsVersionText}";
+        txtSysUptimeBanner.Text = L.T($"مدة التشغيل: {snap.UptimeText}", $"Uptime: {snap.UptimeText}");
+        txtCardProcs.Text = L.T($"العمليات: {snap.Processes}", $"Procs: {snap.Processes}");
+        string aiState = snap.WSAIFabric == "غير موجودة" && L.IsEn
+            ? "Not installed"
+            : snap.WSAIFabric == "Not installed" && !L.IsEn
+                ? "غير موجودة"
+                : snap.WSAIFabric;
+        txtCardAiSvc.Text = $"WSAIFabricSvc: {aiState}";
+
+        // PawnIO signed driver hint banner
+        brdPawnIoBanner.Visibility = (!_pawnIoBannerDismissed && snap.NeedsPawnIoHint)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
+        // 2. Hero Card 1: CPU
+        txtCardCpuLoad.Text = $"{snap.CpuLoadPercent:F0}%";
+        txtCardCpuTemp.Text = snap.CpuTempC.HasValue
+            ? (snap.CpuTempSource == "ACPI" ? $"{snap.CpuTempC.Value:F0}°C ACPI" : $"{snap.CpuTempC.Value:F0}°C")
+            : L.T("يحتاج PawnIO", "Needs PawnIO");
+        var (cpuBg, cpuFg) = GetThermalResourceKeys(snap.CpuTempC);
+        brdCpuTempPill.SetResourceReference(Border.BackgroundProperty, cpuBg);
+        txtCardCpuTemp.SetResourceReference(TextBlock.ForegroundProperty, cpuFg);
+
+        var cpuParts = new List<string>();
+        if (snap.CpuClockMHz is > 0) cpuParts.Add($"{snap.CpuClockMHz.Value / 1000.0:F2} GHz");
+        if (snap.CpuPowerWatts is > 0) cpuParts.Add($"{snap.CpuPowerWatts.Value:F0}W");
+        cpuParts.Add($"{snap.LogicalCores}T");
+        txtCardCpuDetails.Text = string.Join("  •  ", cpuParts);
+        if (pushSparklines) sparkCpu.PushValue(snap.CpuLoadPercent);
+
+        // 3. Hero Card 2: Primary GPU
+        var primaryGpu = snap.Gpus.FirstOrDefault();
+        if (primaryGpu != null)
+        {
+            txtCardGpuTemp.Text = primaryGpu.TempText;
+            var (gpuBg, gpuFg) = GetThermalResourceKeys(primaryGpu.TemperatureC);
+            brdGpuTempPill.SetResourceReference(Border.BackgroundProperty, gpuBg);
+            txtCardGpuTemp.SetResourceReference(TextBlock.ForegroundProperty, gpuFg);
+
+            txtCardGpuLoad.Text = primaryGpu.LoadPercent.HasValue ? $"{primaryGpu.LoadPercent.Value:F0}%" : primaryGpu.Vendor;
+            txtCardGpuName.Text = primaryGpu.Name;
+            if (pushSparklines) sparkGpu.PushValue(primaryGpu.LoadPercent ?? (primaryGpu.TemperatureC ?? 0));
+        }
+        else
+        {
+            txtCardGpuTemp.Text = "—";
+            txtCardGpuLoad.Text = "—";
+            txtCardGpuName.Text = L.T("لم يُكتشف كرت شاشة مدعوم", "No supported GPU detected");
+        }
+
+        // 4. Hero Card 3: RAM
+        double ramPct = Math.Clamp(snap.RamPercent, 0, 100);
+        txtCardRam.Text = $"{snap.UsedRamGB} / {snap.TotalRamGB} GB";
+        txtCardRamPct.Text = L.T($"المستهلك: {snap.RamPercent}%  •  عمليات: {snap.Processes}", $"Used: {snap.RamPercent}%  •  Procs: {snap.Processes}");
+        pbCardRam.Value = ramPct;
+        pbMiniRam.Value = ramPct;
+        if (pushSparklines) sparkRam.PushValue(ramPct);
+
+        // 5. Hero Card 4: Cooling Fans & Battery Health
+        var fastestFan = snap.Fans.OrderByDescending(f => f.Rpm ?? 0).ThenByDescending(f => f.Percent ?? 0).FirstOrDefault();
+        if (fastestFan != null)
+            txtCardCoolingMain.Text = fastestFan.DisplayValue;
+        else if (snap.Battery.IsPresent && snap.Battery.ChargePercent.HasValue)
+            txtCardCoolingMain.Text = $"{snap.Battery.ChargePercent.Value}%";
+        else
+            txtCardCoolingMain.Text = L.T("هادئ / تلقائي", "Quiet / Auto");
+
+        if (snap.Battery.IsPresent)
+        {
+            string pwrState = snap.Battery.IsCharging
+                ? L.T("شحن", "Charging")
+                : snap.Battery.IsPluggedIn ? L.T("على الشاحن", "AC") : L.T("بطارية", "Battery");
+            string chgStr = snap.Battery.ChargePercent.HasValue ? $"{snap.Battery.ChargePercent.Value}% ({pwrState})" : pwrState;
+            string healthStr = snap.Battery.HealthPercent.HasValue
+                ? L.T($" • الصحة: {snap.Battery.HealthPercent.Value:F0}%", $" • Health: {snap.Battery.HealthPercent.Value:F0}%")
+                : "";
+            string wattStr = snap.Battery.PowerRateWatts is > 0 ? $" • {snap.Battery.PowerRateWatts.Value:F1}W" : "";
+            txtCardBatteryStatus.Text = L.T($"البطارية: {chgStr}{healthStr}{wattStr}", $"Battery: {chgStr}{healthStr}{wattStr}");
+        }
+        else
+        {
+            txtCardBatteryStatus.Text = L.T(
+                $"المراوح المرصودة: {snap.Fans.Count}  •  طاقة AC مكتبية",
+                $"Detected fans: {snap.Fans.Count}  •  Desktop AC Power");
+        }
+
+        var cDrive = snap.Drives.FirstOrDefault(d => d.DriveLetter.StartsWith("C", StringComparison.OrdinalIgnoreCase))
+                     ?? snap.Drives.FirstOrDefault();
+        txtCardCFree.Text = cDrive != null
+            ? L.T($"الحر على \u2066{cDrive.DriveLetter}\u2069 {cDrive.FreeGB:F1} GB ({snap.Drives.Count} أقراص)",
+                  $"{cDrive.DriveLetter} Free: {cDrive.FreeGB:F1} GB ({snap.Drives.Count} drives)")
+            : "—";
+
+        // 6. Sidebar Mini Telemetry Live Summary
+        txtRamMiniHeader.Text = L.T(
+            $"الرام: {snap.UsedRamGB} GB ({snap.RamPercent}%)  |  عمليات: {snap.Processes}",
+            $"RAM: {snap.UsedRamGB} GB ({snap.RamPercent}%)  |  Procs: {snap.Processes}");
+        string miniCpu = snap.CpuTempC.HasValue ? $"CPU {snap.CpuLoadPercent:F0}% ({snap.CpuTempC.Value:F0}°C)" : $"CPU {snap.CpuLoadPercent:F0}%";
+        string miniGpu = primaryGpu?.TemperatureC.HasValue == true ? $"  •  GPU {primaryGpu.TemperatureC.Value:F0}°C" : "";
+        txtThermalMiniHeader.Text = miniCpu + miniGpu;
+
+        // 7. Dynamic Multi-GPU, Fans & Per-Drive Lists
+        RenderGpusList(snap.Gpus);
+        RenderFansList(snap.Fans, snap.IsPawnIoInstalled);
+        RenderDrivesList(snap.Drives);
+    }
+
+    private void RenderGpusList(List<GpuTelemetryItem> gpus)
+    {
+        pnlGpusList.Children.Clear();
+        if (gpus.Count == 0)
+        {
+            var empty = new TextBlock
+            {
+                Text = L.T("لم يتم رصد كروت شاشة متوافقة بعد.", "No compatible GPU sensors detected yet."),
+                FontSize = 12,
+                TextWrapping = TextWrapping.Wrap
+            };
+            empty.SetResourceReference(TextBlock.ForegroundProperty, "FgSecondary");
+            pnlGpusList.Children.Add(empty);
+            return;
+        }
+
+        foreach (var gpu in gpus)
+        {
+            var tile = new Border
+            {
+                CornerRadius = new CornerRadius(9),
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(11, 8, 11, 8),
+                Margin = new Thickness(0, 0, 0, 7)
+            };
+            tile.SetResourceReference(Border.BackgroundProperty, "BgCardInset");
+            tile.SetResourceReference(Border.BorderBrushProperty, "BorderSubtle");
+
+            var sp = new StackPanel();
+            var top = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
+
+            var tempPill = new Border
+            {
+                CornerRadius = new CornerRadius(6),
+                Padding = new Thickness(7, 2, 7, 2),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            DockPanel.SetDock(tempPill, Dock.Right);
+            var (tBg, tFg) = GetThermalResourceKeys(gpu.TemperatureC);
+            tempPill.SetResourceReference(Border.BackgroundProperty, tBg);
+            var tempTxt = new TextBlock
+            {
+                Text = gpu.HotspotC.HasValue && gpu.TemperatureC.HasValue
+                    ? $"{gpu.TemperatureC.Value:F0}°C (Hot {gpu.HotspotC.Value:F0}°C)"
+                    : gpu.TempText,
+                FontSize = 11.5,
+                FontWeight = FontWeights.Bold,
+                FlowDirection = FlowDirection.LeftToRight
+            };
+            tempTxt.SetResourceReference(TextBlock.ForegroundProperty, tFg);
+            tempPill.Child = tempTxt;
+            top.Children.Add(tempPill);
+
+            var nameTxt = new TextBlock
+            {
+                Text = gpu.Name,
+                FontSize = 12.5,
+                FontWeight = FontWeights.SemiBold,
+                VerticalAlignment = VerticalAlignment.Center,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 0, 8, 0)
+            };
+            nameTxt.SetResourceReference(TextBlock.ForegroundProperty, "FgPrimary");
+            top.Children.Add(nameTxt);
+            sp.Children.Add(top);
+
+            var detailsTxt = new TextBlock
+            {
+                Text = gpu.SummaryLine,
+                FontSize = 11.5,
+                TextWrapping = TextWrapping.Wrap
+            };
+            detailsTxt.SetResourceReference(TextBlock.ForegroundProperty, "FgSecondary");
+            sp.Children.Add(detailsTxt);
+
+            tile.Child = sp;
+            pnlGpusList.Children.Add(tile);
+        }
+    }
+
+    private void RenderFansList(List<FanTelemetryItem> fans, bool pawnIoInstalled)
+    {
+        pnlFansList.Children.Clear();
+        if (fans.Count == 0)
+        {
+            var empty = new TextBlock
+            {
+                Text = pawnIoInstalled
+                    ? L.T("المراوح في وضع السكون (0 RPM / Zero-RPM) أو اللابتوب يخفي قراءة EC عن النظام.",
+                          "Fans are at 0 RPM (Zero-RPM quiet mode) or this laptop EC does not expose RPMs.")
+                    : L.T("لم تُرصد سرعات مراوح حالياً — ثبّت PawnIO الموقّع بالأعلى لقراءة مراوح اللوحة/المعالج إن كان جهازك يدعمها.",
+                          "No fan RPM sensors exposed yet — install signed PawnIO above to read motherboard/CPU fans if supported."),
+                FontSize = 12,
+                TextWrapping = TextWrapping.Wrap
+            };
+            empty.SetResourceReference(TextBlock.ForegroundProperty, "FgSecondary");
+            pnlFansList.Children.Add(empty);
+            return;
+        }
+
+        foreach (var fan in fans)
+        {
+            var tile = new Border
+            {
+                CornerRadius = new CornerRadius(9),
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(11, 8, 11, 8),
+                Margin = new Thickness(0, 0, 0, 7)
+            };
+            tile.SetResourceReference(Border.BackgroundProperty, "BgCardInset");
+            tile.SetResourceReference(Border.BorderBrushProperty, "BorderSubtle");
+
+            var sp = new StackPanel();
+            var top = new DockPanel { Margin = new Thickness(0, 0, 0, 5) };
+
+            var rpmTxt = new TextBlock
+            {
+                Text = fan.DisplayValue,
+                FontSize = 12,
+                FontWeight = FontWeights.Bold,
+                FlowDirection = FlowDirection.LeftToRight,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            DockPanel.SetDock(rpmTxt, Dock.Right);
+            rpmTxt.SetResourceReference(TextBlock.ForegroundProperty, "SuccessBrush");
+            top.Children.Add(rpmTxt);
+
+            var nameTxt = new TextBlock
+            {
+                Text = $"{fan.Name}  ({fan.Source})",
+                FontSize = 12,
+                FontWeight = FontWeights.SemiBold,
+                VerticalAlignment = VerticalAlignment.Center,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 0, 8, 0)
+            };
+            nameTxt.SetResourceReference(TextBlock.ForegroundProperty, "FgPrimary");
+            top.Children.Add(nameTxt);
+            sp.Children.Add(top);
+
+            var bar = new ProgressBar
+            {
+                Height = 5,
+                Minimum = 0,
+                Maximum = 100,
+                Value = fan.BarPercent
+            };
+            sp.Children.Add(bar);
+
+            tile.Child = sp;
+            pnlFansList.Children.Add(tile);
+        }
+    }
+
+    private void RenderDrivesList(List<DriveStorageItem> drives)
+    {
+        pnlDrivesList.Children.Clear();
+        bool hasBaseline = HardwareTelemetryService.BaselineCapturedAt.HasValue;
+        btnClearBaseline.Visibility = hasBaseline ? Visibility.Visible : Visibility.Collapsed;
+        brdBaselineBadge.Visibility = hasBaseline ? Visibility.Visible : Visibility.Collapsed;
+        if (hasBaseline)
+        {
+            txtBaselineBadge.Text = L.T(
+                $"نقطة المقارنة (قبل): {HardwareTelemetryService.BaselineCapturedAt:HH:mm:ss}",
+                $"Baseline (Before): {HardwareTelemetryService.BaselineCapturedAt:HH:mm:ss}");
+        }
+
+        if (drives.Count == 0) return;
+
+        var conv = new BrushConverter();
+        foreach (var drv in drives)
+        {
+            var tile = new Border
+            {
+                CornerRadius = new CornerRadius(10),
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(13, 10, 13, 10),
+                Margin = new Thickness(0, 0, 0, 8)
+            };
+            tile.SetResourceReference(Border.BackgroundProperty, "BgCardInset");
+            tile.SetResourceReference(Border.BorderBrushProperty, "BorderSubtle");
+
+            var sp = new StackPanel();
+
+            // Row 1: Drive title + Temp / Health badges
+            var top = new DockPanel { Margin = new Thickness(0, 0, 0, 5) };
+            var badgesPanel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            DockPanel.SetDock(badgesPanel, Dock.Right);
+
+            if (drv.HasTemperature)
+            {
+                var (tb, tf) = GetThermalResourceKeys(drv.TemperatureC);
+                var tBadge = new Border { CornerRadius = new CornerRadius(6), Padding = new Thickness(7, 2, 7, 2), Margin = new Thickness(6, 0, 0, 0) };
+                tBadge.SetResourceReference(Border.BackgroundProperty, tb);
+                var tTxt = new TextBlock { Text = drv.TempText, FontSize = 11.5, FontWeight = FontWeights.Bold, FlowDirection = FlowDirection.LeftToRight };
+                tTxt.SetResourceReference(TextBlock.ForegroundProperty, tf);
+                tBadge.Child = tTxt;
+                badgesPanel.Children.Add(tBadge);
+            }
+
+            if (drv.HasHealth)
+            {
+                var hBadge = new Border { CornerRadius = new CornerRadius(6), Padding = new Thickness(7, 2, 7, 2), Margin = new Thickness(6, 0, 0, 0) };
+                hBadge.SetResourceReference(Border.BackgroundProperty, "BadgeBg");
+                var hTxt = new TextBlock { Text = drv.HealthText, FontSize = 11.5, FontWeight = FontWeights.SemiBold };
+                hTxt.SetResourceReference(TextBlock.ForegroundProperty, "BadgeFg");
+                hBadge.Child = hTxt;
+                badgesPanel.Children.Add(hBadge);
+            }
+            top.Children.Add(badgesPanel);
+
+            var titleTxt = new TextBlock
+            {
+                Text = $"{drv.TitleText}  —  {drv.DriveTypeName}",
+                FontSize = 13,
+                FontWeight = FontWeights.Bold,
+                VerticalAlignment = VerticalAlignment.Center,
+                TextWrapping = TextWrapping.Wrap
+            };
+            titleTxt.SetResourceReference(TextBlock.ForegroundProperty, "FgPrimary");
+            top.Children.Add(titleTxt);
+            sp.Children.Add(top);
+
+            // Row 2: Color-coded usage progress bar
+            var barBg = new Border { Height = 7, CornerRadius = new CornerRadius(4), ClipToBounds = true, Margin = new Thickness(0, 0, 0, 5) };
+            barBg.SetResourceReference(Border.BackgroundProperty, "BorderSubtle");
+            var barGrid = new Grid { FlowDirection = FlowDirection.LeftToRight };
+            barGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(0.5, drv.UsedPercent), GridUnitType.Star) });
+            barGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(0.1, 100.0 - drv.UsedPercent), GridUnitType.Star) });
+            var barFill = new Border
+            {
+                CornerRadius = new CornerRadius(4),
+                Background = (SolidColorBrush)conv.ConvertFromString(drv.BarColorHex)!
+            };
+            Grid.SetColumn(barFill, 0);
+            barGrid.Children.Add(barFill);
+            barBg.Child = barGrid;
+            sp.Children.Add(barBg);
+
+            // Row 3: Space summary
+            var spaceTxt = new TextBlock
+            {
+                Text = drv.SpaceText,
+                FontSize = 12,
+                TextWrapping = TextWrapping.Wrap
+            };
+            spaceTxt.SetResourceReference(TextBlock.ForegroundProperty, "FgSecondary");
+            sp.Children.Add(spaceTxt);
+
+            // Row 4: Before -> After Cleanup Comparison Pill (when baseline exists)
+            if (drv.HasBaseline)
+            {
+                var deltaBorder = new Border
+                {
+                    CornerRadius = new CornerRadius(7),
+                    Padding = new Thickness(10, 5, 10, 5),
+                    Margin = new Thickness(0, 6, 0, 0),
+                    BorderThickness = new Thickness(0.8)
+                };
+                bool positiveGain = drv.DeltaFreedMB is > 0.5;
+                deltaBorder.SetResourceReference(Border.BackgroundProperty, positiveGain ? "SuccessSoft" : "BadgeBg");
+                deltaBorder.SetResourceReference(Border.BorderBrushProperty, positiveGain ? "SuccessBrush" : "AccentBrush");
+
+                var deltaTxt = new TextBlock
+                {
+                    Text = drv.BeforeAfterText,
+                    FontSize = 12,
+                    FontWeight = FontWeights.SemiBold,
+                    TextWrapping = TextWrapping.Wrap
+                };
+                deltaTxt.SetResourceReference(TextBlock.ForegroundProperty, positiveGain ? "SuccessBrush" : "AccentBright");
+                deltaBorder.Child = deltaTxt;
+                sp.Children.Add(deltaBorder);
+            }
+
+            tile.Child = sp;
+            pnlDrivesList.Children.Add(tile);
+        }
     }
 
     private void PopulateDrift(List<DriftItem> list, bool logResult = true)
@@ -1002,16 +1462,80 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             });
     }
 
-    // ==================== PAGE 3: CLEANUP & DIAGNOSTICS ====================
+    // ==================== PAGE 3: HARDWARE TELEMETRY, DRIVES, CLEANUP & DIAGNOSTICS ====================
+    private void ChkLiveHwPolling_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_hwTimer == null) return;
+        if (chkLiveHwPolling.IsChecked == true)
+        {
+            UpdateHwTimerInterval();
+            if (!_hwTimer.IsEnabled) _hwTimer.Start();
+            _ = PollHardwareTelemetryOnceAsync();
+        }
+        else
+        {
+            _hwTimer.Stop();
+        }
+    }
+
+    private void BtnDismissPawnIoBanner_Click(object sender, RoutedEventArgs e)
+    {
+        _pawnIoBannerDismissed = true;
+        brdPawnIoBanner.Visibility = Visibility.Collapsed;
+    }
+
+    private async void BtnInstallPawnIo_Click(object sender, RoutedEventArgs e)
+    {
+        if (System.Windows.MessageBox.Show(
+                L.T("سيتم تثبيت تعريف PawnIO الموقّع رسمياً (البديل الآمن والحديث لـ WinRing0، بدون أي إنذار من Windows Defender) لفتح قراءة حرارة المعالج الدقيقة ومراوح اللوحة/اللابتوب. متابعة؟",
+                    "Install the officially signed PawnIO driver (modern Defender-safe replacement for WinRing0) to unlock exact CPU Package temps & motherboard/laptop fan RPMs. Continue?"),
+                L.T("تثبيت تعريف PawnIO الموقّع", "Install Signed PawnIO"), MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            return;
+
+        await RunBusyAsync(L.T("جارٍ تثبيت تعريف PawnIO الموقّع وتحديث الحساسات...", "Installing signed PawnIO driver and reloading sensors..."), async () =>
+        {
+            bool ok = await Task.Run(() => HardwareTelemetryService.InstallSignedPawnIoAsync(AppendLog));
+            var hw = await Task.Run(HardwareTelemetryService.CaptureSnapshot);
+            UpdateHardwareDashboard(hw, pushSparklines: true);
+            if (ok)
+                System.Windows.MessageBox.Show(
+                    L.T("تم تثبيت PawnIO الموقّع وتحديث حساسات المعالج والمراوح بنجاح!",
+                        "Signed PawnIO installed and CPU/fan sensors refreshed successfully!"),
+                    L.T("تم التفعيل", "Enabled"), MessageBoxButton.OK, MessageBoxImage.Information);
+        });
+    }
+
+    private async void BtnCaptureBaseline_Click(object sender, RoutedEventArgs e)
+    {
+        var drives = await Task.Run(() => HardwareTelemetryService.GetLogicalDrivesSnapshot(_lastHwSnap?.PhysicalDisks));
+        HardwareTelemetryService.CaptureDriveBaseline(drives);
+        var hw = await Task.Run(HardwareTelemetryService.CaptureSnapshot);
+        UpdateHardwareDashboard(hw, pushSparklines: false);
+        AppendLog(L.T(
+            $"[مقارنة الأقراص] تم التقاط نقطة أساس لـ {drives.Count} قرص/أقراص ({string.Join(" | ", drives.Select(d => $"{d.DriveLetter} {d.FreeGB:F2} GB"))}).",
+            $"[Drive Baseline] Captured baseline for {drives.Count} drive(s) ({string.Join(" | ", drives.Select(d => $"{d.DriveLetter} {d.FreeGB:F2} GB"))})."));
+    }
+
+    private async void BtnClearBaseline_Click(object sender, RoutedEventArgs e)
+    {
+        HardwareTelemetryService.ClearDriveBaseline();
+        var hw = await Task.Run(HardwareTelemetryService.CaptureSnapshot);
+        UpdateHardwareDashboard(hw, pushSparklines: false);
+        AppendLog(L.T("[مقارنة الأقراص] تم مسح نقطة المقارنة.", "[Drive Baseline] Cleared storage baseline."));
+    }
+
     private async void BtnHealthSnapshot_Click(object sender, RoutedEventArgs e)
     {
-        await RunBusyAsync(L.T("جارٍ تحديث لقطة الأداء...", "Refreshing health snapshot..."), async () =>
+        await RunBusyAsync(L.T("جارٍ قراءة حساسات العتاد والأقراص الحية...", "Reading live hardware sensors & drives..."), async () =>
         {
-            var snap = await Task.Run(SystemTweaksService.GetSystemHealthSnapshot);
-            UpdateHealthCards(snap);
+            var hw = await Task.Run(HardwareTelemetryService.CaptureSnapshot);
+            UpdateHardwareDashboard(hw, pushSparklines: true);
+            string cpuT = hw.CpuTempC.HasValue ? $"{hw.CpuTempC.Value:F0}°C" : "—";
+            string gpuT = hw.Gpus.FirstOrDefault()?.TempText ?? "—";
+            string fans = hw.Fans.Count > 0 ? string.Join(", ", hw.Fans.Select(f => $"{f.Name}: {f.DisplayValue}")) : L.T("لا توجد مراوح مقروءة", "None detected");
             AppendLog(L.T(
-                $"[لقطة الأداء] الرام: {snap.UsedRamGB}/{snap.TotalRamGB} GB ({snap.RamPercent}%) | العمليات: {snap.Processes} | WSAIFabricSvc: {snap.WSAIFabric} | الحر على C: {snap.CFreeGB} GB",
-                $"[Health] RAM: {snap.UsedRamGB}/{snap.TotalRamGB} GB ({snap.RamPercent}%) | Procs: {snap.Processes} | WSAIFabricSvc: {snap.WSAIFabric} | C: Free: {snap.CFreeGB} GB"));
+                $"[حساسات العتاد] CPU: {hw.CpuLoadPercent:F0}% ({cpuT}) | GPU: {gpuT} | الرام: {hw.UsedRamGB}/{hw.TotalRamGB} GB ({hw.RamPercent}%) | المراوح: {fans}",
+                $"[Hardware] CPU: {hw.CpuLoadPercent:F0}% ({cpuT}) | GPU: {gpuT} | RAM: {hw.UsedRamGB}/{hw.TotalRamGB} GB ({hw.RamPercent}%) | Fans: {fans}"));
         });
     }
 
@@ -1037,15 +1561,24 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
         await RunBusyAsync(L.T("جارٍ تنفيذ التنظيف العميق...", "Running deep cleanup..."), async () =>
         {
-            var before = await Task.Run(SystemTweaksService.GetSystemHealthSnapshot);
+            var before = await Task.Run(() => SystemTweaksService.GetSystemHealthSnapshot(includeDrives: true));
+            HardwareTelemetryService.CaptureDriveBaseline(before.Drives);
             double freed = await Task.Run(() => SystemTweaksService.InvokeDeepCleanupAsync(tWu, sh, dw, dns, dism, AppendLog, sfc));
-            var after = await Task.Run(SystemTweaksService.GetSystemHealthSnapshot);
+            var after = await Task.Run(() => SystemTweaksService.GetSystemHealthSnapshot(includeDrives: true));
+            var hwAfter = await Task.Run(HardwareTelemetryService.CaptureSnapshot);
             UpdateHealthCards(after);
+            UpdateHardwareDashboard(hwAfter, pushSparklines: true);
             string? rep = SystemTweaksService.SaveHealthComparisonReport(RuntimePaths.LogsDir, before, after, L.T("التنظيف العميق", "Deep Cleanup"));
             if (rep != null) AppendLog(L.T($"[تقرير] تم حفظ تقرير المقارنة في: {rep}", $"[Report] Comparison report saved to: {rep}"));
+
+            string drivesLines = string.Join("\n", hwAfter.Drives
+                .Where(d => d.HasBaseline)
+                .Select(d => $"• {d.DriveLetter} {d.BeforeAfterText}"));
             System.Windows.MessageBox.Show(
-                L.T($"اكتمل التنظيف العميق بنجاح! تم تحرير {freed} MB من الملفات المؤقتة والكاش.",
-                    $"Deep cleanup completed! Freed {freed} MB of temp & cache files."),
+                L.T($"اكتمل التنظيف العميق بنجاح! تم تحرير {freed} MB من الملفات المؤقتة والكاش." +
+                    (string.IsNullOrEmpty(drivesLines) ? "" : $"\n\nمقارنة المساحة لكل قرص:\n{drivesLines}"),
+                    $"Deep cleanup completed! Freed {freed} MB of temp & cache files." +
+                    (string.IsNullOrEmpty(drivesLines) ? "" : $"\n\nPer-Drive Storage Delta:\n{drivesLines}")),
                 L.T("تم التنظيف", "Cleanup Complete"), MessageBoxButton.OK, MessageBoxImage.Information);
         });
     }
@@ -1544,7 +2077,8 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
         await RunBusyAsync(L.T("جارٍ تنفيذ التنظيف والتحكم الشامل...", "Running full post-format suite..."), async () =>
         {
-            var before = await Task.Run(SystemTweaksService.GetSystemHealthSnapshot);
+            var before = await Task.Run(() => SystemTweaksService.GetSystemHealthSnapshot(includeDrives: true));
+            HardwareTelemetryService.CaptureDriveBaseline(before.Drives);
             AppendLog(L.T(
                 $"[قبل التنظيف] رام: {before.UsedRamGB}/{before.TotalRamGB} GB ({before.RamPercent}%) | عمليات: {before.Processes} | WSAIFabric: {before.WSAIFabric} | C حر: {before.CFreeGB} GB",
                 $"[Before] RAM: {before.UsedRamGB}/{before.TotalRamGB} GB ({before.RamPercent}%) | Procs: {before.Processes} | WSAIFabric: {before.WSAIFabric} | C: Free: {before.CFreeGB} GB"));
@@ -1575,7 +2109,8 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
             cur++; SetProgress(cur, total, L.T("إعادة تشغيل Explorer وتحديث اللقطة...", "Restarting Explorer and refreshing health snapshot..."));
             await Task.Run(() => SystemTweaksService.RestartExplorerAsync(AppendLog));
-            var after = await Task.Run(SystemTweaksService.GetSystemHealthSnapshot);
+            var after = await Task.Run(() => SystemTweaksService.GetSystemHealthSnapshot(includeDrives: true));
+            var hwAfter = await Task.Run(HardwareTelemetryService.CaptureSnapshot);
             AppendLog(L.T(
                 $"[بعد التنظيف] رام: {after.UsedRamGB}/{after.TotalRamGB} GB ({after.RamPercent}%) | عمليات: {after.Processes} | WSAIFabric: {after.WSAIFabric} | كاش محرّر: {freedMb} MB",
                 $"[After] RAM: {after.UsedRamGB}/{after.TotalRamGB} GB ({after.RamPercent}%) | Procs: {after.Processes} | WSAIFabric: {after.WSAIFabric} | Cache freed: {freedMb} MB"));
@@ -1585,24 +2120,31 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             if (repPath != null) AppendLog(L.T($"[تقرير] تم حفظ تقرير المقارنة في: {repPath}", $"[Report] Comparison report saved to: {repPath}"));
 
             UpdateHealthCards(after);
+            UpdateHardwareDashboard(hwAfter, pushSparklines: true);
             PopulateDrift(await Task.Run(EdgeAndPoliciesService.GetPolicyDriftStatus));
             PopulateApps(await Task.Run(() => AppxScannerService.ScanInstalledAppsAsync(RuntimePaths.AppsDbPath, AppendLog)), autoSelectSafe: false);
             var prev = new HashSet<string>(_tweaks.Where(t => t.Selected).Select(t => t.Id));
             PopulateTweaks(await Task.Run(() => SystemTweaksService.DetectAllTweaksAsync(false, prev)));
+
+            string drivesLines = string.Join("\n", hwAfter.Drives
+                .Where(d => d.HasBaseline)
+                .Select(d => $"• {d.DriveLetter} {d.BeforeAfterText}"));
 
             string summary = L.T(
                 $"اكتمل التنظيف والتحكم الشامل بنجاح!\n\nمقارنة قبل ← بعد:\n" +
                 $"• الرام المستهلكة: {before.UsedRamGB} GB ← {after.UsedRamGB} GB\n" +
                 $"• عدد العمليات: {before.Processes} ← {after.Processes}\n" +
                 $"• الكاش المحرّر: {freedMb} MB\n" +
-                $"• خدمة WSAIFabricSvc: {before.WSAIFabric} ← {after.WSAIFabric}\n\n" +
-                $"يمكنك الآن فتح UniGetUI لاستعادة برامجك ثم إعادة تشغيل الجهاز.",
+                $"• خدمة WSAIFabricSvc: {before.WSAIFabric} ← {after.WSAIFabric}\n" +
+                (string.IsNullOrEmpty(drivesLines) ? "" : $"\nالأقراص:\n{drivesLines}\n") +
+                $"\nيمكنك الآن فتح UniGetUI لاستعادة برامجك ثم إعادة تشغيل الجهاز.",
                 $"Full post-format run completed!\n\nBefore -> After:\n" +
                 $"• RAM Used: {before.UsedRamGB} GB -> {after.UsedRamGB} GB\n" +
                 $"• Processes: {before.Processes} -> {after.Processes}\n" +
                 $"• Cache Freed: {freedMb} MB\n" +
-                $"• WSAIFabricSvc: {before.WSAIFabric} -> {after.WSAIFabric}\n\n" +
-                $"You can now open UniGetUI to restore your apps, then restart your PC.");
+                $"• WSAIFabricSvc: {before.WSAIFabric} -> {after.WSAIFabric}\n" +
+                (string.IsNullOrEmpty(drivesLines) ? "" : $"\nDrives:\n{drivesLines}\n") +
+                $"\nYou can now open UniGetUI to restore your apps, then restart your PC.");
             System.Windows.MessageBox.Show(summary, L.T("اكتمل التنظيف الشامل", "Full Run Completed"), MessageBoxButton.OK, MessageBoxImage.Information);
         });
     }

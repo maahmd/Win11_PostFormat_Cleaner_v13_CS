@@ -13,7 +13,7 @@
     <sys:String x:Key="S_NavPolicies">Locks &amp; Drift Check</sys:String>
     <sys:String x:Key="S_NavApps">Live AppX Scanner</sys:String>
     <sys:String x:Key="S_NavTweaks">System Control (30)</sys:String>
-    <sys:String x:Key="S_NavCleanup">Deep Cleanup &amp; Diagnostics</sys:String>
+    <sys:String x:Key="S_NavCleanup">Hardware, Drives &amp; Cleanup</sys:String>
     <sys:String x:Key="S_NavProfile">Profile, Backups &amp; GitHub</sys:String>
     <sys:String x:Key="S_BtnUpdateNow">Update Now</sys:String>
     <sys:String x:Key="S_BtnUpdateDetails">What's New</sys:String>
@@ -66,9 +66,23 @@
     <sys:String x:Key="S_BtnUndoTweaks">Undo Selected</sys:String>
     <sys:String x:Key="S_BtnRestartExplorer">Restart Explorer</sys:String>
 
-    <!-- Page 3: Deep Cleanup, Scheduled Cleanup & Diagnostics -->
-    <sys:String x:Key="S_CleanTitle">Deep Cleanup &amp; Live Diagnostics</sys:String>
-    <sys:String x:Key="S_CleanSubtitle">Clear caches and update leftovers with automatic before → after reports and post-format shortcuts.</sys:String>
+    <!-- Page 3: Hardware Telemetry, Storage Drives, Deep Cleanup & Diagnostics -->
+    <sys:String x:Key="S_CleanTitle">Live Hardware Monitor, Storage Drives &amp; Deep Cleanup</sys:String>
+    <sys:String x:Key="S_CleanSubtitle">CPU &amp; GPU temperatures, fan RPMs, battery health + per-drive storage comparison (before → after cleanup).</sys:String>
+    <sys:String x:Key="S_HwLivePolling">Live (2s)</sys:String>
+    <sys:String x:Key="S_BtnRefreshHw">Refresh Sensors</sys:String>
+    <sys:String x:Key="S_PawnIoBannerTitle">Unlock Exact CPU Package Temp &amp; Motherboard Fans (Signed PawnIO)</sys:String>
+    <sys:String x:Key="S_PawnIoBannerDesc">GPU temps, NVMe/SSD temps, and battery health work right now. To unlock exact CPU Package temp and motherboard/laptop fan RPMs safely with zero Windows Defender alerts (signed WinRing0 replacement):</sys:String>
+    <sys:String x:Key="S_BtnInstallPawnIo">Install Signed PawnIO</sys:String>
+    <sys:String x:Key="S_CardCpuTitle">Processor (CPU)</sys:String>
+    <sys:String x:Key="S_CardGpuTitle">Graphics (GPU)</sys:String>
+    <sys:String x:Key="S_CardFansBatTitle">Cooling &amp; Battery</sys:String>
+    <sys:String x:Key="S_HwGpusHeader">Detected Graphics Adapters</sys:String>
+    <sys:String x:Key="S_HwFansHeader">Cooling Fans Speed (RPM)</sys:String>
+    <sys:String x:Key="S_DrivesTitle">Per-Drive Storage Space (Before → After Cleanup)</sys:String>
+    <sys:String x:Key="S_DrivesSubtitle">Monitors every connected drive with NVMe/SSD temp &amp; health, automatically tracking freed space after Deep or Full Cleanup.</sys:String>
+    <sys:String x:Key="S_BtnCaptureBaseline">Capture Baseline (Before)</sys:String>
+    <sys:String x:Key="S_BtnClearBaseline">Clear Baseline</sys:String>
     <sys:String x:Key="S_CardRamTitle">RAM Usage</sys:String>
     <sys:String x:Key="S_CardProcsTitle">Running Processes</sys:String>
     <sys:String x:Key="S_CardProcsSub">Active system processes</sys:String>

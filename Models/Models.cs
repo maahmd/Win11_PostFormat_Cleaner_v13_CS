@@ -191,6 +191,188 @@ public sealed class SystemTweakItem : INotifyPropertyChanged
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(prop));
 }
 
+public sealed class DriveStorageItem
+{
+    public string DriveLetter { get; set; } = "";
+    public string VolumeLabel { get; set; } = "";
+    public string FileSystem { get; set; } = "";
+    public string DriveTypeName { get; set; } = "";
+    public double TotalGB { get; set; }
+    public double FreeGB { get; set; }
+    public double UsedGB { get; set; }
+    public double UsedPercent { get; set; }
+    public double? BaselineFreeGB { get; set; }
+    public double? TemperatureC { get; set; }
+    public double? RemainingLifePercent { get; set; }
+
+    public double? DeltaFreedMB => BaselineFreeGB.HasValue
+        ? Math.Round((FreeGB - BaselineFreeGB.Value) * 1024.0, 1)
+        : null;
+
+    public bool HasBaseline => BaselineFreeGB.HasValue;
+    public bool HasTemperature => TemperatureC.HasValue;
+    public bool HasHealth => RemainingLifePercent.HasValue;
+
+    public string TitleText => string.IsNullOrWhiteSpace(VolumeLabel)
+        ? $"\u2066{DriveLetter}\u2069 ({FileSystem})"
+        : $"\u2066{DriveLetter}\u2069 {VolumeLabel} ({FileSystem})";
+
+    public string SpaceText => L.T(
+        $"الحر: {FreeGB:F2} GB  •  المستخدم: {UsedGB:F2} / {TotalGB:F1} GB ({UsedPercent:F0}%)",
+        $"Free: {FreeGB:F2} GB  •  Used: {UsedGB:F2} / {TotalGB:F1} GB ({UsedPercent:F0}%)");
+
+    public string TempText => TemperatureC.HasValue ? $"{TemperatureC.Value:F0}°C" : "";
+    public string HealthText => RemainingLifePercent.HasValue
+        ? L.T($"صحة القرص: {RemainingLifePercent.Value:F0}%", $"Health: {RemainingLifePercent.Value:F0}%")
+        : "";
+
+    public string BeforeAfterText
+    {
+        get
+        {
+            if (!BaselineFreeGB.HasValue) return "";
+            double diffMb = Math.Round((FreeGB - BaselineFreeGB.Value) * 1024.0, 1);
+            string diffStr = Math.Abs(diffMb) >= 1024.0
+                ? $"{(diffMb >= 0 ? "+" : "")}{diffMb / 1024.0:F2} GB"
+                : $"{(diffMb >= 0 ? "+" : "")}{diffMb:F1} MB";
+            return L.T(
+                $"قبل: {BaselineFreeGB.Value:F2} GB  ←  بعد: {FreeGB:F2} GB  (\u2066{diffStr}\u2069)",
+                $"Before: {BaselineFreeGB.Value:F2} GB  ->  After: {FreeGB:F2} GB  ({diffStr})");
+        }
+    }
+
+    public string DeltaColorHex
+    {
+        get
+        {
+            if (!DeltaFreedMB.HasValue) return "#9CA6BA";
+            if (DeltaFreedMB.Value > 1.0) return "#10B981";
+            if (DeltaFreedMB.Value < -1.0) return "#F59E0B";
+            return "#60A5FA";
+        }
+    }
+
+    public string BarColorHex => UsedPercent >= 90 ? "#EF4444" : UsedPercent >= 78 ? "#F59E0B" : "#3B82F6";
+}
+
+public sealed class GpuTelemetryItem
+{
+    public string Name { get; set; } = "";
+    public string Vendor { get; set; } = "";
+    public double? TemperatureC { get; set; }
+    public double? HotspotC { get; set; }
+    public double? LoadPercent { get; set; }
+    public double? FanRpm { get; set; }
+    public double? FanPercent { get; set; }
+    public double? VramUsedMB { get; set; }
+    public double? VramTotalMB { get; set; }
+    public double? PowerWatts { get; set; }
+    public double? CoreClockMHz { get; set; }
+
+    public string TempText => TemperatureC.HasValue ? $"{TemperatureC.Value:F0}°C" : "—";
+    public string TempColorHex => !TemperatureC.HasValue ? "#9CA6BA"
+        : TemperatureC.Value >= 80 ? "#EF4444"
+        : TemperatureC.Value >= 65 ? "#F59E0B"
+        : "#10B981";
+
+    public string SummaryLine
+    {
+        get
+        {
+            var parts = new List<string>();
+            if (LoadPercent.HasValue) parts.Add(L.T($"الاستخدام: {LoadPercent.Value:F0}%", $"Load: {LoadPercent.Value:F0}%"));
+            if (VramUsedMB.HasValue && VramTotalMB is > 0)
+                parts.Add($"VRAM: {VramUsedMB.Value / 1024.0:F1}/{VramTotalMB.Value / 1024.0:F1} GB");
+            else if (VramUsedMB.HasValue)
+                parts.Add($"VRAM: {VramUsedMB.Value / 1024.0:F1} GB");
+            if (PowerWatts.HasValue) parts.Add($"{PowerWatts.Value:F0}W");
+            if (FanRpm is > 0) parts.Add($"{FanRpm.Value:F0} RPM");
+            else if (FanPercent.HasValue) parts.Add(L.T($"مروحة: {FanPercent.Value:F0}%", $"Fan: {FanPercent.Value:F0}%"));
+            if (CoreClockMHz is > 0) parts.Add($"{CoreClockMHz.Value:F0} MHz");
+            return parts.Count > 0 ? string.Join("  •  ", parts) : L.T("وضع الخمول أو السكون", "Idle / Low Power");
+        }
+    }
+}
+
+public sealed class FanTelemetryItem
+{
+    public string Name { get; set; } = "";
+    public string Source { get; set; } = "";
+    public double? Rpm { get; set; }
+    public double? Percent { get; set; }
+
+    public string DisplayValue
+    {
+        get
+        {
+            if (Rpm.HasValue && Percent.HasValue) return $"{Rpm.Value:F0} RPM ({Percent.Value:F0}%)";
+            if (Rpm.HasValue) return $"{Rpm.Value:F0} RPM";
+            if (Percent.HasValue) return $"{Percent.Value:F0}%";
+            return "—";
+        }
+    }
+
+    public double BarPercent
+    {
+        get
+        {
+            if (Percent.HasValue) return Math.Clamp(Percent.Value, 0, 100);
+            if (Rpm.HasValue) return Math.Clamp((Rpm.Value / 4500.0) * 100.0, 0, 100);
+            return 0;
+        }
+    }
+}
+
+public sealed class PhysicalDiskThermalItem
+{
+    public int? DiskIndex { get; set; }
+    public string Name { get; set; } = "";
+    public double? TemperatureC { get; set; }
+    public double? RemainingLifePercent { get; set; }
+}
+
+public sealed class BatteryTelemetryInfo
+{
+    public bool IsPresent { get; set; }
+    public int? ChargePercent { get; set; }
+    public bool IsPluggedIn { get; set; }
+    public bool IsCharging { get; set; }
+    public double? PowerRateWatts { get; set; }
+    public double? HealthPercent { get; set; }
+    public double? WearPercent { get; set; }
+    public double? DesignedMWh { get; set; }
+    public double? FullChargedMWh { get; set; }
+}
+
+public sealed class HardwareTelemetrySnapshot
+{
+    public DateTime CapturedAt { get; set; } = DateTime.Now;
+    public string CpuName { get; set; } = "";
+    public double CpuLoadPercent { get; set; }
+    public double? CpuTempC { get; set; }
+    public string CpuTempSource { get; set; } = "";
+    public double? CpuPowerWatts { get; set; }
+    public double? CpuClockMHz { get; set; }
+    public int LogicalCores { get; set; } = Environment.ProcessorCount;
+
+    public double UsedRamGB { get; set; }
+    public double TotalRamGB { get; set; }
+    public double RamPercent { get; set; }
+    public int Processes { get; set; }
+    public string WSAIFabric { get; set; } = "غير موجودة";
+    public string UptimeText { get; set; } = "";
+    public string OsVersionText { get; set; } = "";
+
+    public List<GpuTelemetryItem> Gpus { get; set; } = new();
+    public List<FanTelemetryItem> Fans { get; set; } = new();
+    public List<PhysicalDiskThermalItem> PhysicalDisks { get; set; } = new();
+    public List<DriveStorageItem> Drives { get; set; } = new();
+    public BatteryTelemetryInfo Battery { get; set; } = new();
+
+    public bool IsPawnIoInstalled { get; set; }
+    public bool NeedsPawnIoHint => !IsPawnIoInstalled && (!CpuTempC.HasValue || Fans.Count == 0);
+}
+
 public sealed class SystemHealthSnapshot
 {
     public double UsedRamGB { get; set; }
@@ -199,6 +381,7 @@ public sealed class SystemHealthSnapshot
     public int Processes { get; set; }
     public string WSAIFabric { get; set; } = "غير موجودة";
     public double CFreeGB { get; set; }
+    public List<DriveStorageItem> Drives { get; set; } = new();
 }
 
 public sealed class PolicySelections

@@ -52,7 +52,7 @@ public static class SystemTweaksService
         ref Guid powerSettingGuid,
         out uint dcValueIndex);
 
-    public static SystemHealthSnapshot GetSystemHealthSnapshot()
+    public static SystemHealthSnapshot GetSystemHealthSnapshot(bool includeDrives = true)
     {
         var snap = new SystemHealthSnapshot();
         try
@@ -84,6 +84,11 @@ public static class SystemTweaksService
             if (cDrive.IsReady) snap.CFreeGB = Math.Round(cDrive.AvailableFreeSpace / (1024.0 * 1024.0 * 1024.0), 2);
         }
         catch { }
+
+        if (includeDrives)
+        {
+            try { snap.Drives = HardwareTelemetryService.GetLogicalDrivesSnapshot(null); } catch { }
+        }
 
         return snap;
     }
@@ -961,18 +966,40 @@ public static class SystemTweaksService
             int procDiff = before.Processes - after.Processes;
             double diskDiffGb = Math.Round(after.CFreeGB - before.CFreeGB, 2);
 
-            string content =
-                $"============================================================{Environment.NewLine}" +
-                $"  Win11 Post-Format Cleaner v{App.AppVersion} — By {App.AuthorName} ({App.AuthorEmail}){Environment.NewLine}" +
-                $"  {L.T("تقرير مقارنة الأداء", "Health Comparison Report")}: {operationTitle}{Environment.NewLine}" +
-                $"  {L.T("التاريخ", "Date")}: {DateTime.Now:yyyy-MM-dd HH:mm:ss}{Environment.NewLine}" +
-                $"============================================================{Environment.NewLine}" +
-                $"• {L.T("استهلاك الرام (قبل -> بعد)", "RAM Usage (Before -> After)")}: {before.UsedRamGB} GB ({before.RamPercent}%) -> {after.UsedRamGB} GB ({after.RamPercent}%) | {L.T("الوفر", "Saved")}: {ramDiffMb} MB{Environment.NewLine}" +
-                $"• {L.T("العمليات النشطة (قبل -> بعد)", "Active Processes (Before -> After)")}: {before.Processes} -> {after.Processes} | {L.T("الفرق", "Delta")}: {procDiff}{Environment.NewLine}" +
-                $"• {L.T("المساحة الحرة على C: (قبل -> بعد)", "Free Space on C: (Before -> After)")}: {before.CFreeGB} GB -> {after.CFreeGB} GB | {L.T("الزيادة", "Gain")}: {diskDiffGb} GB{Environment.NewLine}" +
-                $"• {L.T("حالة خدمة WSAIFabricSvc", "WSAIFabricSvc State")}: {before.WSAIFabric} -> {after.WSAIFabric}{Environment.NewLine}";
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine("============================================================");
+            sb.AppendLine($"  Win11 Post-Format Cleaner v{App.AppVersion} — By {App.AuthorName} ({App.AuthorEmail})");
+            sb.AppendLine($"  {L.T("تقرير مقارنة الأداء", "Health Comparison Report")}: {operationTitle}");
+            sb.AppendLine($"  {L.T("التاريخ", "Date")}: {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+            sb.AppendLine("============================================================");
+            sb.AppendLine($"• {L.T("استهلاك الرام (قبل -> بعد)", "RAM Usage (Before -> After)")}: {before.UsedRamGB} GB ({before.RamPercent}%) -> {after.UsedRamGB} GB ({after.RamPercent}%) | {L.T("الوفر", "Saved")}: {ramDiffMb} MB");
+            sb.AppendLine($"• {L.T("العمليات النشطة (قبل -> بعد)", "Active Processes (Before -> After)")}: {before.Processes} -> {after.Processes} | {L.T("الفرق", "Delta")}: {procDiff}");
+            sb.AppendLine($"• {L.T("المساحة الحرة على C: (قبل -> بعد)", "Free Space on C: (Before -> After)")}: {before.CFreeGB} GB -> {after.CFreeGB} GB | {L.T("الزيادة", "Gain")}: {diskDiffGb} GB");
+            sb.AppendLine($"• {L.T("حالة خدمة WSAIFabricSvc", "WSAIFabricSvc State")}: {before.WSAIFabric} -> {after.WSAIFabric}");
 
-            File.WriteAllText(path, content, System.Text.Encoding.UTF8);
+            if (after.Drives.Count > 0)
+            {
+                sb.AppendLine();
+                sb.AppendLine($"--- {L.T("المساحة التخزينية لكل قرص (قبل -> بعد)", "Per-Drive Storage Space (Before -> After)")} ---");
+                var beforeMap = before.Drives.ToDictionary(d => d.DriveLetter, d => d, StringComparer.OrdinalIgnoreCase);
+                foreach (var ad in after.Drives)
+                {
+                    if (beforeMap.TryGetValue(ad.DriveLetter, out var bd))
+                    {
+                        double deltaMb = Math.Round((ad.FreeGB - bd.FreeGB) * 1024.0, 1);
+                        string deltaTxt = Math.Abs(deltaMb) >= 1024.0
+                            ? $"{(deltaMb >= 0 ? "+" : "")}{deltaMb / 1024.0:F2} GB"
+                            : $"{(deltaMb >= 0 ? "+" : "")}{deltaMb:F1} MB";
+                        sb.AppendLine($"  • {ad.TitleText}: {bd.FreeGB:F2} GB -> {ad.FreeGB:F2} GB / {ad.TotalGB:F1} GB ({L.T("الفرق", "Delta")}: {deltaTxt})");
+                    }
+                    else
+                    {
+                        sb.AppendLine($"  • {ad.TitleText}: {ad.FreeGB:F2} GB / {ad.TotalGB:F1} GB");
+                    }
+                }
+            }
+
+            File.WriteAllText(path, sb.ToString(), System.Text.Encoding.UTF8);
             return path;
         }
         catch { return null; }
