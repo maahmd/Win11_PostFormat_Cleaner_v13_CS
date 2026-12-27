@@ -160,4 +160,15 @@
     <sys:String x:Key="S_BtnCopyEmail">Copy Email</sys:String>
     <sys:String x:Key="S_BtnMailAuthor">Email Developer</sys:String>
     <sys:String x:Key="S_BtnOpenGithub">Open GitHub Repository</sys:String>
+
+    <!-- What's New & First-Visit New Feature Spotlight -->
+    <sys:String x:Key="S_BadgeNewShort">✨ NEW</sys:String>
+    <sys:String x:Key="S_BadgeNewFeature">✨ Newly Added Feature!</sys:String>
+    <sys:String x:Key="S_WhatsNewBannerBtnAll">View All Changes</sys:String>
+    <sys:String x:Key="S_WhatsNewBannerBtnGotIt">Got it</sys:String>
+    <sys:String x:Key="S_TabNewBannerTitle">✨ Newly Added in This Tab (First-Visit Spotlight)</sys:String>
+    <sys:String x:Key="S_TabNewBannerGotIt">Got it — Hide NEW Badge</sys:String>
+    <sys:String x:Key="S_NewRibbonHw">✨ NEW FEATURE — Live Hardware Monitor &amp; Sparklines (100% WinRing0-Free)</sys:String>
+    <sys:String x:Key="S_BtnWhatsNewModal">✨ What's New in This Version</sys:String>
+    <sys:String x:Key="S_BtnReplayNewTour">Replay 'NEW' Highlights</sys:String>
 </ResourceDictionary>

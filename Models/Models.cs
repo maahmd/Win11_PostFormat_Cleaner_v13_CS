@@ -15,6 +15,15 @@ public sealed class AppSettings
     public bool CreateRestorePointBeforeApply { get; set; } = true;
     public bool CreateRegistryBackupBeforeApply { get; set; } = true;
     public ScheduledCleanupSettings ScheduledCleanup { get; set; } = new();
+
+    /// <summary>آخر إصدار شغّله المستخدم (لتفعيل تنبيه «ما الجديد» عند الترقية تلقائياً).</summary>
+    public string LastSeenVersion { get; set; } = "";
+    /// <summary>الإصدار السابق قبل آخر ترقية (لضمان بقاء الميزات غير المُشاهَدة مضيئة حتى لو أُغلق التطبيق قبل زيارة كل التبويبات).</summary>
+    public string PreviousVersionBeforeUpgrade { get; set; } = "";
+    /// <summary>الإصدار الذي أغلق المستخدم شريط «ما الجديد» العلوي الخاص به.</summary>
+    public string DismissedWhatsNewVersion { get; set; } = "";
+    /// <summary>معرّفات الميزات الجديدة التي زارها المستخدم بالفعل حتى لا تظهر شارة «جديد» مرة أخرى.</summary>
+    public List<string> SeenFeatureIds { get; set; } = new();
 }
 
 /// <summary>إعدادات التنظيف التلقائي المجدول (تُنفّذ عبر Windows Task Scheduler باسم \Win11Cleaner\ScheduledDeepClean).</summary>
@@ -128,6 +137,7 @@ public sealed class SystemTweakItem : INotifyPropertyChanged
 {
     private bool _selected;
     private bool _isApplied;
+    private bool _isNewFeature;
 
     public bool Selected
     {
@@ -145,6 +155,20 @@ public sealed class SystemTweakItem : INotifyPropertyChanged
                 _isApplied = value;
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(StatusText));
+            }
+        }
+    }
+
+    public bool IsNewFeature
+    {
+        get => _isNewFeature;
+        set
+        {
+            if (_isNewFeature != value)
+            {
+                _isNewFeature = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(DisplayTitle));
             }
         }
     }
@@ -168,6 +192,10 @@ public sealed class SystemTweakItem : INotifyPropertyChanged
         set => TitleAr = value;
     }
 
+    public string DisplayTitle => IsNewFeature
+        ? $"{Title}  {L.T("✨ [جديد]", "✨ [NEW]")}"
+        : Title;
+
     public string NoteAr { get; set; } = "";
     public string NoteEn { get; set; } = "";
     public string Note
@@ -182,6 +210,7 @@ public sealed class SystemTweakItem : INotifyPropertyChanged
     {
         OnPropertyChanged(nameof(Category));
         OnPropertyChanged(nameof(Title));
+        OnPropertyChanged(nameof(DisplayTitle));
         OnPropertyChanged(nameof(Note));
         OnPropertyChanged(nameof(StatusText));
     }

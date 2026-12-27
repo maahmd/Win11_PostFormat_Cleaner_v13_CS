@@ -160,4 +160,15 @@
     <sys:String x:Key="S_BtnCopyEmail">نسخ الإيميل</sys:String>
     <sys:String x:Key="S_BtnMailAuthor">مراسلة المطوّر</sys:String>
     <sys:String x:Key="S_BtnOpenGithub">صفحة المشروع على GitHub</sys:String>
+
+    <!-- What's New & First-Visit New Feature Spotlight -->
+    <sys:String x:Key="S_BadgeNewShort">✨ جديد</sys:String>
+    <sys:String x:Key="S_BadgeNewFeature">✨ ميزة جديدة أُضيفت للتو!</sys:String>
+    <sys:String x:Key="S_WhatsNewBannerBtnAll">عرض كل التغييرات</sys:String>
+    <sys:String x:Key="S_WhatsNewBannerBtnGotIt">فهمت</sys:String>
+    <sys:String x:Key="S_TabNewBannerTitle">✨ ميزة جديدة أُضيفت حديثاً في هذا القسم (تظهر لأول مرة فقط)</sys:String>
+    <sys:String x:Key="S_TabNewBannerGotIt">فهمت — إخفاء علامة «جديد»</sys:String>
+    <sys:String x:Key="S_NewRibbonHw">✨ ميزة جديدة — لوحة مراقبة العتاد الحية والمخططات (خالية 100% من WinRing0)</sys:String>
+    <sys:String x:Key="S_BtnWhatsNewModal">✨ ما الجديد في هذا الإصدار</sys:String>
+    <sys:String x:Key="S_BtnReplayNewTour">إعادة عرض شارات «جديد»</sys:String>
 </ResourceDictionary>

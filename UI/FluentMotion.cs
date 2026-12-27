@@ -374,4 +374,107 @@ public static class FluentMotion
         scale.BeginAnimation(ScaleTransform.ScaleYProperty, scaleAnim);
         pulseRing.BeginAnimation(UIElement.OpacityProperty, opacityAnim);
     }
+
+    // ==================== 8. NEW FEATURE BADGE BREATHING PULSE ====================
+    public static void SetNewBadgePulse(FrameworkElement badge, bool active)
+    {
+        if (badge == null) return;
+        var (scale, _) = EnsureTransforms(badge);
+
+        if (!active)
+        {
+            scale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+            scale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            badge.BeginAnimation(UIElement.OpacityProperty, null);
+            scale.ScaleX = 1.0;
+            scale.ScaleY = 1.0;
+            badge.Opacity = 1.0;
+            badge.Effect = null;
+            return;
+        }
+
+        var glow = new System.Windows.Media.Effects.DropShadowEffect
+        {
+            Color = Color.FromRgb(139, 92, 246),
+            BlurRadius = 10,
+            ShadowDepth = 0,
+            Opacity = 0.65
+        };
+        badge.Effect = glow;
+
+        var pulseScale = new DoubleAnimation(0.96, 1.05, TimeSpan.FromMilliseconds(1150))
+        {
+            AutoReverse = true,
+            RepeatBehavior = RepeatBehavior.Forever,
+            EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
+        };
+        var pulseOpacity = new DoubleAnimation(0.82, 1.0, TimeSpan.FromMilliseconds(1150))
+        {
+            AutoReverse = true,
+            RepeatBehavior = RepeatBehavior.Forever,
+            EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
+        };
+
+        scale.BeginAnimation(ScaleTransform.ScaleXProperty, pulseScale);
+        scale.BeginAnimation(ScaleTransform.ScaleYProperty, pulseScale);
+        badge.BeginAnimation(UIElement.OpacityProperty, pulseOpacity);
+    }
+
+    // ==================== 9. LUMINOUS NEW-FEATURE SPOTLIGHT HALO ====================
+    public static void SetFeatureHighlightGlow(FrameworkElement element, bool active, Color glowColor)
+    {
+        if (element == null) return;
+
+        if (!active)
+        {
+            element.Effect = null;
+            if (element is FluentCard card)
+            {
+                card.SetResourceReference(Control.BorderBrushProperty, "BorderCard");
+                card.BorderThickness = new Thickness(1);
+            }
+            else if (element is Border border)
+            {
+                border.SetResourceReference(Border.BorderBrushProperty, "BorderCard");
+                border.BorderThickness = new Thickness(1);
+            }
+            return;
+        }
+
+        var brush = new SolidColorBrush(Color.FromArgb(225, glowColor.R, glowColor.G, glowColor.B));
+        if (element is FluentCard fc)
+        {
+            fc.BorderBrush = brush;
+            fc.BorderThickness = new Thickness(1.65);
+        }
+        else if (element is Border b)
+        {
+            b.BorderBrush = brush;
+            b.BorderThickness = new Thickness(1.65);
+        }
+
+        var shadow = new System.Windows.Media.Effects.DropShadowEffect
+        {
+            Color = glowColor,
+            ShadowDepth = 0,
+            BlurRadius = 16,
+            Opacity = 0.55
+        };
+        element.Effect = shadow;
+
+        var blurAnim = new DoubleAnimation(10, 24, TimeSpan.FromMilliseconds(950))
+        {
+            AutoReverse = true,
+            RepeatBehavior = new RepeatBehavior(3),
+            EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
+        };
+        var opAnim = new DoubleAnimation(0.35, 0.85, TimeSpan.FromMilliseconds(950))
+        {
+            AutoReverse = true,
+            RepeatBehavior = new RepeatBehavior(3),
+            EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
+        };
+        shadow.BeginAnimation(System.Windows.Media.Effects.DropShadowEffect.BlurRadiusProperty, blurAnim);
+        shadow.BeginAnimation(System.Windows.Media.Effects.DropShadowEffect.OpacityProperty, opAnim);
+    }
 }

@@ -3,7 +3,7 @@
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  xmlns:localui="clr-namespace:Win11Cleaner.UI"
-                 Title="Win11 Post-Format Cleaner — v13.7.0 | Mohamad Saad"
+                 Title="Win11 Post-Format Cleaner — v13.8.0 | Mohamad Saad"
                  Icon="Assets/app.ico"
                  Height="900" Width="1260" MinHeight="740" MinWidth="1060"
                  WindowStartupLocation="CenterScreen"
@@ -276,7 +276,7 @@
 
         <!-- Native Windows 11 Mica TitleBar with Custom App Shield Icon -->
         <ui:TitleBar x:Name="mainTitleBar" Grid.Row="0"
-                     Title="Win11 Post-Format Cleaner — v13.7.0 | Mohamad Saad"
+                     Title="Win11 Post-Format Cleaner — v13.8.0 | Mohamad Saad"
                      ShowMinimize="True" ShowMaximize="True" ShowClose="True"
                      Height="38">
             <ui:TitleBar.Icon>
@@ -305,7 +305,7 @@
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="{DynamicResource S_BrandTitle}" FontSize="16.5" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}"/>
                                 <Border Background="{DynamicResource BadgeBg}" CornerRadius="5" Padding="6,2" Margin="0,3,0,0" HorizontalAlignment="Left">
-                                    <TextBlock x:Name="txtSidebarVer" Text="v13.7.0" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BadgeFg}"/>
+                                    <TextBlock x:Name="txtSidebarVer" Text="v13.8.0" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BadgeFg}"/>
                                 </Border>
                             </StackPanel>
                         </StackPanel>
@@ -384,9 +384,14 @@
                         <StackPanel x:Name="navItemsStack">
                             <RadioButton x:Name="navPolicies" Style="{StaticResource FluentNavItem}" IsChecked="True" Checked="Nav_Checked">
                                 <DockPanel>
-                                    <Border x:Name="badgeDriftNav" DockPanel.Dock="Right" Background="{DynamicResource BadgeBg}" CornerRadius="9" Padding="7,1.5" VerticalAlignment="Center">
-                                        <TextBlock x:Name="txtBadgeDriftNav" Text="12" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource BadgeFg}"/>
-                                    </Border>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Border x:Name="badgeNewNav0" Background="{DynamicResource PurpleSoft}" BorderBrush="{DynamicResource PurpleFg}" BorderThickness="0.7" CornerRadius="9" Padding="6,1.5" Margin="0,0,5,0" VerticalAlignment="Center" Visibility="Collapsed">
+                                            <TextBlock Text="{DynamicResource S_BadgeNewShort}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource PurpleFg}"/>
+                                        </Border>
+                                        <Border x:Name="badgeDriftNav" Background="{DynamicResource BadgeBg}" CornerRadius="9" Padding="7,1.5" VerticalAlignment="Center">
+                                            <TextBlock x:Name="txtBadgeDriftNav" Text="12" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource BadgeFg}"/>
+                                        </Border>
+                                    </StackPanel>
                                     <StackPanel Orientation="Horizontal">
                                         <ui:SymbolIcon Symbol="ShieldLock24" FontSize="17" VerticalAlignment="Center" Margin="0,0,10,0"/>
                                         <TextBlock Text="{DynamicResource S_NavPolicies}" VerticalAlignment="Center"/>
@@ -396,9 +401,14 @@
 
                             <RadioButton x:Name="navApps" Style="{StaticResource FluentNavItem}" Checked="Nav_Checked">
                                 <DockPanel>
-                                    <Border x:Name="badgeAppsNav" DockPanel.Dock="Right" Background="{DynamicResource BadgeBg}" CornerRadius="9" Padding="7,1.5" VerticalAlignment="Center" Visibility="Collapsed">
-                                        <TextBlock x:Name="txtBadgeAppsNav" Text="0" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource BadgeFg}"/>
-                                    </Border>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Border x:Name="badgeNewNav1" Background="{DynamicResource PurpleSoft}" BorderBrush="{DynamicResource PurpleFg}" BorderThickness="0.7" CornerRadius="9" Padding="6,1.5" Margin="0,0,5,0" VerticalAlignment="Center" Visibility="Collapsed">
+                                            <TextBlock Text="{DynamicResource S_BadgeNewShort}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource PurpleFg}"/>
+                                        </Border>
+                                        <Border x:Name="badgeAppsNav" Background="{DynamicResource BadgeBg}" CornerRadius="9" Padding="7,1.5" VerticalAlignment="Center" Visibility="Collapsed">
+                                            <TextBlock x:Name="txtBadgeAppsNav" Text="0" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource BadgeFg}"/>
+                                        </Border>
+                                    </StackPanel>
                                     <StackPanel Orientation="Horizontal">
                                         <ui:SymbolIcon Symbol="AppsList24" FontSize="17" VerticalAlignment="Center" Margin="0,0,10,0"/>
                                         <TextBlock Text="{DynamicResource S_NavApps}" VerticalAlignment="Center"/>
@@ -408,9 +418,14 @@
 
                             <RadioButton x:Name="navTweaks" Style="{StaticResource FluentNavItem}" Checked="Nav_Checked">
                                 <DockPanel>
-                                    <Border DockPanel.Dock="Right" Background="{DynamicResource BadgeBg}" CornerRadius="9" Padding="7,1.5" VerticalAlignment="Center">
-                                        <TextBlock x:Name="txtBadgeTweaksNav" Text="30" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource BadgeFg}"/>
-                                    </Border>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Border x:Name="badgeNewNav2" Background="{DynamicResource PurpleSoft}" BorderBrush="{DynamicResource PurpleFg}" BorderThickness="0.7" CornerRadius="9" Padding="6,1.5" Margin="0,0,5,0" VerticalAlignment="Center" Visibility="Collapsed">
+                                            <TextBlock Text="{DynamicResource S_BadgeNewShort}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource PurpleFg}"/>
+                                        </Border>
+                                        <Border Background="{DynamicResource BadgeBg}" CornerRadius="9" Padding="7,1.5" VerticalAlignment="Center">
+                                            <TextBlock x:Name="txtBadgeTweaksNav" Text="30" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource BadgeFg}"/>
+                                        </Border>
+                                    </StackPanel>
                                     <StackPanel Orientation="Horizontal">
                                         <ui:SymbolIcon Symbol="Options24" FontSize="17" VerticalAlignment="Center" Margin="0,0,10,0"/>
                                         <TextBlock Text="{DynamicResource S_NavTweaks}" VerticalAlignment="Center"/>
@@ -419,17 +434,27 @@
                             </RadioButton>
 
                             <RadioButton x:Name="navCleanup" Style="{StaticResource FluentNavItem}" Checked="Nav_Checked">
-                                <StackPanel Orientation="Horizontal">
-                                    <ui:SymbolIcon Symbol="Broom24" FontSize="17" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                    <TextBlock Text="{DynamicResource S_NavCleanup}" VerticalAlignment="Center"/>
-                                </StackPanel>
+                                <DockPanel>
+                                    <Border x:Name="badgeNewNav3" DockPanel.Dock="Right" Background="{DynamicResource PurpleSoft}" BorderBrush="{DynamicResource PurpleFg}" BorderThickness="0.7" CornerRadius="9" Padding="6,1.5" VerticalAlignment="Center" Visibility="Collapsed">
+                                        <TextBlock Text="{DynamicResource S_BadgeNewShort}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource PurpleFg}"/>
+                                    </Border>
+                                    <StackPanel Orientation="Horizontal">
+                                        <ui:SymbolIcon Symbol="Broom24" FontSize="17" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                        <TextBlock Text="{DynamicResource S_NavCleanup}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </DockPanel>
                             </RadioButton>
 
                             <RadioButton x:Name="navProfile" Style="{StaticResource FluentNavItem}" Checked="Nav_Checked">
-                                <StackPanel Orientation="Horizontal">
-                                    <ui:SymbolIcon Symbol="CloudArrowDown24" FontSize="17" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                    <TextBlock Text="{DynamicResource S_NavProfile}" VerticalAlignment="Center"/>
-                                </StackPanel>
+                                <DockPanel>
+                                    <Border x:Name="badgeNewNav4" DockPanel.Dock="Right" Background="{DynamicResource PurpleSoft}" BorderBrush="{DynamicResource PurpleFg}" BorderThickness="0.7" CornerRadius="9" Padding="6,1.5" VerticalAlignment="Center" Visibility="Collapsed">
+                                        <TextBlock Text="{DynamicResource S_BadgeNewShort}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource PurpleFg}"/>
+                                    </Border>
+                                    <StackPanel Orientation="Horizontal">
+                                        <ui:SymbolIcon Symbol="CloudArrowDown24" FontSize="17" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                        <TextBlock Text="{DynamicResource S_NavProfile}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </DockPanel>
                             </RadioButton>
                         </StackPanel>
 
@@ -463,53 +488,136 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
-                <!-- Update Notification Banner (Multi-Line Wrapping + What's New + Dismiss) -->
-                <localui:FluentCard x:Name="brdUpdateBanner" Grid.Row="0" Visibility="Collapsed"
-                                    CornerRadius="11" Padding="14,11" Margin="0,0,0,12"
-                                    Background="{DynamicResource AccentSoft}"
-                                    BorderBrush="{DynamicResource AccentBrush}"
-                                    AccentGlowColor="#60A5FA"
-                                    EnableClickRipple="True">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <Border Grid.Column="0" Width="36" Height="36" CornerRadius="9"
-                                Background="{DynamicResource BadgeBg}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="0.7"
-                                Margin="0,0,12,0" VerticalAlignment="Center">
-                            <ui:SymbolIcon Symbol="Rocket24" FontSize="19" Foreground="{DynamicResource AccentBright}"/>
-                        </Border>
-                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,14,0">
-                            <TextBlock x:Name="txtUpdateBannerTitle"
-                                       Foreground="{DynamicResource FgPrimary}"
-                                       FontSize="13.5" FontWeight="Bold"
-                                       TextWrapping="Wrap"/>
-                            <TextBlock x:Name="txtUpdateBannerMsg"
-                                       Foreground="{DynamicResource FgPrimary}"
-                                       Opacity="0.92" FontSize="12.5"
-                                       TextWrapping="Wrap" Margin="0,2,0,0"/>
+                <!-- Dynamic Top Notification Stack: Update Available + Post-Update What's New + First-Visit Tab Spotlight -->
+                <StackPanel Grid.Row="0">
+                    <!-- 1. Update Available Banner (Remote GitHub Release) -->
+                    <localui:FluentCard x:Name="brdUpdateBanner" Visibility="Collapsed"
+                                        CornerRadius="11" Padding="14,11" Margin="0,0,0,10"
+                                        Background="{DynamicResource AccentSoft}"
+                                        BorderBrush="{DynamicResource AccentBrush}"
+                                        AccentGlowColor="#60A5FA"
+                                        EnableClickRipple="True">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Width="36" Height="36" CornerRadius="9"
+                                    Background="{DynamicResource BadgeBg}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="0.7"
+                                    Margin="0,0,12,0" VerticalAlignment="Center">
+                                <ui:SymbolIcon Symbol="Rocket24" FontSize="19" Foreground="{DynamicResource AccentBright}"/>
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,14,0">
+                                <TextBlock x:Name="txtUpdateBannerTitle"
+                                           Foreground="{DynamicResource FgPrimary}"
+                                           FontSize="13.5" FontWeight="Bold"
+                                           TextWrapping="Wrap"/>
+                                <TextBlock x:Name="txtUpdateBannerMsg"
+                                           Foreground="{DynamicResource FgPrimary}"
+                                           Opacity="0.92" FontSize="12.5"
+                                           TextWrapping="Wrap" Margin="0,2,0,0"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                <ui:Button x:Name="btnUpdateDetails"
+                                           Icon="{ui:SymbolIcon Info16}"
+                                           Content="{DynamicResource S_BtnUpdateDetails}"
+                                           Appearance="Secondary" Padding="11,6" Margin="0,0,7,0"
+                                           Click="BtnUpdateDetails_Click"/>
+                                <ui:Button x:Name="btnApplySelfUpdate"
+                                           Icon="{ui:SymbolIcon ArrowDownload16}"
+                                           Content="{DynamicResource S_BtnUpdateNow}"
+                                           Appearance="Success" Padding="14,6" FontWeight="Bold" Margin="0,0,7,0"
+                                           Click="BtnApplySelfUpdate_Click"/>
+                                <ui:Button x:Name="btnDismissUpdateBanner"
+                                           Icon="{ui:SymbolIcon Dismiss16}"
+                                           ToolTip="{DynamicResource S_BtnDismissBannerTip}"
+                                           Appearance="Secondary" Padding="7,6"
+                                           Click="BtnDismissUpdateBanner_Click"/>
+                            </StackPanel>
+                        </Grid>
+                    </localui:FluentCard>
+
+                    <!-- 2. Post-Update Luminous "What's New in This Version" Banner (with Quick-Jump Chips) -->
+                    <localui:FluentCard x:Name="brdWhatsNewBanner" Visibility="Collapsed"
+                                        CornerRadius="11" Padding="14,11" Margin="0,0,0,10"
+                                        Background="{DynamicResource PurpleSoft}"
+                                        BorderBrush="{DynamicResource PurpleFg}"
+                                        BorderThickness="1.3"
+                                        AccentGlowColor="#8B5CF6"
+                                        EnableClickRipple="True">
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Width="36" Height="36" CornerRadius="9"
+                                        Background="{DynamicResource BgCardInset}" BorderBrush="{DynamicResource PurpleFg}" BorderThickness="0.8"
+                                        Margin="0,0,12,0" VerticalAlignment="Center">
+                                    <ui:SymbolIcon Symbol="Sparkle24" FontSize="19" Foreground="{DynamicResource PurpleFg}"/>
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <TextBlock x:Name="txtWhatsNewTitle"
+                                               Foreground="{DynamicResource FgPrimary}"
+                                               FontSize="13.5" FontWeight="Bold"
+                                               TextWrapping="Wrap"/>
+                                    <TextBlock x:Name="txtWhatsNewSub"
+                                               Foreground="{DynamicResource FgSecondary}"
+                                               FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <ui:Button x:Name="btnWhatsNewViewAll"
+                                               Icon="{ui:SymbolIcon Sparkle20}"
+                                               Content="{DynamicResource S_WhatsNewBannerBtnAll}"
+                                               Appearance="Primary" Padding="11,6" Margin="0,0,7,0"
+                                               Click="BtnOpenWhatsNew_Click"/>
+                                    <ui:Button x:Name="btnDismissWhatsNew"
+                                               Icon="{ui:SymbolIcon Checkmark16}"
+                                               Content="{DynamicResource S_WhatsNewBannerBtnGotIt}"
+                                               Appearance="Secondary" Padding="11,6"
+                                               Click="BtnDismissWhatsNew_Click"/>
+                                </StackPanel>
+                            </Grid>
+                            <!-- Clickable Quick-Jump Feature Pills -->
+                            <WrapPanel x:Name="pnlWhatsNewChips" Orientation="Horizontal" Margin="48,8,0,0"/>
                         </StackPanel>
-                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                            <ui:Button x:Name="btnUpdateDetails"
-                                       Icon="{ui:SymbolIcon Info16}"
-                                       Content="{DynamicResource S_BtnUpdateDetails}"
-                                       Appearance="Secondary" Padding="11,6" Margin="0,0,7,0"
-                                       Click="BtnUpdateDetails_Click"/>
-                            <ui:Button x:Name="btnApplySelfUpdate"
-                                       Icon="{ui:SymbolIcon ArrowDownload16}"
-                                       Content="{DynamicResource S_BtnUpdateNow}"
-                                       Appearance="Success" Padding="14,6" FontWeight="Bold" Margin="0,0,7,0"
-                                       Click="BtnApplySelfUpdate_Click"/>
-                            <ui:Button x:Name="btnDismissUpdateBanner"
-                                       Icon="{ui:SymbolIcon Dismiss16}"
-                                       ToolTip="{DynamicResource S_BtnDismissBannerTip}"
-                                       Appearance="Secondary" Padding="7,6"
-                                       Click="BtnDismissUpdateBanner_Click"/>
-                        </StackPanel>
-                    </Grid>
-                </localui:FluentCard>
+                    </localui:FluentCard>
+
+                    <!-- 3. First-Visit Per-Tab New Feature Spotlight Banner (Shown ONLY on first visit to a tab with new features) -->
+                    <localui:FluentCard x:Name="brdTabNewFeatureBanner" Visibility="Collapsed"
+                                        CornerRadius="11" Padding="13,10" Margin="0,0,0,10"
+                                        Background="{DynamicResource CyanSoft}"
+                                        BorderBrush="{DynamicResource CyanFg}"
+                                        BorderThickness="1.3"
+                                        AccentGlowColor="#06B6D4">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Width="34" Height="34" CornerRadius="9"
+                                    Background="{DynamicResource BgCardInset}" BorderBrush="{DynamicResource CyanFg}" BorderThickness="0.8"
+                                    Margin="0,0,11,0" VerticalAlignment="Top">
+                                <ui:SymbolIcon Symbol="FlashSparkle20" FontSize="18" Foreground="{DynamicResource CyanFg}"/>
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="0,0,12,0" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource S_TabNewBannerTitle}"
+                                           Foreground="{DynamicResource CyanFg}"
+                                           FontSize="12.5" FontWeight="Bold"
+                                           TextWrapping="Wrap"/>
+                                <StackPanel x:Name="pnlTabNewItems" Margin="0,4,0,0"/>
+                            </StackPanel>
+                            <ui:Button x:Name="btnAckTabNewFeatures" Grid.Column="2"
+                                       Icon="{ui:SymbolIcon Checkmark16}"
+                                       Content="{DynamicResource S_TabNewBannerGotIt}"
+                                       Appearance="Secondary" Padding="10,5" VerticalAlignment="Top"
+                                       Click="BtnAckTabNewFeatures_Click"/>
+                        </Grid>
+                    </localui:FluentCard>
+                </StackPanel>
 
                 <!-- 5 Native Animated Pages -->
                 <Grid Grid.Row="1">
@@ -773,6 +881,10 @@
                                                 <Setter Property="Background" Value="{DynamicResource RowOkBg}"/>
                                                 <Setter Property="Foreground" Value="{DynamicResource RowOkFg}"/>
                                             </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsNewFeature}" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource PurpleSoft}"/>
+                                                <Setter Property="FontWeight" Value="SemiBold"/>
+                                            </DataTrigger>
                                             <Trigger Property="IsMouseOver" Value="True">
                                                 <Setter Property="Background" Value="{DynamicResource RowHoverTint}"/>
                                             </Trigger>
@@ -782,7 +894,7 @@
                                 <DataGrid.Columns>
                                     <DataGridCheckBoxColumn x:Name="colTweakApply" Header="Apply" Binding="{Binding Selected, UpdateSourceTrigger=PropertyChanged}" Width="64"/>
                                     <DataGridTextColumn x:Name="colTweakCat" Header="Category" Binding="{Binding Category}" Width="125" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextElement}"/>
-                                    <DataGridTextColumn x:Name="colTweakTitle" Header="Tweak" Binding="{Binding Title}" Width="335" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextElement}"/>
+                                    <DataGridTextColumn x:Name="colTweakTitle" Header="Tweak" Binding="{Binding DisplayTitle}" Width="335" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextElement}"/>
                                     <DataGridTextColumn x:Name="colTweakStatus" Header="Status" Binding="{Binding StatusText}" Width="90" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextElement}"/>
                                     <DataGridTextColumn x:Name="colTweakNote" Header="Description" Binding="{Binding Note}" Width="*" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextElement}"/>
                                 </DataGrid.Columns>
@@ -867,10 +979,20 @@
                                     </Grid>
                                 </localui:FluentCard>
 
+                                <!-- First-Visit NEW Feature Ribbon above Hardware Monitor Hero Cards -->
+                                <Border x:Name="brdNewRibbonHw" Visibility="Collapsed"
+                                        Background="{DynamicResource PurpleSoft}" BorderBrush="{DynamicResource PurpleFg}" BorderThickness="1"
+                                        CornerRadius="8" Padding="10,5" Margin="0,0,0,8" HorizontalAlignment="Left">
+                                    <StackPanel Orientation="Horizontal">
+                                        <ui:SymbolIcon Symbol="Sparkle20" FontSize="14" Foreground="{DynamicResource PurpleFg}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{DynamicResource S_NewRibbonHw}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PurpleFg}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </Border>
+
                                 <!-- 4 Primary Interactive Hover-Lifting Hardware Hero Cards with Live Sparklines -->
-                                <UniformGrid Columns="4" Margin="0,0,0,12">
+                                <UniformGrid x:Name="ugHwHeroCards" Columns="4" Margin="0,0,0,12">
                                     <!-- Card 1: CPU Load, Temp & Sparkline -->
-                                    <localui:FluentCard Padding="13" Margin="0,0,10,0" EnableHoverLift="True" EnableClickRipple="True" AccentGlowColor="#3B82F6">
+                                    <localui:FluentCard x:Name="cardCpuHero" Padding="13" Margin="0,0,10,0" EnableHoverLift="True" EnableClickRipple="True" AccentGlowColor="#3B82F6">
                                         <StackPanel>
                                             <DockPanel Margin="0,0,0,5">
                                                 <Border DockPanel.Dock="Right" Width="28" Height="28" CornerRadius="8" Background="{DynamicResource BadgeBg}">
@@ -890,7 +1012,7 @@
                                     </localui:FluentCard>
 
                                     <!-- Card 2: GPU Temp, Load, VRAM & Sparkline -->
-                                    <localui:FluentCard Padding="13" Margin="0,0,10,0" EnableHoverLift="True" EnableClickRipple="True" AccentGlowColor="#8B5CF6">
+                                    <localui:FluentCard x:Name="cardGpuHero" Padding="13" Margin="0,0,10,0" EnableHoverLift="True" EnableClickRipple="True" AccentGlowColor="#8B5CF6">
                                         <StackPanel>
                                             <DockPanel Margin="0,0,0,5">
                                                 <Border DockPanel.Dock="Right" Width="28" Height="28" CornerRadius="8" Background="{DynamicResource PurpleSoft}">
@@ -910,7 +1032,7 @@
                                     </localui:FluentCard>
 
                                     <!-- Card 3: RAM Usage & Sparkline -->
-                                    <localui:FluentCard Padding="13" Margin="0,0,10,0" EnableHoverLift="True" EnableClickRipple="True" AccentGlowColor="#06B6D4">
+                                    <localui:FluentCard x:Name="cardRamHero" Padding="13" Margin="0,0,10,0" EnableHoverLift="True" EnableClickRipple="True" AccentGlowColor="#06B6D4">
                                         <StackPanel>
                                             <DockPanel Margin="0,0,0,5">
                                                 <Border DockPanel.Dock="Right" Width="28" Height="28" CornerRadius="8" Background="{DynamicResource CyanSoft}">
@@ -926,7 +1048,7 @@
                                     </localui:FluentCard>
 
                                     <!-- Card 4: Cooling Fans & Laptop Battery Health -->
-                                    <localui:FluentCard Padding="13" EnableHoverLift="True" EnableClickRipple="True" AccentGlowColor="#10B981">
+                                    <localui:FluentCard x:Name="cardCoolHero" Padding="13" EnableHoverLift="True" EnableClickRipple="True" AccentGlowColor="#10B981">
                                         <StackPanel>
                                             <DockPanel Margin="0,0,0,5">
                                                 <Border DockPanel.Dock="Right" Width="28" Height="28" CornerRadius="8" Background="{DynamicResource SuccessSoft}">
@@ -950,7 +1072,7 @@
                                     </Grid.ColumnDefinitions>
 
                                     <!-- All Detected GPUs Card -->
-                                    <localui:FluentCard Grid.Column="0" Padding="14,12" AccentGlowColor="#8B5CF6">
+                                    <localui:FluentCard x:Name="cardGpusDetail" Grid.Column="0" Padding="14,12" AccentGlowColor="#8B5CF6">
                                         <StackPanel>
                                             <Grid Margin="0,0,0,8">
                                                 <Grid.ColumnDefinitions>
@@ -967,7 +1089,7 @@
                                     </localui:FluentCard>
 
                                     <!-- All Detected Cooling Fans Card -->
-                                    <localui:FluentCard Grid.Column="2" Padding="14,12" AccentGlowColor="#10B981">
+                                    <localui:FluentCard x:Name="cardFansDetail" Grid.Column="2" Padding="14,12" AccentGlowColor="#10B981">
                                         <StackPanel>
                                             <Grid Margin="0,0,0,8">
                                                 <Grid.ColumnDefinitions>
@@ -985,20 +1107,26 @@
                                 </Grid>
 
                                 <!-- All-Drives Storage Monitor & Before/After Cleanup Comparison Card -->
-                                <localui:FluentCard Padding="15" Margin="0,0,0,12" AccentGlowColor="#06B6D4">
+                                <localui:FluentCard x:Name="cardDrivesStorage" Padding="15" Margin="0,0,0,12" AccentGlowColor="#06B6D4">
                                     <StackPanel>
                                         <Grid Margin="0,0,0,10">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto"/>
                                                 <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
                                             <Border Grid.Column="0" Style="{StaticResource SmallIconMedallion}" Background="{DynamicResource CyanSoft}">
                                                 <ui:SymbolIcon Symbol="HardDrive24" FontSize="16" Foreground="{DynamicResource CyanFg}"/>
                                             </Border>
-                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,10,0">
                                                 <TextBlock Text="{DynamicResource S_DrivesTitle}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}" TextWrapping="Wrap"/>
                                                 <TextBlock Text="{DynamicResource S_DrivesSubtitle}" Foreground="{DynamicResource FgSecondary}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                             </StackPanel>
+                                            <Border x:Name="brdNewPillDrives" Grid.Column="2" Visibility="Collapsed"
+                                                    Background="{DynamicResource PurpleSoft}" BorderBrush="{DynamicResource PurpleFg}" BorderThickness="0.8"
+                                                    CornerRadius="8" Padding="9,4" VerticalAlignment="Top">
+                                                <TextBlock Text="{DynamicResource S_BadgeNewFeature}" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource PurpleFg}"/>
+                                            </Border>
                                         </Grid>
 
                                         <WrapPanel Orientation="Horizontal" Margin="0,0,0,10">
@@ -1275,27 +1403,35 @@
                                     </Grid>
                                 </localui:FluentCard>
 
-                                <!-- Card 5: Developer Identity & About -->
-                                <localui:FluentCard Padding="15" AccentGlowColor="#60A5FA" EnableClickRipple="True">
+                                <!-- Card 5: Developer Identity, About & What's New -->
+                                <localui:FluentCard x:Name="cardAboutWhatsNew" Padding="15" AccentGlowColor="#60A5FA" EnableClickRipple="True">
                                     <StackPanel>
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto"/>
                                                 <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
                                             <Border Grid.Column="0" Style="{StaticResource SmallIconMedallion}" Background="{DynamicResource BadgeBg}">
                                                 <ui:SymbolIcon Symbol="CodeCircle20" FontSize="17" Foreground="{DynamicResource AccentBright}"/>
                                             </Border>
-                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,10,0">
                                                 <TextBlock Text="{DynamicResource S_Card5Title}" FontWeight="Bold" FontSize="14.5" Foreground="{DynamicResource FgPrimary}" TextWrapping="Wrap"/>
                                                 <TextBlock Text="{DynamicResource S_Card5Author}" Foreground="{DynamicResource FgPrimary}" FontWeight="SemiBold" FontSize="12.5" Margin="0,3,0,2" TextWrapping="Wrap"/>
                                                 <TextBlock Text="{DynamicResource S_Card5Desc}" Foreground="{DynamicResource FgSecondary}" FontSize="12" TextWrapping="Wrap"/>
                                             </StackPanel>
+                                            <Border x:Name="brdNewPillWhatsNew" Grid.Column="2" Visibility="Collapsed"
+                                                    Background="{DynamicResource PurpleSoft}" BorderBrush="{DynamicResource PurpleFg}" BorderThickness="0.8"
+                                                    CornerRadius="8" Padding="9,4" VerticalAlignment="Top">
+                                                <TextBlock Text="{DynamicResource S_BadgeNewFeature}" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource PurpleFg}"/>
+                                            </Border>
                                         </Grid>
                                         <WrapPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                            <ui:Button x:Name="btnOpenWhatsNew" Icon="{ui:SymbolIcon Sparkle20}" Content="{DynamicResource S_BtnWhatsNewModal}" Appearance="Primary" Margin="0,0,8,4" Click="BtnOpenWhatsNew_Click"/>
+                                            <ui:Button x:Name="btnReplayNewTour" Icon="{ui:SymbolIcon FlashSparkle20}" Content="{DynamicResource S_BtnReplayNewTour}" Appearance="Secondary" Margin="0,0,8,4" Click="BtnReplayNewTour_Click"/>
                                             <ui:Button Icon="{ui:SymbolIcon CopyArrowRight20}" Content="{DynamicResource S_BtnCopyEmail}" Margin="0,0,8,4" Click="BtnCopyAuthorEmail_Click"/>
                                             <ui:Button Icon="{ui:SymbolIcon MailAllRead20}" Content="{DynamicResource S_BtnMailAuthor}" Margin="0,0,8,4" Click="BtnMailAuthor_Click"/>
-                                            <ui:Button Icon="{ui:SymbolIcon GlobeArrowUp20}" Content="{DynamicResource S_BtnOpenGithub}" Appearance="Primary" Margin="0,0,0,4" Click="BtnOpenGithubRepo_Click"/>
+                                            <ui:Button Icon="{ui:SymbolIcon GlobeArrowUp20}" Content="{DynamicResource S_BtnOpenGithub}" Margin="0,0,0,4" Click="BtnOpenGithubRepo_Click"/>
                                         </WrapPanel>
                                     </StackPanel>
                                 </localui:FluentCard>

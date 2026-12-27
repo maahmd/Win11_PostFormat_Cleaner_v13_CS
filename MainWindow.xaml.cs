@@ -33,6 +33,9 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     private ScheduledTaskStatus? _lastSchedStatus;
     private Task? _startupLoadTask;
     private FrameworkElement? _activePage;
+    private int _activePageIndex;
+    private List<ReleaseFeatureHighlight> _unseenHighlights = new();
+    private List<string> _currentlyDisplayedTabHighlightIds = new();
     private readonly System.Windows.Threading.DispatcherTimer _hwTimer;
     private bool _hwPollInFlight;
     private bool _pawnIoBannerDismissed;
@@ -50,6 +53,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
         _settings = BackupAndProfileService.LoadSettings(RuntimePaths.SettingsPath);
         _settings.ScheduledCleanup ??= new ScheduledCleanupSettings();
+        _settings.SeenFeatureIds ??= new List<string>();
         _settings.Language = L.ResolveInitialLanguage(_settings.Language);
         _logFile = Path.Combine(RuntimePaths.LogsDir, $"Run_{DateTime.Now:yyyyMMdd_HHmmss}.log");
         _isInsider = EdgeAndPoliciesService.TestWindowsInsiderEnrolled();
@@ -169,6 +173,8 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             ApplyScheduledTaskStatus(_lastSchedStatus);
         if (_pendingUpdate != null)
             ShowUpdateBannerIfAvailable(_pendingUpdate);
+        if (IsLoaded)
+            RefreshNewFeatureExperience(animateBanner: false);
     }
 
     private void LoadSettingsIntoUi()
@@ -399,6 +405,12 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     // ==================== STARTUP & SHUTDOWN ====================
     private void Window_Closed(object? sender, EventArgs e)
     {
+        try
+        {
+            if (_currentlyDisplayedTabHighlightIds.Count > 0)
+                ReleaseHighlightsCatalog.MarkFeatureIdsSeen(_settings, _currentlyDisplayedTabHighlightIds);
+        }
+        catch { }
         try { _hwTimer.Stop(); } catch { }
         try { HardwareTelemetryService.Shutdown(); } catch { }
     }
@@ -406,10 +418,13 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     private async void Window_Loaded(object sender, RoutedEventArgs e)
     {
         _activePage = pagePolicies;
+        _activePageIndex = 0;
         FluentMotion.AnimatePageEnter(pagePolicies);
         _ = Dispatcher.InvokeAsync(
             () => FluentMotion.AnimateNavPill(navActivePill, GetActiveNavButton(), navRailHost, instant: true),
             System.Windows.Threading.DispatcherPriority.Loaded);
+
+        InitializeReleaseHighlights();
 
         var scanCol = Color.FromRgb(59, 130, 246);
         dotStatus.Fill = new SolidColorBrush(scanCol);
@@ -533,11 +548,23 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
         FrameworkElement targetPage;
         FrameworkElement activeNav;
-        if (navApps.IsChecked == true) { targetPage = pageApps; activeNav = navApps; }
-        else if (navTweaks.IsChecked == true) { targetPage = pageTweaks; activeNav = navTweaks; }
-        else if (navCleanup.IsChecked == true) { targetPage = pageCleanup; activeNav = navCleanup; }
-        else if (navProfile.IsChecked == true) { targetPage = pageProfile; activeNav = navProfile; }
-        else { targetPage = pagePolicies; activeNav = navPolicies; }
+        int targetIndex;
+        if (navApps.IsChecked == true) { targetPage = pageApps; activeNav = navApps; targetIndex = 1; }
+        else if (navTweaks.IsChecked == true) { targetPage = pageTweaks; activeNav = navTweaks; targetIndex = 2; }
+        else if (navCleanup.IsChecked == true) { targetPage = pageCleanup; activeNav = navCleanup; targetIndex = 3; }
+        else if (navProfile.IsChecked == true) { targetPage = pageProfile; activeNav = navProfile; targetIndex = 4; }
+        else { targetPage = pagePolicies; activeNav = navPolicies; targetIndex = 0; }
+
+        // First-visit lifecycle: leaving a tab whose NEW features were shown marks them seen permanently
+        if (IsLoaded && targetIndex != _activePageIndex && _currentlyDisplayedTabHighlightIds.Count > 0)
+        {
+            ReleaseHighlightsCatalog.MarkFeatureIdsSeen(_settings, _currentlyDisplayedTabHighlightIds);
+            _currentlyDisplayedTabHighlightIds.Clear();
+            _unseenHighlights = ReleaseHighlightsCatalog.GetUnseenHighlights(_settings, App.AppVersion);
+            SyncTweakNewFlags();
+        }
+
+        _activePageIndex = targetIndex;
 
         pagePolicies.Visibility = ReferenceEquals(targetPage, pagePolicies) ? Visibility.Visible : Visibility.Collapsed;
         pageApps.Visibility = ReferenceEquals(targetPage, pageApps) ? Visibility.Visible : Visibility.Collapsed;
@@ -556,9 +583,477 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             if (navActivePill != null && navRailHost != null)
                 FluentMotion.AnimateNavPill(navActivePill, activeNav, navRailHost);
             UpdateHwTimerInterval();
+            RefreshNewFeatureExperience(animateBanner: true);
             if (ReferenceEquals(targetPage, pageCleanup))
                 _ = PollHardwareTelemetryOnceAsync();
         }
+    }
+
+    // ==================== RELEASE HIGHLIGHTS & FIRST-VISIT NEW FEATURE SPOTLIGHT ====================
+    private void InitializeReleaseHighlights()
+    {
+        // Record previous installed version before bumping LastSeenVersion so multi-version upgrades keep highlighting unseen features across restarts
+        if (ReleaseHighlightsCatalog.CompareVersions(_settings.LastSeenVersion, App.AppVersion) < 0)
+        {
+            _settings.PreviousVersionBeforeUpgrade = _settings.LastSeenVersion;
+            _settings.LastSeenVersion = App.AppVersion;
+            BackupAndProfileService.SaveSettings(RuntimePaths.SettingsPath, _settings);
+        }
+
+        _unseenHighlights = ReleaseHighlightsCatalog.GetUnseenHighlights(_settings, App.AppVersion);
+        SyncTweakNewFlags();
+        RefreshNewFeatureExperience(animateBanner: true);
+
+        if (_unseenHighlights.Count > 0)
+        {
+            AppendLog(L.T(
+                $"[ما الجديد في v{App.AppVersion}] تم إبراز {_unseenHighlights.Count} ميزة جديدة بشارة «✨ جديد» في التبويبات المعنية (تظهر في أول زيارة فقط).",
+                $"[What's New in v{App.AppVersion}] Highlighted {_unseenHighlights.Count} new feature(s) with '✨ NEW' badges (first visit only)."));
+        }
+    }
+
+    private void SyncTweakNewFlags()
+    {
+        var newTweakIds = new HashSet<string>(
+            _unseenHighlights.Where(h => !string.IsNullOrWhiteSpace(h.TweakId)).Select(h => h.TweakId!),
+            StringComparer.OrdinalIgnoreCase);
+
+        foreach (var t in _tweaks)
+            t.IsNewFeature = newTweakIds.Contains(t.Id);
+    }
+
+    private void RefreshNewFeatureExperience(bool animateBanner)
+    {
+        _unseenHighlights = ReleaseHighlightsCatalog.GetUnseenHighlights(_settings, App.AppVersion);
+
+        // 1. Sidebar glowing "✨ جديد / NEW" pills on every tab that has unseen features
+        Border[] navBadges = { badgeNewNav0, badgeNewNav1, badgeNewNav2, badgeNewNav3, badgeNewNav4 };
+        for (int i = 0; i < navBadges.Length; i++)
+        {
+            bool hasNew = _unseenHighlights.Any(h => h.PageIndex == i);
+            navBadges[i].Visibility = hasNew ? Visibility.Visible : Visibility.Collapsed;
+            FluentMotion.SetNewBadgePulse(navBadges[i], hasNew);
+        }
+
+        // 2. Post-update top luminous "What's New in vX.Y.Z" banner with quick-jump chips
+        bool showTopBanner = ReleaseHighlightsCatalog.ShouldShowPostUpdateBanner(_settings, App.AppVersion);
+        if (showTopBanner)
+        {
+            txtWhatsNewTitle.Text = L.T(
+                $"✨ تم التحديث إلى الإصدار v{App.AppVersion} — أُضيفت {_unseenHighlights.Count} ميزات جديدة ومُميّزة!",
+                $"✨ Updated to v{App.AppVersion} — {_unseenHighlights.Count} New Feature(s) Added!");
+            txtWhatsNewSub.Text = L.T(
+                "التبويبات التي تحتوي ميزات جديدة مضيئة بشارة «✨ جديد» في القائمة الجانبية — اضغط على أي ميزة بالأسفل للانتقال إليها مباشرةً:",
+                "Tabs containing new features are glowing with a '✨ NEW' badge in the sidebar — click any chip below to jump right to it:");
+
+            pnlWhatsNewChips.Children.Clear();
+            foreach (var h in _unseenHighlights)
+            {
+                var chipBtn = new Wpf.Ui.Controls.Button
+                {
+                    Content = h.ShortChip,
+                    Icon = new Wpf.Ui.Controls.SymbolIcon(h.Icon),
+                    Appearance = Wpf.Ui.Controls.ControlAppearance.Secondary,
+                    Padding = new Thickness(9, 4, 9, 4),
+                    Margin = new Thickness(0, 0, 7, 5),
+                    FontSize = 11.5,
+                    ToolTip = h.Description
+                };
+                var targetHighlight = h;
+                chipBtn.Click += (_, _) => SwitchToPage(targetHighlight.PageIndex, targetHighlight);
+                pnlWhatsNewChips.Children.Add(chipBtn);
+            }
+
+            bool wasHidden = brdWhatsNewBanner.Visibility != Visibility.Visible;
+            brdWhatsNewBanner.Visibility = Visibility.Visible;
+            if (wasHidden && animateBanner)
+                FluentMotion.AnimatePageEnter(brdWhatsNewBanner);
+        }
+        else
+        {
+            brdWhatsNewBanner.Visibility = Visibility.Collapsed;
+        }
+
+        // 3. Per-Tab First-Visit "✨ ميزة جديدة أُضيفت حديثاً" Banner
+        var tabItems = _unseenHighlights.Where(h => h.PageIndex == _activePageIndex).ToList();
+        _currentlyDisplayedTabHighlightIds = tabItems.Select(h => h.Id).ToList();
+
+        if (tabItems.Count > 0)
+        {
+            pnlTabNewItems.Children.Clear();
+            foreach (var item in tabItems)
+            {
+                var row = new StackPanel { Margin = new Thickness(0, 3, 0, 2) };
+                var titleLine = new TextBlock
+                {
+                    Text = $"• {item.Title}  (v{item.IntroducedInVersion})",
+                    FontSize = 12.5,
+                    FontWeight = FontWeights.Bold,
+                    TextWrapping = TextWrapping.Wrap
+                };
+                titleLine.SetResourceReference(TextBlock.ForegroundProperty, "FgPrimary");
+                row.Children.Add(titleLine);
+
+                var descLine = new TextBlock
+                {
+                    Text = item.Description,
+                    FontSize = 11.5,
+                    TextWrapping = TextWrapping.Wrap,
+                    Margin = new Thickness(12, 1, 0, 0)
+                };
+                descLine.SetResourceReference(TextBlock.ForegroundProperty, "FgSecondary");
+                row.Children.Add(descLine);
+                pnlTabNewItems.Children.Add(row);
+            }
+
+            bool wasHidden = brdTabNewFeatureBanner.Visibility != Visibility.Visible;
+            brdTabNewFeatureBanner.Visibility = Visibility.Visible;
+            if (wasHidden && animateBanner)
+                FluentMotion.AnimatePageEnter(brdTabNewFeatureBanner);
+        }
+        else
+        {
+            brdTabNewFeatureBanner.Visibility = Visibility.Collapsed;
+        }
+
+        // 4. Direct on-feature glowing spotlight halos & inline "✨ ميزة جديدة" pills
+        bool hwNew = _unseenHighlights.Any(h => h.TargetTag == "hw_hero");
+        bool drivesNew = _unseenHighlights.Any(h => h.TargetTag == "drives_card");
+        bool whatsNewCardNew = _unseenHighlights.Any(h => h.TargetTag == "whats_new_card");
+
+        brdNewRibbonHw.Visibility = hwNew ? Visibility.Visible : Visibility.Collapsed;
+        FluentMotion.SetNewBadgePulse(brdNewRibbonHw, hwNew);
+        FluentMotion.SetFeatureHighlightGlow(cardCpuHero, hwNew, Color.FromRgb(59, 130, 246));
+        FluentMotion.SetFeatureHighlightGlow(cardGpuHero, hwNew, Color.FromRgb(139, 92, 246));
+        FluentMotion.SetFeatureHighlightGlow(cardRamHero, hwNew, Color.FromRgb(6, 182, 212));
+        FluentMotion.SetFeatureHighlightGlow(cardCoolHero, hwNew, Color.FromRgb(16, 185, 129));
+        FluentMotion.SetFeatureHighlightGlow(cardGpusDetail, hwNew, Color.FromRgb(139, 92, 246));
+        FluentMotion.SetFeatureHighlightGlow(cardFansDetail, hwNew, Color.FromRgb(16, 185, 129));
+
+        brdNewPillDrives.Visibility = drivesNew ? Visibility.Visible : Visibility.Collapsed;
+        FluentMotion.SetNewBadgePulse(brdNewPillDrives, drivesNew);
+        FluentMotion.SetFeatureHighlightGlow(cardDrivesStorage, drivesNew, Color.FromRgb(6, 182, 212));
+
+        brdNewPillWhatsNew.Visibility = whatsNewCardNew ? Visibility.Visible : Visibility.Collapsed;
+        FluentMotion.SetNewBadgePulse(brdNewPillWhatsNew, whatsNewCardNew);
+        FluentMotion.SetFeatureHighlightGlow(cardAboutWhatsNew, whatsNewCardNew, Color.FromRgb(139, 92, 246));
+
+        SyncTweakNewFlags();
+    }
+
+    private void SwitchToPage(int pageIndex, ReleaseFeatureHighlight? focusHighlight = null)
+    {
+        RadioButton targetNav = pageIndex switch
+        {
+            1 => navApps,
+            2 => navTweaks,
+            3 => navCleanup,
+            4 => navProfile,
+            _ => navPolicies
+        };
+        targetNav.IsChecked = true;
+
+        if (focusHighlight == null) return;
+
+        _ = Dispatcher.InvokeAsync(() =>
+        {
+            try
+            {
+                if (focusHighlight.TargetTag == "drives_card")
+                    cardDrivesStorage.BringIntoView();
+                else if (focusHighlight.TargetTag == "hw_hero")
+                    ugHwHeroCards.BringIntoView();
+                else if (focusHighlight.TargetTag == "pawnio_banner" && brdPawnIoBanner.Visibility == Visibility.Visible)
+                    brdPawnIoBanner.BringIntoView();
+                else if (focusHighlight.TargetTag == "whats_new_card")
+                    cardAboutWhatsNew.BringIntoView();
+                else if (!string.IsNullOrWhiteSpace(focusHighlight.TweakId))
+                {
+                    var match = _tweaks.FirstOrDefault(t => t.Id.Equals(focusHighlight.TweakId, StringComparison.OrdinalIgnoreCase));
+                    if (match != null)
+                    {
+                        dgTweaks.SelectedItem = match;
+                        dgTweaks.ScrollIntoView(match);
+                    }
+                }
+            }
+            catch { }
+        }, System.Windows.Threading.DispatcherPriority.Loaded);
+    }
+
+    private void BtnDismissWhatsNew_Click(object sender, RoutedEventArgs e)
+    {
+        _settings.DismissedWhatsNewVersion = App.AppVersion;
+        BackupAndProfileService.SaveSettings(RuntimePaths.SettingsPath, _settings);
+        brdWhatsNewBanner.Visibility = Visibility.Collapsed;
+    }
+
+    private void BtnAckTabNewFeatures_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentlyDisplayedTabHighlightIds.Count > 0)
+        {
+            ReleaseHighlightsCatalog.MarkFeatureIdsSeen(_settings, _currentlyDisplayedTabHighlightIds);
+            _currentlyDisplayedTabHighlightIds.Clear();
+        }
+        RefreshNewFeatureExperience(animateBanner: false);
+    }
+
+    private void BtnReplayNewTour_Click(object sender, RoutedEventArgs e)
+    {
+        ReleaseHighlightsCatalog.ReplayHighlightsTour(_settings);
+        _settings.LastSeenVersion = App.AppVersion;
+        BackupAndProfileService.SaveSettings(RuntimePaths.SettingsPath, _settings);
+        RefreshNewFeatureExperience(animateBanner: true);
+        AppendLog(L.T(
+            "[ما الجديد] تمت إعادة تفعيل شارات «✨ جديد» وإضاءة الميزات الجديدة في جميع التبويبات.",
+            "[What's New] Re-enabled '✨ NEW' badges and first-visit feature highlights across all tabs."));
+    }
+
+    private void BtnOpenWhatsNew_Click(object sender, RoutedEventArgs e)
+    {
+        var seenSet = new HashSet<string>(_settings.SeenFeatureIds ?? new List<string>(), StringComparer.OrdinalIgnoreCase);
+
+        var dlg = new Wpf.Ui.Controls.FluentWindow
+        {
+            Owner = this,
+            Width = 720,
+            Height = 560,
+            MinWidth = 540,
+            MinHeight = 420,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            WindowBackdropType = Wpf.Ui.Controls.WindowBackdropType.Mica,
+            WindowCornerPreference = Wpf.Ui.Controls.WindowCornerPreference.Round,
+            ExtendsContentIntoTitleBar = true,
+            FlowDirection = FlowDirection,
+            FontFamily = FontFamily,
+            Title = L.T($"✨ ما الجديد في الإصدار v{App.AppVersion}", $"✨ What's New in v{App.AppVersion}")
+        };
+
+        var root = new Grid();
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+        var titleBar = new Wpf.Ui.Controls.TitleBar
+        {
+            Title = dlg.Title,
+            ShowMinimize = false,
+            ShowMaximize = false,
+            ShowClose = true,
+            Height = 36
+        };
+        Grid.SetRow(titleBar, 0);
+        root.Children.Add(titleBar);
+
+        var intro = new TextBlock
+        {
+            Text = L.T(
+                "هذه قائمة أبرز الميزات الجديدة المضافة حديثاً إلى التطبيق. اضغط على «انتقال للميزة» بجانب أي بند لفتح التبويب المخصص لها مباشرةً:",
+                "Here are the latest features added to the application. Click 'Go to Feature' beside any item to jump straight to its tab:"),
+            Foreground = Resources["FgSecondary"] as Brush,
+            FontSize = 12.5,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(18, 8, 18, 10)
+        };
+        Grid.SetRow(intro, 1);
+        root.Children.Add(intro);
+
+        var scroll = new ScrollViewer
+        {
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            Margin = new Thickness(16, 0, 16, 8)
+        };
+        var itemsPanel = new StackPanel();
+        var brushConv = new BrushConverter();
+
+        foreach (var feat in ReleaseHighlightsCatalog.AllFeatures)
+        {
+            bool isUnseen = !seenSet.Contains(feat.Id);
+            var card = new Border
+            {
+                CornerRadius = new CornerRadius(11),
+                BorderThickness = new Thickness(isUnseen ? 1.4 : 1.0),
+                Padding = new Thickness(13, 11, 13, 11),
+                Margin = new Thickness(0, 0, 0, 9),
+                Background = Resources["BgCard"] as Brush,
+                BorderBrush = isUnseen
+                    ? (SolidColorBrush)brushConv.ConvertFromString(feat.GlowHex)!
+                    : Resources["BorderCard"] as Brush
+            };
+
+            var rowGrid = new Grid();
+            rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var iconBox = new Border
+            {
+                Width = 36,
+                Height = 36,
+                CornerRadius = new CornerRadius(9),
+                Background = Resources["PurpleSoft"] as Brush,
+                Margin = new Thickness(0, 0, 12, 0),
+                VerticalAlignment = VerticalAlignment.Top,
+                Child = new Wpf.Ui.Controls.SymbolIcon(feat.Icon)
+                {
+                    FontSize = 18,
+                    Foreground = (SolidColorBrush)brushConv.ConvertFromString(feat.GlowHex)!
+                }
+            };
+            Grid.SetColumn(iconBox, 0);
+            rowGrid.Children.Add(iconBox);
+
+            var textCol = new StackPanel { Margin = new Thickness(0, 0, 12, 0) };
+            var badgeRow = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 4) };
+
+            var verPill = new Border
+            {
+                CornerRadius = new CornerRadius(5),
+                Padding = new Thickness(6, 1.5, 6, 1.5),
+                Margin = new Thickness(0, 0, 6, 2),
+                Background = Resources["BadgeBg"] as Brush,
+                Child = new TextBlock
+                {
+                    Text = $"v{feat.IntroducedInVersion}",
+                    FontSize = 10.5,
+                    FontWeight = FontWeights.Bold,
+                    Foreground = Resources["BadgeFg"] as Brush
+                }
+            };
+            badgeRow.Children.Add(verPill);
+
+            var tabPill = new Border
+            {
+                CornerRadius = new CornerRadius(5),
+                Padding = new Thickness(6, 1.5, 6, 1.5),
+                Margin = new Thickness(0, 0, 6, 2),
+                Background = Resources["BgCardInset"] as Brush,
+                Child = new TextBlock
+                {
+                    Text = feat.TabName,
+                    FontSize = 10.5,
+                    FontWeight = FontWeights.SemiBold,
+                    Foreground = Resources["FgSecondary"] as Brush
+                }
+            };
+            badgeRow.Children.Add(tabPill);
+
+            if (isUnseen)
+            {
+                var newPill = new Border
+                {
+                    CornerRadius = new CornerRadius(5),
+                    Padding = new Thickness(6, 1.5, 6, 1.5),
+                    Margin = new Thickness(0, 0, 0, 2),
+                    Background = Resources["PurpleSoft"] as Brush,
+                    Child = new TextBlock
+                    {
+                        Text = L.T("✨ جديد", "✨ NEW"),
+                        FontSize = 10.5,
+                        FontWeight = FontWeights.Bold,
+                        Foreground = Resources["PurpleFg"] as Brush
+                    }
+                };
+                badgeRow.Children.Add(newPill);
+            }
+            textCol.Children.Add(badgeRow);
+
+            textCol.Children.Add(new TextBlock
+            {
+                Text = feat.Title,
+                FontSize = 13.5,
+                FontWeight = FontWeights.Bold,
+                Foreground = Resources["FgPrimary"] as Brush,
+                TextWrapping = TextWrapping.Wrap
+            });
+            textCol.Children.Add(new TextBlock
+            {
+                Text = feat.Description,
+                FontSize = 12,
+                Foreground = Resources["FgSecondary"] as Brush,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 3, 0, 0)
+            });
+            Grid.SetColumn(textCol, 1);
+            rowGrid.Children.Add(textCol);
+
+            var btnGo = new Wpf.Ui.Controls.Button
+            {
+                Content = L.T("انتقال للميزة", "Go to Feature"),
+                Icon = new Wpf.Ui.Controls.SymbolIcon(Wpf.Ui.Controls.SymbolRegular.ArrowForward16),
+                Appearance = Wpf.Ui.Controls.ControlAppearance.Primary,
+                Padding = new Thickness(10, 6, 10, 6),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            var targetFeat = feat;
+            btnGo.Click += (_, _) =>
+            {
+                dlg.Close();
+                SwitchToPage(targetFeat.PageIndex, targetFeat);
+            };
+            Grid.SetColumn(btnGo, 2);
+            rowGrid.Children.Add(btnGo);
+
+            card.Child = rowGrid;
+            itemsPanel.Children.Add(card);
+        }
+
+        scroll.Content = itemsPanel;
+        Grid.SetRow(scroll, 2);
+        root.Children.Add(scroll);
+
+        var footer = new DockPanel { Margin = new Thickness(16, 4, 16, 14) };
+
+        var btnReplay = new Wpf.Ui.Controls.Button
+        {
+            Content = L.T("إعادة تفعيل شارات «جديد»", "Replay 'NEW' Badges"),
+            Icon = new Wpf.Ui.Controls.SymbolIcon(Wpf.Ui.Controls.SymbolRegular.FlashSparkle20),
+            Appearance = Wpf.Ui.Controls.ControlAppearance.Secondary,
+            Padding = new Thickness(11, 6, 11, 6)
+        };
+        DockPanel.SetDock(btnReplay, Dock.Left);
+        btnReplay.Click += (_, _) =>
+        {
+            BtnReplayNewTour_Click(sender, e);
+            dlg.Close();
+        };
+        footer.Children.Add(btnReplay);
+
+        var rightBtns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        var btnMarkAll = new Wpf.Ui.Controls.Button
+        {
+            Content = L.T("تحديد الكل كمقروء", "Mark All Seen"),
+            Icon = new Wpf.Ui.Controls.SymbolIcon(Wpf.Ui.Controls.SymbolRegular.Checkmark16),
+            Appearance = Wpf.Ui.Controls.ControlAppearance.Secondary,
+            Margin = new Thickness(0, 0, 8, 0),
+            Padding = new Thickness(11, 6, 11, 6)
+        };
+        btnMarkAll.Click += (_, _) =>
+        {
+            ReleaseHighlightsCatalog.MarkFeatureIdsSeen(_settings, ReleaseHighlightsCatalog.AllFeatures.Select(f => f.Id));
+            _settings.DismissedWhatsNewVersion = App.AppVersion;
+            BackupAndProfileService.SaveSettings(RuntimePaths.SettingsPath, _settings);
+            RefreshNewFeatureExperience(animateBanner: false);
+            dlg.Close();
+        };
+        rightBtns.Children.Add(btnMarkAll);
+
+        var btnClose = new Wpf.Ui.Controls.Button
+        {
+            Content = L.T("إغلاق", "Close"),
+            Appearance = Wpf.Ui.Controls.ControlAppearance.Primary,
+            Padding = new Thickness(16, 6, 16, 6)
+        };
+        btnClose.Click += (_, _) => dlg.Close();
+        rightBtns.Children.Add(btnClose);
+        footer.Children.Add(rightBtns);
+
+        Grid.SetRow(footer, 3);
+        root.Children.Add(footer);
+
+        dlg.Content = root;
+        dlg.ShowDialog();
     }
 
     private void BtnToggleTheme_Click(object sender, RoutedEventArgs e)
@@ -1175,6 +1670,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     {
         _tweaks.Clear();
         foreach (var t in list) _tweaks.Add(t);
+        SyncTweakNewFlags();
         _tweaksView.Refresh();
         UpdateTweaksStats();
     }

@@ -1,4 +1,4 @@
-# Install_Online.ps1 - Online Launcher for Win11Cleaner v13.7.0 (C# Self-Contained EXE)
+# Install_Online.ps1 - Online Launcher for Win11Cleaner v13.8.0 (C# Self-Contained EXE)
 # Author: Mohamad Saad (maahmd@gmail.com)
 # Usage after fresh Windows install:
 #   irm "https://raw.githubusercontent.com/maahmd/Win11_PostFormat_Cleaner_v13_CS/main/Install_Online.ps1" | iex
@@ -38,7 +38,7 @@ try {
 
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $ProgressPreference = 'SilentlyContinue'
-$headers = @{ "User-Agent" = "Win11Cleaner-Bootstrap/13.7.0" }
+$headers = @{ "User-Agent" = "Win11Cleaner-Bootstrap/13.8.0" }
 
 Write-Host ""
 Write-Host "Fetching latest GitHub Release from $Repo..." -ForegroundColor Cyan

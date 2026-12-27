@@ -3,7 +3,7 @@
 ; Builds: Setup_Win11Cleaner.exe (Installs to Program Files, Start Menu, Desktop shortcut, Installed Apps entry)
 
 #ifndef AppVersion
-  #define AppVersion "13.7.0"
+  #define AppVersion "13.8.0"
 #endif
 #ifndef PublishDir
   #define PublishDir "..\publish_out"
