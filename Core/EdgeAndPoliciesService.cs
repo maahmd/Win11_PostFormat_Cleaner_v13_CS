@@ -274,7 +274,7 @@ public static class EdgeAndPoliciesService
 
     public static async Task UninstallEdgeCompletelyAsync(Action<string>? log)
     {
-        log?.Invoke("جارٍ إزالة Microsoft Edge بالكامل (مع فك قفل المنطقة خارج أوروبا وحماية WebView2 100%)...");
+        log?.Invoke("جارٍ إزالة Microsoft Edge بالكامل (مع فك قفل المنطقة وحماية WebView2 100%)...");
         RegistryHelper.DeleteSubKeyTree(Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\msedge.exe");
 
         foreach (var p in Process.GetProcessesByName("msedge"))

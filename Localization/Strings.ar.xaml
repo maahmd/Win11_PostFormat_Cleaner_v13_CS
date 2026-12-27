@@ -23,7 +23,7 @@
 
     <!-- Page 0: Policies & Drift -->
     <sys:String x:Key="S_PolTitle">إزالة Edge والأقفال الأساسية + كاشف التراجع</sys:String>
-    <sys:String x:Key="S_PolSubtitle">اجتثاث آمن لـ Edge خارج أوروبا (مع حماية WebView2 بنسبة 100%)، وأقفال الخصوصية والذكاء الاصطناعي مع كاشف تراجع لـ 12 بنداً.</sys:String>
+    <sys:String x:Key="S_PolSubtitle">إزالة آمنة وكاملة لـ Edge (مع حماية WebView2 بنسبة 100%)، وأقفال الخصوصية والذكاء الاصطناعي مع كاشف تراجع لـ 12 بنداً.</sys:String>
     <sys:String x:Key="S_PolGroupBrowser">المتصفح والذاكرة التفاعلية (Edge + Recall)</sys:String>
     <sys:String x:Key="S_PolGroupAi">الذكاء الاصطناعي والخدمات الخلفية (AI + Cloud)</sys:String>
     <sys:String x:Key="S_BtnApplyPolicies">تطبيق الأقفال وحذف Edge الآن</sys:String>

@@ -34,8 +34,8 @@ irm "https://raw.githubusercontent.com/maahmd/Win11_PostFormat_Cleaner_v13_CS/ma
 
 ## أبرز المميزات والأقسام الخمسة
 
-### 1. إزالة Edge خارج أوروبا + أقفال الذكاء الاصطناعي وكاشف التراجع (`Drift Detection`)
-- **حذف Microsoft Edge بالكامل خارج الاتحاد الأوروبي:** فك آمن لقفل المنطقة الجغرافية في `IntegratedServicesRegionPolicySet.json` مع حفظ نسخة احتياطية وإرجاع ملكية `TrustedInstaller`، وحذف `Edge Game Assist`، **مع حماية `WebView2 Runtime` بنسبة `100%`** حتى لا يتعطل أي برنامج يعتمد عليه.
+### 1. إزالة Edge بالكامل + أقفال الذكاء الاصطناعي وكاشف التراجع (`Drift Detection`)
+- **حذف Microsoft Edge بالكامل:** فك آمن لقفل المنطقة الجغرافية في `IntegratedServicesRegionPolicySet.json` مع حفظ نسخة احتياطية وإرجاع ملكية `TrustedInstaller`، وحذف `Edge Game Assist`، **مع حماية `WebView2 Runtime` بنسبة `100%`** حتى لا يتعطل أي برنامج يعتمد عليه.
 - **أقفال الخصوصية والذكاء الاصطناعي (2026):** تعطيل وقفل `Windows Recall`، `Click to Do`، `Copilot & CopilotRuntime`، `Widgets`، و`OneDrive`، مع تحويل خدمة `WSAIFabricSvc` إلى الوضع اليدوي (`Manual`) وإنهاء `WorkloadsSessionHost` لتوفير `2–8 GB` من الرام الخامل.
 - **كاشف تراجع لـ 12 بنداً:** يفحص فوراً أي قفل أعادت تحديثات ويندوز فتحه ويصلح المكسور فقط بضغطة زر.
 

@@ -23,7 +23,7 @@
 
     <!-- Page 0: Policies & Drift -->
     <sys:String x:Key="S_PolTitle">Edge Removal, Core Locks &amp; Drift Detection</sys:String>
-    <sys:String x:Key="S_PolSubtitle">Safe non-EEA Edge removal (keeps WebView2 100% intact), privacy &amp; AI locks, plus a 12-item drift detector.</sys:String>
+    <sys:String x:Key="S_PolSubtitle">Safe, complete Edge removal (keeps WebView2 100% intact), privacy &amp; AI locks, plus a 12-item drift detector.</sys:String>
     <sys:String x:Key="S_PolGroupBrowser">Browser &amp; Screen Memory (Edge &amp; Recall)</sys:String>
     <sys:String x:Key="S_PolGroupAi">AI Components &amp; Background Services</sys:String>
     <sys:String x:Key="S_BtnApplyPolicies">Apply Locks &amp; Remove Edge Now</sys:String>
