@@ -13,6 +13,8 @@ public sealed class ReleaseFeatureHighlight
     public string TargetTag { get; init; } = "";
     /// <summary>Optional SystemTweakItem.Id when highlighting a newly added tweak inside dgTweaks</summary>
     public string? TweakId { get; init; }
+    /// <summary>Optional list of SystemTweakItem.Ids highlighted together by this feature card inside dgTweaks</summary>
+    public IReadOnlyList<string>? TweakIds { get; init; }
     public SymbolRegular Icon { get; init; } = SymbolRegular.Sparkle24;
     public string GlowHex { get; init; } = "#06B6D4";
     public string TitleAr { get; init; } = "";
@@ -52,6 +54,60 @@ public static class ReleaseHighlightsCatalog
 {
     public static IReadOnlyList<ReleaseFeatureHighlight> AllFeatures { get; } = new List<ReleaseFeatureHighlight>
     {
+        new()
+        {
+            Id = "feat_winhance_ai_2026_13_10",
+            IntroducedInVersion = "13.10.0",
+            PageIndex = 2,
+            TargetTag = "tweak_row",
+            TweakId = "DisableAgenticAi2026",
+            TweakIds = new[] { "DisableAgenticAi2026", "DisableOfficeAiCopilot", "DisablePaintNotepadAI" },
+            Icon = SymbolRegular.Bot24,
+            GlowHex = "#8B5CF6",
+            TitleAr = "حزمة الذكاء الاصطناعي 2026: قفل وكلاء AI وزر Copilot + تعطيل Office AI + إصلاح Paint AI المزدوج",
+            TitleEn = "2026 AI Lock Suite: Agentic AI & Copilot Key + Office AI/Copilot Off + Dual Paint AI Fix",
+            ShortChipAr = "🤖 قفل AI 2026 و Office",
+            ShortChipEn = "🤖 2026 Agentic & Office AI",
+            DescAr = "إضافة خيارين محددين افتراضياً لقفل وكلاء AI الجدد (Agent Connectors/Workspaces وزر Copilot) وتعطيل AI/Copilot داخل Word و Excel و OneNote، مع ترقية Paint AI للمسار الرسمي المزدوج.",
+            DescEn = "Two new default-checked tweaks blocking 2026 Agentic AI, Copilot hardware key & Office Word/Excel/OneNote AI, plus upgraded dual-path Paint AI blocking.",
+            HighlightOnFreshUpgrade = true
+        },
+        new()
+        {
+            Id = "feat_winhance_ui_explorer_13_10",
+            IntroducedInVersion = "13.10.0",
+            PageIndex = 2,
+            TargetTag = "tweak_row",
+            TweakId = "AccentColorStartTitleBars",
+            TweakIds = new[] { "AccentColorStartTitleBars", "ExplorerPowerTweaksWinhance", "TaskbarStartWinhanceLayout", "VisualQualityMouseGameBar", "DisableSuggestionsAds" },
+            Icon = SymbolRegular.Color24,
+            GlowHex = "#06B6D4",
+            TitleAr = "تخصيصات Winhance للواجهة والمستكشف وشريط المهام + ضمان خلفيات Spotlight بشاشة القفل",
+            TitleEn = "Winhance UI, Explorer & Taskbar Tweaks + Guaranteed Lock Screen Spotlight",
+            ShortChipAr = "🎨 تخصيصات Winhance و Spotlight",
+            ShortChipEn = "🎨 Winhance UI & Spotlight",
+            DescAr = "ألوان التمييز لابدأ والعناوين، إظهار المخفي + المسارات الطويلة + سجل الحافظة Win+V + netplwiz، عدم تجميع أزرار شريط المهام وشبكة ابدأ، جودة خلفية 4K/OLED بدون ضغط + تحويم 200ms، وإزالة NoLockScreen لضمان Spotlight.",
+            DescEn = "Accent colors on Start/title bars, Hidden Files + Long Paths + Win+V + netplwiz, Never Combine taskbar & Start Grid, 100% lossless 4K/OLED wallpaper + 200ms hover, and guaranteed Lock Screen Spotlight.",
+            HighlightOnFreshUpgrade = true
+        },
+        new()
+        {
+            Id = "feat_winhance_privacy_perf_13_10",
+            IntroducedInVersion = "13.10.0",
+            PageIndex = 2,
+            TargetTag = "tweak_row",
+            TweakId = "PrivacyAndUpdatesWinhance",
+            TweakIds = new[] { "PrivacyAndUpdatesWinhance", "SysMainManualForSsd", "DisablePowerThrottlingOptional" },
+            Icon = SymbolRegular.ShieldLock24,
+            GlowHex = "#10B981",
+            TitleAr = "الخصوصية الإضافية + SysMain Manual لـ NVMe SSD + خيار Power Throttling الاختياري",
+            TitleEn = "Extended Privacy + SysMain Manual (NVMe SSD) + Optional Power Throttling",
+            ShortChipAr = "🛡️ الخصوصية و SysMain",
+            ShortChipEn = "🛡️ Privacy & SysMain SSD",
+            DescAr = "تعطيل تقارير الأعطال WER والمساعدة عن بُعد والتقييمات وتتبع اللغة ومهمة FamilySafety وتفعيل تحديثات منتجات MS، وتحويل SysMain إلى Manual للـ SSD، مع خيار Power Throttling Off اختياري للابتوب.",
+            DescEn = "Disables WER, Remote Assistance, Feedback, language tracking & FamilySafety; enables MS product updates; sets SysMain to Manual for NVMe SSDs; adds optional Power Throttling Off toggle.",
+            HighlightOnFreshUpgrade = true
+        },
         new()
         {
             Id = "feat_update_speed_meter_13_9_1",

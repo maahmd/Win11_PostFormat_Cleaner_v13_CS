@@ -3,7 +3,7 @@
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  xmlns:localui="clr-namespace:Win11Cleaner.UI"
-                 Title="Win11 Post-Format Cleaner — v13.9.1 | Mohamad Saad"
+                 Title="Win11 Post-Format Cleaner — v13.10.0 | Mohamad Saad"
                  Icon="Assets/app.ico"
                  Height="900" Width="1260" MinHeight="740" MinWidth="1060"
                  WindowStartupLocation="CenterScreen"
@@ -276,7 +276,7 @@
 
         <!-- Native Windows 11 Mica TitleBar with Custom App Shield Icon -->
         <ui:TitleBar x:Name="mainTitleBar" Grid.Row="0"
-                     Title="Win11 Post-Format Cleaner — v13.9.1 | Mohamad Saad"
+                     Title="Win11 Post-Format Cleaner — v13.10.0 | Mohamad Saad"
                      ShowMinimize="True" ShowMaximize="True" ShowClose="True"
                      Height="38">
             <ui:TitleBar.Icon>
@@ -305,7 +305,7 @@
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="{DynamicResource S_BrandTitle}" FontSize="16.5" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}"/>
                                 <Border Background="{DynamicResource BadgeBg}" CornerRadius="5" Padding="6,2" Margin="0,3,0,0" HorizontalAlignment="Left">
-                                    <TextBlock x:Name="txtSidebarVer" Text="v13.9.1" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BadgeFg}"/>
+                                    <TextBlock x:Name="txtSidebarVer" Text="v13.10.0" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BadgeFg}"/>
                                 </Border>
                             </StackPanel>
                         </StackPanel>
@@ -423,7 +423,7 @@
                                             <TextBlock Text="{DynamicResource S_BadgeNewShort}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource PurpleFg}"/>
                                         </Border>
                                         <Border Background="{DynamicResource BadgeBg}" CornerRadius="9" Padding="7,1.5" VerticalAlignment="Center">
-                                            <TextBlock x:Name="txtBadgeTweaksNav" Text="30" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource BadgeFg}"/>
+                                            <TextBlock x:Name="txtBadgeTweaksNav" Text="39" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource BadgeFg}"/>
                                         </Border>
                                     </StackPanel>
                                     <StackPanel Orientation="Horizontal">

@@ -111,7 +111,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         iconToggleLog.Symbol = _logExpanded
             ? Wpf.Ui.Controls.SymbolRegular.ChevronDown20
             : Wpf.Ui.Controls.SymbolRegular.ChevronUp20;
-        txtBadgeTweaksNav.Text = _tweaks.Count > 0 ? _tweaks.Count.ToString() : "30";
+        txtBadgeTweaksNav.Text = _tweaks.Count > 0 ? _tweaks.Count.ToString() : "39";
 
         if (IsLoaded && navActivePill != null && navRailHost != null)
         {
@@ -640,9 +640,20 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
     private void SyncTweakNewFlags()
     {
-        var newTweakIds = new HashSet<string>(
-            _unseenHighlights.Where(h => !string.IsNullOrWhiteSpace(h.TweakId)).Select(h => h.TweakId!),
-            StringComparer.OrdinalIgnoreCase);
+        var newTweakIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var h in _unseenHighlights)
+        {
+            if (!string.IsNullOrWhiteSpace(h.TweakId))
+                newTweakIds.Add(h.TweakId);
+            if (h.TweakIds != null)
+            {
+                foreach (var tid in h.TweakIds)
+                {
+                    if (!string.IsNullOrWhiteSpace(tid))
+                        newTweakIds.Add(tid);
+                }
+            }
+        }
 
         foreach (var t in _tweaks)
             t.IsNewFeature = newTweakIds.Contains(t.Id);
@@ -1728,7 +1739,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         txtTweaksStats.Text = L.T(
             $"المطبّق حالياً على جهازك: {applied} من أصل {_tweaks.Count} تعديلاً ({rec} موصى به + {opt} اختياري)  |  المحدد حالياً: {sel}",
             $"Currently applied on this PC: {applied} of {_tweaks.Count} tweaks ({rec} recommended + {opt} optional)  |  Selected: {sel}");
-        txtBadgeTweaksNav.Text = _tweaks.Count > 0 ? _tweaks.Count.ToString() : "30";
+        txtBadgeTweaksNav.Text = _tweaks.Count > 0 ? _tweaks.Count.ToString() : "39";
     }
 
     private static bool IsInsideVisualType<T>(DependencyObject? source) where T : DependencyObject

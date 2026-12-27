@@ -12,7 +12,7 @@
     <sys:String x:Key="S_EmailCopyTip">Click to copy email address</sys:String>
     <sys:String x:Key="S_NavPolicies">Locks &amp; Drift Check</sys:String>
     <sys:String x:Key="S_NavApps">Live AppX Scanner</sys:String>
-    <sys:String x:Key="S_NavTweaks">System Control (30)</sys:String>
+    <sys:String x:Key="S_NavTweaks">System Control (39)</sys:String>
     <sys:String x:Key="S_NavCleanup">Hardware, Drives &amp; Cleanup</sys:String>
     <sys:String x:Key="S_NavProfile">Profile, Backups &amp; GitHub</sys:String>
     <sys:String x:Key="S_BtnUpdateNow">Update Now</sys:String>
@@ -57,12 +57,12 @@
     <sys:String x:Key="S_BtnClearApps">Clear Selection</sys:String>
 
     <!-- Page 2: System Tweaks -->
-    <sys:String x:Key="S_TweaksTitle">System Control &amp; Tweaks (30 Reversible)</sys:String>
-    <sys:String x:Key="S_TweaksSubtitle">Curated profile (OLED + Auto HDR + Power + ASPM + UAC + 26H2) — "Select Recommended" picks your 26 defaults instantly.</sys:String>
+    <sys:String x:Key="S_TweaksTitle">System Control &amp; Tweaks (39 Reversible)</sys:String>
+    <sys:String x:Key="S_TweaksSubtitle">Curated profile (Winhance + OLED + Auto HDR + 2026 AI + ASPM + Spotlight) — "Select Recommended" picks your 34 defaults instantly.</sys:String>
     <sys:String x:Key="S_BtnApplyTweaks">Apply Selected Tweaks</sys:String>
-    <sys:String x:Key="S_SearchTweaksPlaceholder">Search tweaks (HDR, ASPM, Power, UAC...)</sys:String>
+    <sys:String x:Key="S_SearchTweaksPlaceholder">Search tweaks (HDR, ASPM, AI, Winhance, Power...)</sys:String>
     <sys:String x:Key="S_BtnDetectTweaks">Detect Applied</sys:String>
-    <sys:String x:Key="S_BtnSelectRecTweaks">Select Recommended (26)</sys:String>
+    <sys:String x:Key="S_BtnSelectRecTweaks">Select Recommended (34)</sys:String>
     <sys:String x:Key="S_BtnUndoTweaks">Undo Selected</sys:String>
     <sys:String x:Key="S_BtnRestartExplorer">Restart Explorer</sys:String>
 
@@ -144,7 +144,7 @@
     <sys:String x:Key="S_BtnOpenBackups">Open Backups Folder</sys:String>
 
     <sys:String x:Key="S_Card3Title">3. Unified Cleanup &amp; Control Profile (One File After Format)</sys:String>
-    <sys:String x:Key="S_Card3Desc">Stores all locks + removed AppX apps + 30 system tweaks, with an automatic before → after report saved to Logs.</sys:String>
+    <sys:String x:Key="S_Card3Desc">Stores all locks + removed AppX apps + 39 system tweaks, with an automatic before → after report saved to Logs.</sys:String>
     <sys:String x:Key="S_BtnExportProf">Export Profile (JSON)</sys:String>
     <sys:String x:Key="S_BtnImportProf">Import Profile...</sys:String>
     <sys:String x:Key="S_BtnCopySilent">Copy Silent CLI Command</sys:String>

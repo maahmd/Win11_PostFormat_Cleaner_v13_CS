@@ -96,23 +96,30 @@ public static class SystemTweaksService
     public static List<SystemTweakItem> GetCatalog() => new()
     {
         // AI & Privacy
-        new() { Id = "DisablePaintNotepadAI", CategoryAr = "الذكاء الاصطناعي", CategoryEn = "AI", TitleAr = "تعطيل ميزات AI في الرسام (Paint) والمفكرة (Notepad)", TitleEn = "Disable AI features in Paint & Notepad", IsDefault = true, NoteAr = "سياسة رسمية تزيل أدوات التوليد السحابي (Cocreator و Rewrite)", NoteEn = "Official policy removing cloud AI tools (Cocreator & Rewrite)" },
+        new() { Id = "DisablePaintNotepadAI", CategoryAr = "الذكاء الاصطناعي", CategoryEn = "AI", TitleAr = "تعطيل ميزات AI في الرسام (Paint) والمفكرة (Notepad)", TitleEn = "Disable AI features in Paint & Notepad", IsDefault = true, NoteAr = "سياسة رسمية بالمسارين المزدوجين (Policies\\Microsoft\\Paint و CurrentVersion) لتعطيل Cocreator و Rewrite بالكامل", NoteEn = "Official dual-path policy removing cloud AI tools (Cocreator & Rewrite) across all Win11 builds" },
+        new() { Id = "DisableAgenticAi2026", CategoryAr = "الذكاء الاصطناعي", CategoryEn = "AI", TitleAr = "قفل وكلاء AI 2026 وزر Copilot وحظر وصول التطبيقات للذكاء الاصطناعي", TitleEn = "Lock 2026 Agentic AI, Copilot Key & App AI Access", IsDefault = true, NoteAr = "يعطّل Agent Connectors و Workspaces و Remote Agents وزر Copilot الفيزيائي و Copilot Nudges ومايكروفون Copilot", NoteEn = "Disables Agent Connectors, Workspaces, Remote Agents, Copilot hardware key, Copilot Nudges & Generative/System AI access" },
+        new() { Id = "DisableOfficeAiCopilot", CategoryAr = "الذكاء الاصطناعي", CategoryEn = "AI", TitleAr = "تعطيل AI و Copilot وتدريب النماذج داخل Microsoft Office", TitleEn = "Disable AI, Copilot & AI Training in Microsoft Office", IsDefault = true, NoteAr = "يوقف Copilot في Word و Excel و OneNote ويمنع تدريب AI والخدمات المتصلة (قابل للعكس 100%)", NoteEn = "Turns off Copilot in Word, Excel & OneNote and disables Office AI training & connected experiences" },
         new() { Id = "DisableSearchWebView2", CategoryAr = "الذكاء الاصطناعي", CategoryEn = "AI", TitleAr = "تعطيل عمليات WebView2 داخل بحث ويندوز (SearchHost)", TitleEn = "Disable WebView2 inside Windows Search (SearchHost)", IsDefault = true, NoteAr = "يوقف MSEdgeWebView2.exe داخل البحث لتوفير الرام (يبقي Runtime سليماً)", NoteEn = "Stops MSEdgeWebView2.exe inside Search to free RAM (keeps Runtime intact)" },
         new() { Id = "DisableInputInsights", CategoryAr = "الخصوصية", CategoryEn = "Privacy", TitleAr = "تعطيل Input Insights وتتبع الكتابة والحبر وجمع جهات الاتصال", TitleEn = "Disable Input Insights, typing/inking & contact harvesting", IsDefault = true, NoteAr = "آمن تماماً لـ Windows Insider ولا يمس بيانات التشخيص الاختيارية", NoteEn = "100% safe for Windows Insider — does not touch optional diagnostics" },
-        new() { Id = "DisableSuggestionsAds", CategoryAr = "الخصوصية", CategoryEn = "Privacy", TitleAr = "تعطيل الإعلانات والتطبيقات الترويجية (مع إبقاء أضواء شاشة التأمين)", TitleEn = "Disable ads & suggested apps (keeps Lock Screen Spotlight)", IsDefault = true, NoteAr = "يزيل إعلانات المستكشف والترحيب والمشاركة دون إطفاء أضواء شاشة التأمين", NoteEn = "Removes Explorer/welcome promos without disabling Lock Screen Spotlight" },
+        new() { Id = "DisableSuggestionsAds", CategoryAr = "الخصوصية", CategoryEn = "Privacy", TitleAr = "تعطيل الإعلانات والتطبيقات الترويجية (مع ضمان شاشة القفل و Spotlight)", TitleEn = "Disable ads & suggested apps (guarantees Lock Screen Spotlight)", IsDefault = true, NoteAr = "يزيل إعلانات المستكشف والترحيب ويزيل NoLockScreen ويضمن ظهور خلفيات Spotlight على شاشة القفل", NoteEn = "Removes Explorer/welcome promos, clears NoLockScreen, and ensures Lock Screen Spotlight wallpapers stay ON" },
+        new() { Id = "PrivacyAndUpdatesWinhance", CategoryAr = "الخصوصية والنظام", CategoryEn = "Privacy & System", TitleAr = "حزمة الخصوصية والأمان الإضافية (WER + المساعدة عن بُعد + التقييمات + تحديثات MS)", TitleEn = "Extended Privacy & Security (No WER, Remote Assist, Feedback + MS Updates)", IsDefault = true, NoteAr = "يعطّل تقارير الأعطال والمساعدة عن بُعد والتقييمات وتتبع اللغات وإشعارات الإعدادات و FamilySafety ويفعّل تحديث منتجات MS", NoteEn = "Disables WER, Remote Assistance, Feedback prompts, language tracking, Settings notifications & FamilySafety; enables MS product updates" },
         new() { Id = "DisableBingSearch", CategoryAr = "البحث", CategoryEn = "Search", TitleAr = "تعطيل بحث Bing و Cortana والبحث السحابي (مع إبقاء تمييزات البحث)", TitleEn = "Disable Bing & cloud search (keeps Search Highlights)", IsDefault = true, NoteAr = "يحصر البحث محلياً ويُبقي تمييزات البحث (Search Highlights) مفعّلة", NoteEn = "Keeps search local while preserving Search Highlights" },
 
         // Boot, Taskbar, Start & Explorer
         new() { Id = "DisableStartupDelay", CategoryAr = "الإقلاع", CategoryEn = "Startup", TitleAr = "إلغاء تأخير بدء التشغيل فوراً (0ms — معيار 25H2/26H2 المزدوج)", TitleEn = "Remove startup delay (0ms — dual 25H2/26H2 method)", IsDefault = true, NoteAr = "يضبط WaitForIdleState=0 و StartupDelayInMSec=0 لإقلاع فوري للبرامج", NoteEn = "Sets WaitForIdleState=0 & StartupDelayInMSec=0 for instant app startup" },
         new() { Id = "ClassicContextMenu", CategoryAr = "الواجهة", CategoryEn = "UI", TitleAr = "استعادة قائمة النقر بالزر الأيمن الكلاسيكية (معرّفي 26H2)", TitleEn = "Restore classic right-click context menu (26H2 dual GUID)", IsDefault = true, NoteAr = "يسجّل المعرّفين معاً لتجاوز تغيّر تحديث نوفمبر 2026 (KB5132061)", NoteEn = "Registers both GUIDs to handle Nov 2026 update (KB5132061)" },
         new() { Id = "TaskbarUserPrefs", CategoryAr = "شريط المهام", CategoryEn = "Taskbar", TitleAr = "تخصيص شريط المهام (يسار + صغير + End Task + LastActiveClick)", TitleEn = "Taskbar prefs (left + compact + End Task + LastActiveClick)", IsDefault = true, NoteAr = "يطابق تفضيلاتك في Winhance مع إبقاء شريط المهام ظاهراً دائماً", NoteEn = "Matches Winhance prefs while keeping the taskbar always visible" },
+        new() { Id = "TaskbarStartWinhanceLayout", CategoryAr = "شريط المهام وابدأ", CategoryEn = "Taskbar & Start", TitleAr = "تخطيط شريط المهام وابدأ (عدم تجميع الأزرار + شبكة التطبيقات + إيقاف Jump Lists)", TitleEn = "Taskbar & Start Layout (Never Combine + All Apps Grid + No Jump Lists)", IsDefault = true, NoteAr = "يُظهر عناوين النوافذ على شريط المهام بدون تجميع ويعرض كل التطبيقات كشبكة ويوقف تتبع الملفات الأخيرة", NoteEn = "Never combines taskbar buttons, sets Start All Apps view to Grid, and disables recent jump-list tracking" },
         new() { Id = "StartMenuCleanKeepRecent", CategoryAr = "قائمة ابدأ", CategoryEn = "Start Menu", TitleAr = "تنظيف قائمة ابدأ (مع إبقاء «المضاف مؤخراً» ظاهراً)", TitleEn = "Clean Start menu (keeps Recently Added visible)", IsDefault = true, NoteAr = "يخفي الإعلانات والمقترحات لكنه يبقي التطبيقات الجديدة ظاهرة بسهولة", NoteEn = "Hides promos/recommendations while keeping new apps easy to find" },
         new() { Id = "ExplorerToThisPC", CategoryAr = "مستكشف الملفات", CategoryEn = "Explorer", TitleAr = "فتح المستكشف على «هذا الكمبيوتر» + الامتدادات + NumLock", TitleEn = "Open Explorer to This PC + file extensions + NumLock", IsDefault = true, NoteAr = "يفتح الأقراص مباشرة ويظهر لاحقات الملفات ويفعّل NumLock عند الإقلاع", NoteEn = "Opens drives directly, shows extensions, enables NumLock at boot" },
+        new() { Id = "ExplorerPowerTweaksWinhance", CategoryAr = "مستكشف الملفات", CategoryEn = "Explorer", TitleAr = "تخصيصات المستكشف المتقدمة (الملفات المخفية + المسارات الطويلة + Win+V + netplwiz)", TitleEn = "Advanced Explorer (Hidden Files + Long Paths + Clipboard History + netplwiz)", IsDefault = true, NoteAr = "يُظهر الملفات المخفية ويفعّل المسارات الطويلة (>260 حرف) وسجل الحافظة Win+V وخيار الدخول التلقائي netplwiz", NoteEn = "Shows hidden files, enables Long Paths (>260 chars), Clipboard History (Win+V) & netplwiz auto-login option" },
         new() { Id = "DarkModeAndStartupSound", CategoryAr = "الواجهة", CategoryEn = "UI", TitleAr = "الوضع الداكن + إبقاء أيقونات سطح المكتب + إيقاف صوت الإقلاع", TitleEn = "Dark mode + keep desktop icons + mute startup sound", IsDefault = true, NoteAr = "الداكن مع إبقاء كل أيقونات سطح المكتب ظاهرة وإخفاء أيقونة Spotlight فقط", NoteEn = "Enables dark mode, keeps desktop icons, hides Spotlight icon only" },
+        new() { Id = "AccentColorStartTitleBars", CategoryAr = "الواجهة", CategoryEn = "UI", TitleAr = "إظهار لون التمييز على شريط المهام وقائمة ابدأ وأشرطة العنوان", TitleEn = "Show Accent Color on Start, Taskbar & Window Title Bars", IsDefault = true, NoteAr = "يفعّل ColorPrevalence للثيم وشريط العنوان وحدود النوافذ وفق تفضيلاتك في Winhance", NoteEn = "Enables Windows accent color on Start, taskbar, title bars, and window borders" },
         new() { Id = "HideExplorerClutter", CategoryAr = "مستكشف الملفات", CategoryEn = "Explorer", TitleAr = "إخفاء «المعرض (Gallery)» و «OneDrive» من الشريط الجانبي", TitleEn = "Hide Gallery & OneDrive from Explorer sidebar", IsDefault = true, NoteAr = "تعديل على مستوى المستخدم فقط وقابل للعكس الفوري", NoteEn = "Per-user tweak only — instantly reversible" },
 
         // Gaming, VBS/HVCI & OLED / Auto HDR
         new() { Id = "DisableAccessibilityShortcuts", CategoryAr = "الألعاب", CategoryEn = "Gaming", TitleAr = "تعطيل اختصارات Sticky/Filter/Toggle/Mouse Keys والراوي", TitleEn = "Disable Sticky/Filter/Toggle/Mouse Keys & Narrator hotkeys", IsDefault = true, NoteAr = "يمنع النوافذ المزعجة أثناء اللعب دون لمس إعداد «تحسين دقة المؤشر»", NoteEn = "Stops accidental popups while gaming without touching mouse accel" },
+        new() { Id = "VisualQualityMouseGameBar", CategoryAr = "الأداء والواجهة", CategoryEn = "Perf & UI", TitleAr = "جودة خلفية 4K/OLED (100%) + تحويم الماوس 200ms + التباين وتلميحات Game Bar", TitleEn = "Lossless 4K/OLED Wallpaper (100%) + 200ms Mouse Hover + No High Contrast / Tips", IsDefault = true, NoteAr = "يمنع ضغط الخلفية (JPEGImportQuality=100) ويسرّع تحويم الماوس لـ 200ms ويعطّل اختصار التباين وتلميحات Game Bar", NoteEn = "Disables wallpaper JPEG compression (100%), sets 200ms hover speed, and disables High Contrast hotkey & Game Bar tips" },
         new() { Id = "GamingPipelineClean", CategoryAr = "الألعاب و HDR", CategoryEn = "Gaming & HDR", TitleAr = "تعطيل GameDVR + تفعيل Auto HDR و Game Bar و Game Mode و HAGS و VRR", TitleEn = "Disable GameDVR + enable Auto HDR, Game Mode, HAGS & VRR", IsDefault = true, NoteAr = "يرقّي ألعاب SDR إلى HDR تلقائياً عند التفعيل ويبقي Win+Alt+B سليماً", NoteEn = "Upgrades SDR games to HDR and keeps Win+Alt+B Game Bar toggle" },
         new() { Id = "DisableVbsHvciForGaming", CategoryAr = "الألعاب (أداء)", CategoryEn = "Gaming Perf", TitleAr = "تعطيل VBS و HVCI و KernelShadowStacks لأقصى FPS وتوافق VMware", TitleEn = "Disable VBS, HVCI & KernelShadowStacks for max FPS/VMware", IsDefault = true, NoteAr = "يعطّلها تلقائياً بعد الفرمتة لأقصى أداء (قابل للعكس؛ يتطلب إعادة تشغيل)", NoteEn = "Boosts FPS & VMware performance (reversible; reboot required)" },
         new() { Id = "OledColorAndAutoHdr", CategoryAr = "شاشة OLED و HDR", CategoryEn = "OLED & HDR", TitleAr = "ضبط ألوان OLED و HDR (إيقاف ACM و CABC + تفعيل بث فيديو HDR)", TitleEn = "OLED & HDR tuning (disable ACM/CABC + enable HDR video)", IsDefault = true, NoteAr = "يحمي دقة X-Rite P3 ويقلب الفيديوهات لـ HDR تلقائياً دون HDR دائم للسطح", NoteEn = "Protects X-Rite P3 accuracy & enables HDR video streaming" },
@@ -122,6 +129,7 @@ public static class SystemTweaksService
         new() { Id = "DisablePcieAspmOnAc", CategoryAr = "الطاقة والأداء", CategoryEn = "Power & Perf", TitleAr = "تعطيل توفير طاقة PCIe (ASPM = Off) على الشاحن فقط", TitleEn = "Disable PCIe Link State Power Management (ASPM = Off) on AC only", IsDefault = true, NoteAr = "يضبط AC=0 (أقصى ثبات وأداء لـ NVMe وكرت الشاشة على الشاحن) ويبقي توفير الطاقة على البطارية", NoteEn = "Sets AC=0 (max NVMe/GPU stability when plugged in) while preserving battery power saving on DC" },
         new() { Id = "DisableModernStandbyNet", CategoryAr = "طاقة اللابتوب", CategoryEn = "Laptop Power", TitleAr = "تعطيل الشبكة في السكون الحديث (S0 Disconnected عبر powercfg)", TitleEn = "Disable network in Modern Standby (S0 Disconnected)", IsDefault = true, NoteAr = "يمنع استنزاف البطارية والحرارة أثناء السكون دون إقفال واجهة الطاقة", NoteEn = "Prevents battery drain & heat in sleep without locking power UI" },
         new() { Id = "DisableFastStartup", CategoryAr = "الإقلاع واللابتوب", CategoryEn = "Boot & Laptop", TitleAr = "تعطيل الإقلاع السريع الهجين (Fast Startup) مع إبقاء السبات", TitleEn = "Disable Fast Startup (keeps Hibernate enabled)", IsDefault = true, NoteAr = "إغلاق نظيف للنواة والتعريفات يمنع تعليق التعريفات دون إلغاء Hibernate", NoteEn = "Clean kernel shutdown prevents driver glitches while keeping Hibernate" },
+        new() { Id = "SysMainManualForSsd", CategoryAr = "الأداء والقرص", CategoryEn = "SSD & Perf", TitleAr = "تحويل خدمة SysMain (Superfetch) إلى اليدوي (Manual) لأقراص NVMe SSD", TitleEn = "Set SysMain (Superfetch) Service to Manual for NVMe SSDs", IsDefault = true, NoteAr = "يخفف الكتابة العشوائية في الخلفية على أقراص NVMe SSD دون تعطيل الخدمة نهائياً", NoteEn = "Reduces unnecessary background disk writes on NVMe SSDs while keeping service available on demand" },
         new() { Id = "DisableUacPrompts", CategoryAr = "التحكم (UAC)", CategoryEn = "UAC", TitleAr = "ضبط مستوى UAC على «عدم الإعلام» (مع إبقاء EnableLUA=1 للمتجر)", TitleEn = "Set UAC to Never Notify (keeps EnableLUA=1 for Store)", IsDefault = true, NoteAr = "يزيل نوافذ تنبيه UAC تماماً دون كسر متجر مايكروسوفت وتطبيقات ويندوز", NoteEn = "Removes UAC prompts without breaking Microsoft Store apps" },
         new() { Id = "KeepCommDucking80", CategoryAr = "الصوت", CategoryEn = "Audio", TitleAr = "تثبيت خفض الصوت عند التواصل (80% افتراضياً)", TitleEn = "Keep communication audio ducking at 80%", IsDefault = true, NoteAr = "يضمن بقاء خيار خفض الأصوات الأخرى بنسبة 80% مفعّلاً بعد الفرمتة", NoteEn = "Keeps Windows reducing background audio by 80% during calls" },
         new() { Id = "WinhanceExtrasUserPrefs", CategoryAr = "تخصيصات النظام", CategoryEn = "System Extras", TitleAr = "حزمة تخصيصاتك الإضافية (Storage Sense + Photo Viewer + RemoteSigned)", TitleEn = "Winhance extras (Storage Sense + Photo Viewer + RemoteSigned)", IsDefault = true, NoteAr = "يضبط تحسّس التخزين أسبوعياً و ServicesPipeTimeout و MapsTask والإشعارات", NoteEn = "Configures weekly Storage Sense, Photo Viewer, MapsTask & PowerShell policy" },
@@ -130,6 +138,7 @@ public static class SystemTweaksService
         new() { Id = "PreventAutoReboot", CategoryAr = "تحديث ويندوز", CategoryEn = "Windows Update", TitleAr = "منع إعادة التشغيل التلقائي بعد التحديثات أثناء تسجيل الدخول", TitleEn = "Prevent auto-reboot after updates while signed in", IsDefault = true, NoteAr = "يمنع ويندوز من إغلاق عملك وإعادة التشغيل فجأة بعد التحديث", NoteEn = "Stops Windows from abruptly restarting while you are working" },
 
         // Optional (Unchecked by Default)
+        new() { Id = "DisablePowerThrottlingOptional", CategoryAr = "اختياري (طاقة)", CategoryEn = "Optional (Power)", TitleAr = "تعطيل اختناق الطاقة (Power Throttling Off) — لأداء ثابت بالخلفية", TitleEn = "Disable Power Throttling (PowerThrottlingOff = 1)", IsDefault = false, NoteAr = "غير محدد افتراضياً للابتوب حفاظاً على عمر البطارية وحرارة الخمول؛ فعّله فقط إذا أردت تعطيل الخنق للخلفية", NoteEn = "Unchecked by default on laptops to preserve battery life; enable only if you want background tasks unthrottled" },
         new() { Id = "FixMpoOverlayMinFps", CategoryAr = "اختياري (رسوميات)", CategoryEn = "Optional (GPU)", TitleAr = "إصلاح تجمّد المتصفح و Discord الآمن (OverlayMinFPS=0 دون كسر MPO)", TitleEn = "Safe browser/Discord freeze fix (OverlayMinFPS=0)", IsDefault = false, NoteAr = "فعّله فقط عند ملاحظة وميض أو تجمّد نصف الشاشة؛ يحافظ على RTX HDR", NoteEn = "Enable only if seeing flicker/half-screen freeze; preserves RTX HDR" },
         new() { Id = "HideSettingsHomePage", CategoryAr = "اختياري (واجهة)", CategoryEn = "Optional (UI)", TitleAr = "إخفاء تبويب «الصفحة الرئيسية (Home)» من تطبيق الإعدادات", TitleEn = "Hide Home tab in Windows Settings app", IsDefault = false, NoteAr = "يفتح الإعدادات مباشرة على النظام (يُظهر شريط تدار بواسطة مؤسستك)", NoteEn = "Opens Settings straight to System (shows managed-by-org note)" },
         new() { Id = "DisableDriverUpdatesWU", CategoryAr = "اختياري (تحديثات)", CategoryEn = "Optional (Updates)", TitleAr = "إيقاف تحديثات التعريفات عبر Windows Update", TitleEn = "Block driver updates via Windows Update", IsDefault = false, NoteAr = "غير محدد افتراضياً لإبقاء تحديثات التعريفات واللوحة الأم مفعّلة دائماً", NoteEn = "Unchecked by default to keep driver & motherboard updates enabled" },
@@ -152,8 +161,20 @@ public static class SystemTweaksService
         return id switch
         {
             "DisablePaintNotepadAI" =>
+                RegistryHelper.GetInt(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Paint", "DisableCocreator") == 1 &&
                 RegistryHelper.GetInt(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Paint", "DisableCocreator") == 1 &&
                 RegistryHelper.GetInt(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\WindowsNotepad", "DisableAIFeatures") == 1,
+
+            "DisableAgenticAi2026" =>
+                RegistryHelper.GetInt(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WindowsAI", "DisableAgentConnectors") == 1 &&
+                RegistryHelper.GetInt(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WindowsAI", "DisableAgentWorkspaces") == 1 &&
+                RegistryHelper.GetInt(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy", "LetAppsAccessGenerativeAI") == 2 &&
+                RegistryHelper.GetInt(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "ShowCopilotNudges") == 0,
+
+            "DisableOfficeAiCopilot" =>
+                RegistryHelper.GetInt(@"HKEY_CURRENT_USER\Software\Policies\Microsoft\office\16.0\common\ai\training", "optionalconnectedexperiencesenabled") == 0 &&
+                RegistryHelper.GetInt(@"HKEY_CURRENT_USER\Software\Microsoft\Office\16.0\Word\Options", "EnableCopilot") == 0 &&
+                RegistryHelper.GetInt(@"HKEY_CURRENT_USER\Software\Microsoft\Office\16.0\Excel\Options", "EnableCopilot") == 0,
 
             "DisableSearchWebView2" =>
                 RegistryHelper.GetInt(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\FeatureManagement\Overrides\8\1694661260", "EnabledState") == 1,
@@ -164,7 +185,16 @@ public static class SystemTweaksService
 
             "DisableSuggestionsAds" =>
                 RegistryHelper.GetInt(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager", "SilentInstalledAppsEnabled") == 0 &&
-                RegistryHelper.GetInt(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "ShowSyncProviderNotifications") == 0,
+                RegistryHelper.GetInt(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "ShowSyncProviderNotifications") == 0 &&
+                RegistryHelper.GetInt(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\Personalization", "NoLockScreen") != 1 &&
+                RegistryHelper.GetInt(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager", "RotatingLockScreenEnabled") == 1,
+
+            "PrivacyAndUpdatesWinhance" =>
+                RegistryHelper.GetInt(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\Windows Error Reporting", "Disabled") == 1 &&
+                RegistryHelper.GetInt(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Remote Assistance", "fAllowToGetHelp") == 0 &&
+                RegistryHelper.GetInt(@"HKEY_CURRENT_USER\SOFTWARE\Microsoft\Siuf\Rules", "NumberOfSIUFInPeriod") == 0 &&
+                RegistryHelper.GetInt(@"HKEY_CURRENT_USER\Control Panel\International\User Profile", "HttpAcceptLanguageOptOut") == 1 &&
+                RegistryHelper.GetInt(@"HKEY_LOCAL_MACHINE\Software\Microsoft\WindowsUpdate\UX\Settings", "AllowMUUpdateService") == 1,
 
             "DisableBingSearch" =>
                 RegistryHelper.GetInt(@"HKEY_CURRENT_USER\Software\Policies\Microsoft\Windows\Explorer", "DisableSearchBoxSuggestions") == 1 &&
@@ -183,6 +213,11 @@ public static class SystemTweaksService
                 RegistryHelper.GetInt(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\TaskbarDeveloperSettings", "TaskbarEndTask") == 1 &&
                 RegistryHelper.GetInt(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "LastActiveClick") == 1,
 
+            "TaskbarStartWinhanceLayout" =>
+                RegistryHelper.GetInt(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "TaskbarGlomLevel") == 2 &&
+                RegistryHelper.GetInt(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Start", "AllAppsViewMode") == 1 &&
+                RegistryHelper.GetInt(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "Start_TrackDocs") == 0,
+
             "StartMenuCleanKeepRecent" =>
                 RegistryHelper.GetInt(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "Start_IrisRecommendations") == 0 &&
                 RegistryHelper.GetInt(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "Start_AccountNotifications") == 0,
@@ -191,15 +226,31 @@ public static class SystemTweaksService
                 RegistryHelper.GetInt(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "LaunchTo") == 1 &&
                 RegistryHelper.GetInt(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "HideFileExt") == 0,
 
+            "ExplorerPowerTweaksWinhance" =>
+                RegistryHelper.GetInt(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "Hidden") == 1 &&
+                RegistryHelper.GetInt(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\FileSystem", "LongPathsEnabled") == 1 &&
+                RegistryHelper.GetInt(@"HKEY_CURRENT_USER\Software\Microsoft\Clipboard", "EnableClipboardHistory") == 1 &&
+                RegistryHelper.GetInt(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\PasswordLess\Device", "DevicePasswordLessBuildVersion") == 0,
+
             "DarkModeAndStartupSound" =>
                 RegistryHelper.GetInt(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme") == 0 &&
                 RegistryHelper.GetInt(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Authentication\LogonUI\BootAnimation", "DisableStartupSound") == 1,
+
+            "AccentColorStartTitleBars" =>
+                RegistryHelper.GetInt(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "ColorPrevalence") == 1 &&
+                RegistryHelper.GetInt(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\DWM", "ColorPrevalence") == 1,
 
             "HideExplorerClutter" =>
                 RegistryHelper.GetInt(@"HKEY_CURRENT_USER\Software\Classes\CLSID\{e88865ea-0e1c-4e20-9aa6-edcd0212c87c}", "System.IsPinnedToNameSpaceTree") == 0,
 
             "DisableAccessibilityShortcuts" =>
                 RegistryHelper.GetString(@"HKEY_CURRENT_USER\Control Panel\Accessibility\StickyKeys", "Flags") is "506" or "26",
+
+            "VisualQualityMouseGameBar" =>
+                RegistryHelper.GetInt(@"HKEY_CURRENT_USER\Control Panel\Desktop", "JPEGImportQuality") == 100 &&
+                RegistryHelper.GetString(@"HKEY_CURRENT_USER\Control Panel\Mouse", "MouseHoverTime") == "200" &&
+                RegistryHelper.GetString(@"HKEY_CURRENT_USER\Control Panel\Accessibility\HighContrast", "Flags") == "4194" &&
+                RegistryHelper.GetInt(@"HKEY_CURRENT_USER\Software\Microsoft\GameBar", "ShowStartupPanel") == 0,
 
             "GamingPipelineClean" =>
                 RegistryHelper.GetInt(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\GameDVR", "AllowGameDVR") == 0 &&
@@ -219,6 +270,9 @@ public static class SystemTweaksService
 
             "DisableFastStartup" =>
                 RegistryHelper.GetInt(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Session Manager\Power", "HiberbootEnabled") == 0,
+
+            "SysMainManualForSsd" =>
+                RegistryHelper.GetInt(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\SysMain", "Start") == 3,
 
             "DisableUacPrompts" =>
                 RegistryHelper.GetInt(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System", "ConsentPromptBehaviorAdmin") == 0 &&
@@ -240,6 +294,9 @@ public static class SystemTweaksService
 
             "PreventAutoReboot" =>
                 RegistryHelper.GetInt(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU", "NoAutoRebootWithLoggedOnUsers") == 1,
+
+            "DisablePowerThrottlingOptional" =>
+                RegistryHelper.GetInt(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Power\PowerThrottling", "PowerThrottlingOff") == 1,
 
             "FixMpoOverlayMinFps" =>
                 RegistryHelper.GetInt(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\Dwm", "OverlayMinFPS") == 0,
@@ -333,18 +390,101 @@ public static class SystemTweaksService
             {
                 case "DisablePaintNotepadAI":
                 {
-                    const string pKey = @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Paint";
+                    const string pKeyOfficial = @"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Paint";
+                    const string pKeyLegacy = @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Paint";
                     const string nKey = @"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\WindowsNotepad";
                     string[] paintVals = { "DisableCocreator", "DisableGenerativeFill", "DisableImageCreator", "DisableGenerativeErase", "DisableRemoveBackground" };
                     if (apply)
                     {
-                        foreach (var v in paintVals) RegistryHelper.SetDword(pKey, v, 1, log);
+                        foreach (var v in paintVals)
+                        {
+                            RegistryHelper.SetDword(pKeyOfficial, v, 1, log);
+                            RegistryHelper.SetDword(pKeyLegacy, v, 1, log);
+                        }
                         RegistryHelper.SetDword(nKey, "DisableAIFeatures", 1, log);
                     }
                     else
                     {
-                        foreach (var v in paintVals) RegistryHelper.DeleteValue(Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Paint", v);
+                        foreach (var v in paintVals)
+                        {
+                            RegistryHelper.DeleteValue(Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Paint", v);
+                            RegistryHelper.DeleteValue(Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Paint", v);
+                        }
                         RegistryHelper.DeleteValue(Registry.LocalMachine, @"SOFTWARE\Policies\WindowsNotepad", "DisableAIFeatures");
+                    }
+                    break;
+                }
+                case "DisableAgenticAi2026":
+                {
+                    const string winAi = @"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WindowsAI";
+                    const string appPriv = @"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy";
+                    const string genStore = @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\generativeAI";
+                    const string sysStore = @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\systemAIModels";
+                    const string copMic1 = @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone\Microsoft.Copilot_8wekyb3d8bbwe";
+                    const string copMic2 = @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone\Microsoft.MicrosoftOfficeHub_8wekyb3d8bbwe";
+                    if (apply)
+                    {
+                        RegistryHelper.SetDword(winAi, "DisableAgentConnectors", 1, log);
+                        RegistryHelper.SetDword(winAi, "DisableAgentWorkspaces", 1, log);
+                        RegistryHelper.SetDword(winAi, "DisableRemoteAgentConnectors", 1, log);
+                        RegistryHelper.SetString(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\CopilotKey", "SetCopilotHardwareKey", "", log);
+                        RegistryHelper.SetString(genStore, "Value", "Deny", log);
+                        RegistryHelper.SetDword(appPriv, "LetAppsAccessGenerativeAI", 2, log);
+                        RegistryHelper.SetString(sysStore, "Value", "Deny", log);
+                        RegistryHelper.SetDword(sysStore, "RecordUsageData", 0, log);
+                        RegistryHelper.SetDword(appPriv, "LetAppsAccessSystemAIModels", 2, log);
+                        RegistryHelper.SetString(copMic1, "Value", "Deny", log);
+                        RegistryHelper.SetString(copMic2, "Value", "Deny", log);
+                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "ShowCopilotNudges", 0, log);
+                    }
+                    else
+                    {
+                        RegistryHelper.DeleteValue(Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\WindowsAI", "DisableAgentConnectors");
+                        RegistryHelper.DeleteValue(Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\WindowsAI", "DisableAgentWorkspaces");
+                        RegistryHelper.DeleteValue(Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\WindowsAI", "DisableRemoteAgentConnectors");
+                        RegistryHelper.DeleteValue(Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\CopilotKey", "SetCopilotHardwareKey");
+                        RegistryHelper.SetString(genStore, "Value", "Allow", log);
+                        RegistryHelper.DeleteValue(Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\AppPrivacy", "LetAppsAccessGenerativeAI");
+                        RegistryHelper.SetString(sysStore, "Value", "Allow", log);
+                        RegistryHelper.DeleteValue(Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\systemAIModels", "RecordUsageData");
+                        RegistryHelper.DeleteValue(Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\AppPrivacy", "LetAppsAccessSystemAIModels");
+                        RegistryHelper.SetString(copMic1, "Value", "Allow", log);
+                        RegistryHelper.SetString(copMic2, "Value", "Allow", log);
+                        RegistryHelper.DeleteValue(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "ShowCopilotNudges");
+                    }
+                    break;
+                }
+                case "DisableOfficeAiCopilot":
+                {
+                    const string aiTrain = @"HKEY_CURRENT_USER\Software\Policies\Microsoft\office\16.0\common\ai\training";
+                    const string aiRoot = @"HKEY_CURRENT_USER\Software\Policies\Microsoft\office\16.0\common\ai";
+                    const string priv = @"HKEY_CURRENT_USER\Software\Policies\Microsoft\office\16.0\common\privacy";
+                    const string wordOpt = @"HKEY_CURRENT_USER\Software\Microsoft\Office\16.0\Word\Options";
+                    const string excelOpt = @"HKEY_CURRENT_USER\Software\Microsoft\Office\16.0\Excel\Options";
+                    const string oneNoteOpt = @"HKEY_CURRENT_USER\Software\Microsoft\Office\16.0\OneNote\Options\Other";
+                    if (apply)
+                    {
+                        RegistryHelper.SetDword(aiTrain, "optionalconnectedexperiencesenabled", 0, log);
+                        RegistryHelper.SetDword(aiRoot, "contentsafetyserviceenabled", 0, log);
+                        RegistryHelper.SetDword(priv, "controllerconnectedservicesenabled", 2, log);
+                        RegistryHelper.SetDword(priv, "usercontentdisabled", 2, log);
+                        RegistryHelper.SetDword(wordOpt, "EnableCopilot", 0, log);
+                        RegistryHelper.SetDword(excelOpt, "EnableCopilot", 0, log);
+                        RegistryHelper.SetDword(oneNoteOpt, "EnableCopilot", 0, log);
+                        RegistryHelper.SetDword(oneNoteOpt, "EnableCopilotNotebooks", 0, log);
+                        RegistryHelper.SetDword(oneNoteOpt, "EnableCopilotSkittle", 0, log);
+                    }
+                    else
+                    {
+                        RegistryHelper.DeleteValue(Registry.CurrentUser, @"Software\Policies\Microsoft\office\16.0\common\ai\training", "optionalconnectedexperiencesenabled");
+                        RegistryHelper.DeleteValue(Registry.CurrentUser, @"Software\Policies\Microsoft\office\16.0\common\ai", "contentsafetyserviceenabled");
+                        RegistryHelper.DeleteValue(Registry.CurrentUser, @"Software\Policies\Microsoft\office\16.0\common\privacy", "controllerconnectedservicesenabled");
+                        RegistryHelper.DeleteValue(Registry.CurrentUser, @"Software\Policies\Microsoft\office\16.0\common\privacy", "usercontentdisabled");
+                        RegistryHelper.DeleteValue(Registry.CurrentUser, @"Software\Microsoft\Office\16.0\Word\Options", "EnableCopilot");
+                        RegistryHelper.DeleteValue(Registry.CurrentUser, @"Software\Microsoft\Office\16.0\Excel\Options", "EnableCopilot");
+                        RegistryHelper.DeleteValue(Registry.CurrentUser, @"Software\Microsoft\Office\16.0\OneNote\Options\Other", "EnableCopilot");
+                        RegistryHelper.DeleteValue(Registry.CurrentUser, @"Software\Microsoft\Office\16.0\OneNote\Options\Other", "EnableCopilotNotebooks");
+                        RegistryHelper.DeleteValue(Registry.CurrentUser, @"Software\Microsoft\Office\16.0\OneNote\Options\Other", "EnableCopilotSkittle");
                     }
                     break;
                 }
@@ -378,7 +518,7 @@ public static class SystemTweaksService
                 }
                 case "DisableSuggestionsAds":
                 {
-                    // Strictly keeps Lock Screen Spotlight (RotatingLockScreenEnabled) untouched!
+                    // Guarantees Lock Screen + Windows Spotlight background stay ON (clears NoLockScreen & restores Spotlight subscription)
                     int val = apply ? 0 : 1;
                     const string cdm = @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager";
                     string[] cdmVals =
@@ -397,6 +537,12 @@ public static class SystemTweaksService
 
                     if (apply)
                     {
+                        // Ensure Lock Screen + Windows Spotlight wallpapers are enabled and never blocked
+                        RegistryHelper.DeleteValue(Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\Personalization", "NoLockScreen");
+                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon", "DisableLockWorkstation", 0, log);
+                        RegistryHelper.SetDword(cdm, "RotatingLockScreenEnabled", 1, log);
+                        RegistryHelper.SetDword(cdm, "SubscribedContent-338387Enabled", 1, log);
+
                         RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\CloudContent", "DisableConsumerAccountStateContent", 1, log);
                         RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\CloudContent", "DisableGetStarted", 1, log);
                         RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\Explorer", "HideRecommendedPersonalizedSites", 1, log);
@@ -406,6 +552,36 @@ public static class SystemTweaksService
                         RegistryHelper.DeleteValue(Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\CloudContent", "DisableConsumerAccountStateContent");
                         RegistryHelper.DeleteValue(Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\CloudContent", "DisableGetStarted");
                         RegistryHelper.DeleteValue(Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\Explorer", "HideRecommendedPersonalizedSites");
+                    }
+                    break;
+                }
+                case "PrivacyAndUpdatesWinhance":
+                {
+                    if (apply)
+                    {
+                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\Windows Error Reporting", "Disabled", 1, log);
+                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\SOFTWARE\Policies\Microsoft\Windows\Windows Error Reporting", "Disabled", 1, log);
+                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Remote Assistance", "fAllowToGetHelp", 0, log);
+                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\SOFTWARE\Policies\Microsoft\Windows\DataCollection", "DoNotShowFeedbackNotifications", 1, log);
+                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\DataCollection", "DoNotShowFeedbackNotifications", 1, log);
+                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\SOFTWARE\Microsoft\Siuf\Rules", "NumberOfSIUFInPeriod", 0, log);
+                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\SystemSettings\AccountNotifications", "EnableAccountNotifications", 0, log);
+                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Control Panel\International\User Profile", "HttpAcceptLanguageOptOut", 1, log);
+                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\Software\Microsoft\WindowsUpdate\UX\Settings", "AllowMUUpdateService", 1, log);
+                        await ProcessHelper.RunAsync("schtasks.exe", "/Change /TN \"\\Microsoft\\Windows\\Shell\\FamilySafetyMonitor\" /Disable", 15_000);
+                    }
+                    else
+                    {
+                        RegistryHelper.DeleteValue(Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\Windows Error Reporting", "Disabled");
+                        RegistryHelper.DeleteValue(Registry.CurrentUser, @"SOFTWARE\Policies\Microsoft\Windows\Windows Error Reporting", "Disabled");
+                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Remote Assistance", "fAllowToGetHelp", 1, log);
+                        RegistryHelper.DeleteValue(Registry.CurrentUser, @"SOFTWARE\Policies\Microsoft\Windows\DataCollection", "DoNotShowFeedbackNotifications");
+                        RegistryHelper.DeleteValue(Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\DataCollection", "DoNotShowFeedbackNotifications");
+                        RegistryHelper.DeleteValue(Registry.CurrentUser, @"SOFTWARE\Microsoft\Siuf\Rules", "NumberOfSIUFInPeriod");
+                        RegistryHelper.DeleteValue(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\SystemSettings\AccountNotifications", "EnableAccountNotifications");
+                        RegistryHelper.DeleteValue(Registry.CurrentUser, @"Control Panel\International\User Profile", "HttpAcceptLanguageOptOut");
+                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\Software\Microsoft\WindowsUpdate\UX\Settings", "AllowMUUpdateService", 0, log);
+                        await ProcessHelper.RunAsync("schtasks.exe", "/Change /TN \"\\Microsoft\\Windows\\Shell\\FamilySafetyMonitor\" /Enable", 15_000);
                     }
                     break;
                 }
@@ -483,6 +659,26 @@ public static class SystemTweaksService
                     }
                     break;
                 }
+                case "TaskbarStartWinhanceLayout":
+                {
+                    const string adv = @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced";
+                    const string startKey = @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Start";
+                    if (apply)
+                    {
+                        RegistryHelper.SetDword(adv, "TaskbarGlomLevel", 2, log);
+                        RegistryHelper.SetDword(adv, "IconSizePreference", 1, log);
+                        RegistryHelper.SetDword(startKey, "AllAppsViewMode", 1, log);
+                        RegistryHelper.SetDword(adv, "Start_TrackDocs", 0, log);
+                    }
+                    else
+                    {
+                        RegistryHelper.SetDword(adv, "TaskbarGlomLevel", 0, log);
+                        RegistryHelper.SetDword(adv, "IconSizePreference", 2, log);
+                        RegistryHelper.SetDword(startKey, "AllAppsViewMode", 0, log);
+                        RegistryHelper.SetDword(adv, "Start_TrackDocs", 1, log);
+                    }
+                    break;
+                }
                 case "StartMenuCleanKeepRecent":
                 {
                     const string adv = @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced";
@@ -519,6 +715,25 @@ public static class SystemTweaksService
                     }
                     break;
                 }
+                case "ExplorerPowerTweaksWinhance":
+                {
+                    const string adv = @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced";
+                    if (apply)
+                    {
+                        RegistryHelper.SetDword(adv, "Hidden", 1, log);
+                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\FileSystem", "LongPathsEnabled", 1, log);
+                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Clipboard", "EnableClipboardHistory", 1, log);
+                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\PasswordLess\Device", "DevicePasswordLessBuildVersion", 0, log);
+                    }
+                    else
+                    {
+                        RegistryHelper.SetDword(adv, "Hidden", 2, log);
+                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\FileSystem", "LongPathsEnabled", 0, log);
+                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Clipboard", "EnableClipboardHistory", 0, log);
+                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\PasswordLess\Device", "DevicePasswordLessBuildVersion", 2, log);
+                    }
+                    break;
+                }
                 case "DarkModeAndStartupSound":
                 {
                     const string pers = @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
@@ -543,6 +758,13 @@ public static class SystemTweaksService
                     }
                     break;
                 }
+                case "AccentColorStartTitleBars":
+                {
+                    int val = apply ? 1 : 0;
+                    RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "ColorPrevalence", val, log);
+                    RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\DWM", "ColorPrevalence", val, log);
+                    break;
+                }
                 case "HideExplorerClutter":
                 {
                     int val = apply ? 0 : 1;
@@ -557,6 +779,26 @@ public static class SystemTweaksService
                     RegistryHelper.SetString(@"HKEY_CURRENT_USER\Control Panel\Accessibility\ToggleKeys", "Flags", apply ? "58" : "62", log);
                     RegistryHelper.SetString(@"HKEY_CURRENT_USER\Control Panel\Accessibility\MouseKeys", "Flags", apply ? "58" : "62", log);
                     RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Narrator\NoRoam", "WinEnterLaunchEnabled", apply ? 0 : 1, log);
+                    break;
+                }
+                case "VisualQualityMouseGameBar":
+                {
+                    if (apply)
+                    {
+                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Control Panel\Desktop", "JPEGImportQuality", 100, log);
+                        RegistryHelper.SetString(@"HKEY_CURRENT_USER\Control Panel\Mouse", "MouseHoverTime", "200", log);
+                        RegistryHelper.SetString(@"HKEY_CURRENT_USER\Control Panel\Accessibility\HighContrast", "Flags", "4194", log);
+                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\GameBar", "ShowStartupPanel", 0, log);
+                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\GameBar", "UseNexusForGameBarEnabled", 0, log);
+                    }
+                    else
+                    {
+                        RegistryHelper.DeleteValue(Registry.CurrentUser, @"Control Panel\Desktop", "JPEGImportQuality");
+                        RegistryHelper.SetString(@"HKEY_CURRENT_USER\Control Panel\Mouse", "MouseHoverTime", "400", log);
+                        RegistryHelper.SetString(@"HKEY_CURRENT_USER\Control Panel\Accessibility\HighContrast", "Flags", "126", log);
+                        RegistryHelper.DeleteValue(Registry.CurrentUser, @"Software\Microsoft\GameBar", "ShowStartupPanel");
+                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\GameBar", "UseNexusForGameBarEnabled", 1, log);
+                    }
                     break;
                 }
                 case "GamingPipelineClean":
@@ -733,6 +975,38 @@ public static class SystemTweaksService
                     RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Session Manager\Power", "HiberbootEnabled", apply ? 0 : 1, log);
                     break;
 
+                case "SysMainManualForSsd":
+                {
+                    if (apply)
+                    {
+                        await ProcessHelper.RunAsync("sc.exe", "config SysMain start= demand", 15_000);
+                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\SysMain", "Start", 3, log);
+                        try
+                        {
+                            using var sc = new ServiceController("SysMain");
+                            if (sc.Status == ServiceControllerStatus.Running)
+                            {
+                                sc.Stop();
+                                try { sc.WaitForStatus(ServiceControllerStatus.Stopped, TimeSpan.FromSeconds(10)); } catch { }
+                            }
+                        }
+                        catch { }
+                    }
+                    else
+                    {
+                        await ProcessHelper.RunAsync("sc.exe", "config SysMain start= auto", 15_000);
+                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\SysMain", "Start", 2, log);
+                        try
+                        {
+                            using var sc = new ServiceController("SysMain");
+                            if (sc.Status == ServiceControllerStatus.Stopped)
+                                sc.Start();
+                        }
+                        catch { }
+                    }
+                    break;
+                }
+
                 case "DisableUacPrompts":
                 {
                     const string uac = @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System";
@@ -799,6 +1073,11 @@ public static class SystemTweaksService
                 case "PreventAutoReboot":
                     if (apply) RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU", "NoAutoRebootWithLoggedOnUsers", 1, log);
                     else RegistryHelper.DeleteValue(Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU", "NoAutoRebootWithLoggedOnUsers");
+                    break;
+
+                case "DisablePowerThrottlingOptional":
+                    if (apply) RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Power\PowerThrottling", "PowerThrottlingOff", 1, log);
+                    else RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Power\PowerThrottling", "PowerThrottlingOff", 0, log);
                     break;
 
                 case "FixMpoOverlayMinFps":
