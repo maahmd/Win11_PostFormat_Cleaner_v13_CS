@@ -330,16 +330,35 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         });
     }
 
-    private void SetProgress(double val, double max, string? status = null, bool indeterminate = false)
+    private void SetProgress(double val, double max, string? status = null, bool indeterminate = false, string? speedBadge = null)
     {
         Dispatcher.InvokeAsync(() =>
         {
             pbMain.IsIndeterminate = indeterminate;
             if (!indeterminate)
             {
-                pbMain.Maximum = Math.Max(1, max);
-                pbMain.Value = Math.Min(val, pbMain.Maximum);
+                double safeMax = Math.Max(1.0, max);
+                pbMain.Maximum = safeMax;
+                pbMain.Value = Math.Clamp(val, 0.0, safeMax);
+                int pct = (int)Math.Clamp(Math.Round((pbMain.Value * 100.0) / safeMax), 0, 100);
+                txtStatusPct.Text = $"{pct}%";
+                brdStatusPct.Visibility = Visibility.Visible;
             }
+            else
+            {
+                brdStatusPct.Visibility = Visibility.Collapsed;
+            }
+
+            if (!string.IsNullOrWhiteSpace(speedBadge))
+            {
+                txtStatusSpeed.Text = speedBadge;
+                brdStatusSpeed.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                brdStatusSpeed.Visibility = Visibility.Collapsed;
+            }
+
             if (!string.IsNullOrEmpty(status)) txtAsyncStatus.Text = status;
         });
     }
@@ -366,6 +385,8 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             dotStatus.Fill = new SolidColorBrush(busyCol);
             FluentMotion.UpdateStatusPulse(dotStatusPulse, true, busyCol);
             pbMain.IsIndeterminate = true;
+            brdStatusPct.Visibility = Visibility.Collapsed;
+            brdStatusSpeed.Visibility = Visibility.Collapsed;
             if (!string.IsNullOrEmpty(status)) txtAsyncStatus.Text = status;
         }
         else
@@ -375,6 +396,8 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             FluentMotion.UpdateStatusPulse(dotStatusPulse, false, okCol);
             pbMain.IsIndeterminate = false;
             pbMain.Value = 0;
+            brdStatusPct.Visibility = Visibility.Collapsed;
+            brdStatusSpeed.Visibility = Visibility.Collapsed;
             txtAsyncStatus.Text = status ?? L.T("جاهز — تطبيق C# أصلي غير متزامن (Async/Await)", "Ready — Native async C# app (Async/Await)");
         }
     }
@@ -2633,9 +2656,9 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             bool ok = await UpdaterService.DownloadAndApplySelfUpdateAsync(
                 _pendingUpdate,
                 AppendLog,
-                (pct, msg) =>
+                (pct, msg, speed) =>
                 {
-                    SetProgress(pct, 100, msg, indeterminate: false);
+                    SetProgress(pct, 100, msg, indeterminate: false, speedBadge: speed);
                     Dispatcher.InvokeAsync(() =>
                     {
                         txtUpdateBannerMsg.Visibility = Visibility.Visible;

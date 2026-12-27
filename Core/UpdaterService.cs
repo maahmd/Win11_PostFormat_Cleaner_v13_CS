@@ -137,10 +137,29 @@ public static class UpdaterService
         return res;
     }
 
+    private static string FormatTransferSpeed(double bytesPerSec)
+    {
+        if (bytesPerSec <= 0) return "—";
+        double mbps = bytesPerSec / (1024.0 * 1024.0);
+        if (mbps >= 1.0) return $"{mbps:F2} MB/s";
+        double kbps = bytesPerSec / 1024.0;
+        return $"{kbps:F0} KB/s";
+    }
+
+    private static string FormatEta(double remainingSeconds)
+    {
+        if (remainingSeconds <= 0 || double.IsNaN(remainingSeconds) || double.IsInfinity(remainingSeconds)) return "";
+        if (remainingSeconds < 60)
+            return L.T($"المتبقي ~{Math.Max(1, (int)Math.Ceiling(remainingSeconds))}ث", $"~{Math.Max(1, (int)Math.Ceiling(remainingSeconds))}s left");
+        int mins = (int)(remainingSeconds / 60);
+        int secs = (int)(remainingSeconds % 60);
+        return L.T($"المتبقي ~{mins}د {secs}ث", $"~{mins}m {secs}s left");
+    }
+
     public static async Task<bool> DownloadAndApplySelfUpdateAsync(
         UpdateCheckResult info,
         Action<string>? log,
-        Action<int, string>? progress = null)
+        Action<int, string, string?>? progress = null)
     {
         bool useSetup = RuntimePaths.IsInstalledMode && !string.IsNullOrWhiteSpace(info.SetupDownloadUrl);
         string downloadUrl = useSetup ? info.SetupDownloadUrl : info.ExeDownloadUrl;
@@ -169,7 +188,10 @@ public static class UpdaterService
             log?.Invoke(useSetup
                 ? L.T($"جارٍ تنزيل مثبّت التحديث v{info.RemoteVersion} (Setup_Win11Cleaner.exe) من GitHub Releases...", $"Downloading installer update v{info.RemoteVersion} (Setup_Win11Cleaner.exe)...")
                 : L.T($"جارٍ تنزيل الإصدار v{info.RemoteVersion} من GitHub Releases...", $"Downloading v{info.RemoteVersion} from GitHub Releases..."));
-            progress?.Invoke(2, L.T($"بدء تنزيل الإصدار v{info.RemoteVersion}...", $"Starting download of v{info.RemoteVersion}..."));
+            progress?.Invoke(0, L.T($"بدء تنزيل الإصدار v{info.RemoteVersion}...", $"Starting download of v{info.RemoteVersion}..."), "0 KB/s");
+
+            var totalSw = Stopwatch.StartNew();
+            long totalDownloaded = 0;
 
             using (var resp = await DownloadHttp.GetAsync(downloadUrl, HttpCompletionOption.ResponseHeadersRead))
             {
@@ -180,36 +202,76 @@ public static class UpdaterService
 
                 byte[] buffer = new byte[81920];
                 long downloaded = 0;
+                long windowBytes = 0;
+                double smoothBytesPerSec = 0;
+                var sampleSw = Stopwatch.StartNew();
                 int lastReportedPct = -1;
                 int read;
+
                 while ((read = await netStream.ReadAsync(buffer)) > 0)
                 {
                     await fileStream.WriteAsync(buffer.AsMemory(0, read));
                     downloaded += read;
+                    windowBytes += read;
+
+                    double elapsedMs = sampleSw.Elapsed.TotalMilliseconds;
+                    int rawPct = totalBytes is > 0
+                        ? (int)Math.Clamp((downloaded * 100L) / totalBytes.Value, 0, 100)
+                        : -1;
+
+                    bool shouldEmit = elapsedMs >= 220 || (rawPct >= 0 && rawPct != lastReportedPct && elapsedMs >= 80) || (totalBytes is > 0 && downloaded >= totalBytes.Value);
+                    if (!shouldEmit) continue;
+
+                    if (elapsedMs >= 50)
+                    {
+                        double instantSpeed = windowBytes / (elapsedMs / 1000.0);
+                        smoothBytesPerSec = smoothBytesPerSec <= 0
+                            ? instantSpeed
+                            : (smoothBytesPerSec * 0.65) + (instantSpeed * 0.35);
+                        windowBytes = 0;
+                        sampleSw.Restart();
+                    }
+
+                    double effectiveSpeed = smoothBytesPerSec > 0
+                        ? smoothBytesPerSec
+                        : (totalSw.Elapsed.TotalSeconds > 0.05 ? downloaded / totalSw.Elapsed.TotalSeconds : 0);
+
+                    string speedStr = FormatTransferSpeed(effectiveSpeed);
+                    double mbDone = downloaded / (1024.0 * 1024.0);
 
                     if (totalBytes is > 0)
                     {
-                        int pct = (int)Math.Clamp((downloaded * 90L) / totalBytes.Value, 2, 92);
-                        if (pct != lastReportedPct)
-                        {
-                            lastReportedPct = pct;
-                            double mbDone = downloaded / (1024.0 * 1024.0);
-                            double mbTotal = totalBytes.Value / (1024.0 * 1024.0);
-                            int rawPct = (int)((downloaded * 100L) / totalBytes.Value);
-                            progress?.Invoke(pct, L.T($"جارٍ التنزيل: {mbDone:F1} / {mbTotal:F1} MB ({rawPct}%)", $"Downloading: {mbDone:F1} / {mbTotal:F1} MB ({rawPct}%)"));
-                        }
+                        lastReportedPct = rawPct;
+                        double mbTotal = totalBytes.Value / (1024.0 * 1024.0);
+                        string etaStr = effectiveSpeed > 1024 && downloaded < totalBytes.Value
+                            ? FormatEta((totalBytes.Value - downloaded) / effectiveSpeed)
+                            : "";
+                        string etaPart = string.IsNullOrEmpty(etaStr) ? "" : $"  •  {etaStr}";
+                        string statusMsg = L.T(
+                            $"جارٍ تنزيل التحديث: {mbDone:F1} / {mbTotal:F1} MB ({rawPct}%)  •  \u2066{speedStr}\u2069{etaPart}",
+                            $"Downloading update: {mbDone:F1} / {mbTotal:F1} MB ({rawPct}%)  •  {speedStr}{etaPart}");
+                        progress?.Invoke(rawPct, statusMsg, speedStr);
                     }
                     else
                     {
-                        double mbDone = downloaded / (1024.0 * 1024.0);
-                        progress?.Invoke(50, L.T($"جارٍ التنزيل: {mbDone:F1} MB...", $"Downloading: {mbDone:F1} MB..."));
+                        string statusMsg = L.T(
+                            $"جارٍ تنزيل التحديث: {mbDone:F1} MB  •  \u2066{speedStr}\u2069",
+                            $"Downloading update: {mbDone:F1} MB  •  {speedStr}");
+                        progress?.Invoke(50, statusMsg, speedStr);
                     }
                 }
+                totalDownloaded = downloaded;
             }
+
+            totalSw.Stop();
+            double avgSpeed = totalSw.Elapsed.TotalSeconds > 0.05 ? totalDownloaded / totalSw.Elapsed.TotalSeconds : 0;
+            log?.Invoke(L.T(
+                $"[تم التنزيل] اكتمل تحميل {totalDownloaded / (1024.0 * 1024.0):F2} MB في {totalSw.Elapsed.TotalSeconds:F1} ثانية (متوسط السرعة: {FormatTransferSpeed(avgSpeed)}).",
+                $"[Downloaded] Finished {totalDownloaded / (1024.0 * 1024.0):F2} MB in {totalSw.Elapsed.TotalSeconds:F1}s (avg speed: {FormatTransferSpeed(avgSpeed)})."));
 
             if (!string.IsNullOrWhiteSpace(info.Sha256DownloadUrl))
             {
-                progress?.Invoke(95, L.T("جارٍ التحقق من البصمة الأمنية SHA-256...", "Verifying SHA-256 checksum..."));
+                progress?.Invoke(100, L.T("اكتمل التنزيل (100%) — جارٍ التحقق من البصمة الأمنية SHA-256...", "Download 100% — Verifying SHA-256 checksum..."), null);
                 log?.Invoke(L.T("جارٍ التحقق من بصمة SHA-256 للملف المحمّل...", "Verifying SHA-256 checksum of downloaded file..."));
                 string sums = await FastHttp.GetStringAsync(info.Sha256DownloadUrl);
                 string actualSha = ComputeSha256Lower(tempFile);
@@ -228,7 +290,7 @@ public static class UpdaterService
 
             if (useSetup)
             {
-                progress?.Invoke(100, L.T("اكتمل التنزيل! جارٍ تشغيل المثبّت الصامت وإعادة التشغيل...", "Download complete! Running silent installer and restarting..."));
+                progress?.Invoke(100, L.T("اكتمل التنزيل والتحقق (100%)! جارٍ تشغيل المثبّت الصامت وإعادة التشغيل...", "Download & SHA-256 verified (100%)! Running silent installer..."), null);
                 string runPs1 = Path.Combine(Path.GetTempPath(), $"Win11Cleaner_RunSetupUpdate_{pid}.ps1");
                 string setupScript = $@"
 $ErrorActionPreference = 'SilentlyContinue'
@@ -252,7 +314,7 @@ Remove-Item -LiteralPath $MyInvocation.MyCommand.Path -Force -ErrorAction Silent
                 return true;
             }
 
-            progress?.Invoke(100, L.T("اكتمل التنزيل! جارٍ استبدال النسخة وإعادة التشغيل...", "Download complete! Swapping binary and restarting..."));
+            progress?.Invoke(100, L.T("اكتمل التنزيل والتحقق (100%)! جارٍ استبدال النسخة وإعادة التشغيل...", "Download & SHA-256 verified (100%)! Swapping binary and restarting..."), null);
 
             // UTF-8 (with BOM for PowerShell 5.1 Arabic path compatibility) cross-drive safe swapper
             string swapPs1 = Path.Combine(Path.GetTempPath(), $"Win11Cleaner_SwapUpdate_{pid}.ps1");

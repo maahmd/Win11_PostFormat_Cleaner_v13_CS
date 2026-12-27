@@ -54,6 +54,22 @@ public static class ReleaseHighlightsCatalog
     {
         new()
         {
+            Id = "feat_update_speed_meter_13_9_1",
+            IntroducedInVersion = "13.9.1",
+            PageIndex = 4,
+            TargetTag = "whats_new_card",
+            Icon = SymbolRegular.ArrowDownload20,
+            GlowHex = "#06B6D4",
+            TitleAr = "مؤشر نسبة التحميل (%) وسرعة التنزيل الحية (MB/s) والوقت المتبقي في الشريط السفلي",
+            TitleEn = "Live Update Download Percentage (%), Speed (MB/s) & ETA in Bottom Status Bar",
+            ShortChipAr = "⬇️ نسبة وسرعة التحميل",
+            ShortChipEn = "⬇️ Live Download % & Speed",
+            DescAr = "أثناء تنزيل أي تحديث جديد يعرض الشريط السفلي (وشريط التحديث العلوي) النسبة المئوية الدقيقة (0–100%) وكمية الملف المحمّلة بالـ MB وسرعة التحميل اللحظية (MB/s أو KB/s) والوقت المتبقي.",
+            DescEn = "Displays exact download percentage (0–100%), downloaded/total MB, live transfer speed (MB/s or KB/s), and remaining ETA right in the bottom status bar and top banner.",
+            HighlightOnFreshUpgrade = true
+        },
+        new()
+        {
             Id = "feat_tweaks_ux_13_9",
             IntroducedInVersion = "13.9.0",
             PageIndex = 2,
