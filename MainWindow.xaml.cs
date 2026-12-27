@@ -173,6 +173,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             ApplyScheduledTaskStatus(_lastSchedStatus);
         if (_pendingUpdate != null)
             ShowUpdateBannerIfAvailable(_pendingUpdate);
+        UpdateExplorerRestartModeBadge();
         if (IsLoaded)
             RefreshNewFeatureExperience(animateBanner: false);
     }
@@ -185,6 +186,8 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         chkAutoCheckUpdate.IsChecked = _settings.AutoCheckUpdatesOnStart;
         chkAutoRestorePoint.IsChecked = _settings.CreateRestorePointBeforeApply;
         chkAutoRegBackup.IsChecked = _settings.CreateRegistryBackupBeforeApply;
+        chkRestartExplorerOnApply.IsChecked = _settings.RestartExplorerAfterTweaks;
+        UpdateExplorerRestartModeBadge();
 
         var sc = _settings.ScheduledCleanup ?? new ScheduledCleanupSettings();
         int freqIdx = sc.Frequency switch { "Daily" => 0, "Monthly" => 2, _ => 1 };
@@ -720,6 +723,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         bool hwNew = _unseenHighlights.Any(h => h.TargetTag == "hw_hero");
         bool drivesNew = _unseenHighlights.Any(h => h.TargetTag == "drives_card");
         bool whatsNewCardNew = _unseenHighlights.Any(h => h.TargetTag == "whats_new_card");
+        bool tweaksToolbarNew = _unseenHighlights.Any(h => h.TargetTag == "tweaks_toolbar");
 
         brdNewRibbonHw.Visibility = hwNew ? Visibility.Visible : Visibility.Collapsed;
         FluentMotion.SetNewBadgePulse(brdNewRibbonHw, hwNew);
@@ -737,6 +741,10 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         brdNewPillWhatsNew.Visibility = whatsNewCardNew ? Visibility.Visible : Visibility.Collapsed;
         FluentMotion.SetNewBadgePulse(brdNewPillWhatsNew, whatsNewCardNew);
         FluentMotion.SetFeatureHighlightGlow(cardAboutWhatsNew, whatsNewCardNew, Color.FromRgb(139, 92, 246));
+
+        brdNewPillTweaksBar.Visibility = tweaksToolbarNew ? Visibility.Visible : Visibility.Collapsed;
+        FluentMotion.SetNewBadgePulse(brdNewPillTweaksBar, tweaksToolbarNew);
+        FluentMotion.SetFeatureHighlightGlow(cardTweaksToolbar, tweaksToolbarNew, Color.FromRgb(16, 185, 129));
 
         SyncTweakNewFlags();
     }
@@ -767,6 +775,8 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
                     brdPawnIoBanner.BringIntoView();
                 else if (focusHighlight.TargetTag == "whats_new_card")
                     cardAboutWhatsNew.BringIntoView();
+                else if (focusHighlight.TargetTag == "tweaks_toolbar")
+                    cardTweaksToolbar.BringIntoView();
                 else if (!string.IsNullOrWhiteSpace(focusHighlight.TweakId))
                 {
                     var match = _tweaks.FirstOrDefault(t => t.Id.Equals(focusHighlight.TweakId, StringComparison.OrdinalIgnoreCase));
@@ -1668,11 +1678,22 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
     private void PopulateTweaks(List<SystemTweakItem> list)
     {
+        foreach (var old in _tweaks) old.PropertyChanged -= TweakItem_PropertyChanged;
         _tweaks.Clear();
-        foreach (var t in list) _tweaks.Add(t);
+        foreach (var t in list)
+        {
+            t.PropertyChanged += TweakItem_PropertyChanged;
+            _tweaks.Add(t);
+        }
         SyncTweakNewFlags();
         _tweaksView.Refresh();
         UpdateTweaksStats();
+    }
+
+    private void TweakItem_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(SystemTweakItem.Selected))
+            UpdateTweaksStats();
     }
 
     private void UpdateTweaksStats()
@@ -1680,10 +1701,47 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         int applied = _tweaks.Count(t => t.IsApplied);
         int rec = _tweaks.Count(t => t.IsDefault);
         int opt = _tweaks.Count - rec;
+        int sel = _tweaks.Count(t => t.Selected);
         txtTweaksStats.Text = L.T(
-            $"المطبّق حالياً على جهازك: {applied} من أصل {_tweaks.Count} تعديلاً ({rec} موصى به + {opt} اختياري).",
-            $"Currently applied on this PC: {applied} of {_tweaks.Count} tweaks ({rec} recommended + {opt} optional).");
+            $"المطبّق حالياً على جهازك: {applied} من أصل {_tweaks.Count} تعديلاً ({rec} موصى به + {opt} اختياري)  |  المحدد حالياً: {sel}",
+            $"Currently applied on this PC: {applied} of {_tweaks.Count} tweaks ({rec} recommended + {opt} optional)  |  Selected: {sel}");
         txtBadgeTweaksNav.Text = _tweaks.Count > 0 ? _tweaks.Count.ToString() : "30";
+    }
+
+    private static bool IsInsideVisualType<T>(DependencyObject? source) where T : DependencyObject
+    {
+        while (source != null)
+        {
+            if (source is T) return true;
+            source = source is Visual || source is System.Windows.Media.Media3D.Visual3D
+                ? VisualTreeHelper.GetParent(source)
+                : LogicalTreeHelper.GetParent(source);
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Single-click toggle on any row in dgTweaks or dgApps without requiring double-click.
+    /// Direct clicks on the CheckBox itself are handled natively in 1 click (never double-toggled).
+    /// </summary>
+    private void DgSelectableRow_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ClickCount > 1) return;
+        if (IsInsideVisualType<CheckBox>(e.OriginalSource as DependencyObject)) return;
+        if (sender is not DataGridRow row) return;
+
+        if (row.Item is SystemTweakItem tweak)
+        {
+            tweak.Selected = !tweak.Selected;
+            row.IsSelected = true;
+            e.Handled = true;
+        }
+        else if (row.Item is InstalledAppItem app)
+        {
+            app.Selected = !app.Selected;
+            row.IsSelected = true;
+            e.Handled = true;
+        }
     }
 
     private bool FilterTweakPredicate(object obj)
@@ -1887,6 +1945,32 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     // ==================== PAGE 2: TWEAKS ====================
     private void TweakFilter_Changed(object sender, RoutedEventArgs e) => _tweaksView?.Refresh();
 
+    private void UpdateExplorerRestartModeBadge()
+    {
+        if (chkRestartExplorerOnApply == null || brdExplorerModePill == null || txtExplorerModePill == null) return;
+        bool restartNow = chkRestartExplorerOnApply.IsChecked == true;
+        if (restartNow)
+        {
+            brdExplorerModePill.SetResourceReference(Border.BackgroundProperty, "SuccessSoft");
+            txtExplorerModePill.SetResourceReference(TextBlock.ForegroundProperty, "SuccessBrush");
+            txtExplorerModePill.Text = L.T("⚡ فوري: مع إعادة تشغيل Explorer", "⚡ Instant: Restarts Explorer");
+        }
+        else
+        {
+            brdExplorerModePill.SetResourceReference(Border.BackgroundProperty, "WarningBg");
+            txtExplorerModePill.SetResourceReference(TextBlock.ForegroundProperty, "WarningFg");
+            txtExplorerModePill.Text = L.T("🔄 هادئ: بدون إعادة تشغيل Explorer (بعد إعادة التشغيل)", "🔄 Quiet: No Explorer restart (On Reboot)");
+        }
+    }
+
+    private void ChkRestartExplorerOnApply_Changed(object sender, RoutedEventArgs e)
+    {
+        UpdateExplorerRestartModeBadge();
+        if (!IsLoaded) return;
+        _settings.RestartExplorerAfterTweaks = chkRestartExplorerOnApply.IsChecked == true;
+        BackupAndProfileService.SaveSettings(RuntimePaths.SettingsPath, _settings);
+    }
+
     private async void BtnDetectTweaks_Click(object sender, RoutedEventArgs e)
     {
         await RunBusyAsync(L.T("جارٍ فحص التعديلات المطبّقة...", "Scanning applied tweaks..."), async () =>
@@ -1905,8 +1989,33 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             t.Selected = t.IsDefault;
             if (t.IsDefault) rec++;
         }
+        UpdateTweaksStats();
         AppendLog(L.T($"[تم] تم تحديد التعديلات الـ {rec} الموصى بها حسب بروفايلك.",
                       $"[OK] Selected the {rec} recommended tweaks from your profile."));
+    }
+
+    private void BtnSelectAllTweaks_Click(object sender, RoutedEventArgs e)
+    {
+        int count = 0;
+        foreach (object obj in _tweaksView)
+        {
+            if (obj is SystemTweakItem t)
+            {
+                t.Selected = true;
+                count++;
+            }
+        }
+        UpdateTweaksStats();
+        AppendLog(L.T($"[تم] تم تحديد جميع التعديلات المعروضة ({count}).",
+                      $"[OK] Selected all visible tweaks ({count})."));
+    }
+
+    private void BtnClearAllTweaks_Click(object sender, RoutedEventArgs e)
+    {
+        foreach (var t in _tweaks) t.Selected = false;
+        UpdateTweaksStats();
+        AppendLog(L.T("[تم] تم إلغاء تحديد جميع التعديلات.",
+                      "[OK] Cleared all tweak selections."));
     }
 
     private async void BtnRestartExplorer_Click(object sender, RoutedEventArgs e)
@@ -1916,6 +2025,105 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
     private async void BtnApplyTweaksOnly_Click(object sender, RoutedEventArgs e) => await RunTweaksBatchAsync(apply: true);
     private async void BtnUndoSelectedTweaks_Click(object sender, RoutedEventArgs e) => await RunTweaksBatchAsync(apply: false);
+
+    private enum TweaksApplyChoice { Cancel, ApplyAndRestartExplorer, ApplyOnRebootNoExplorerRestart }
+
+    private TweaksApplyChoice ShowTweaksApplyModeDialog(bool apply, int count, bool defaultRestartExplorer)
+    {
+        TweaksApplyChoice result = TweaksApplyChoice.Cancel;
+
+        var dlg = new Wpf.Ui.Controls.FluentWindow
+        {
+            Owner = this,
+            Width = 570,
+            SizeToContent = SizeToContent.Height,
+            MinWidth = 460,
+            ResizeMode = ResizeMode.NoResize,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            WindowBackdropType = Wpf.Ui.Controls.WindowBackdropType.Mica,
+            WindowCornerPreference = Wpf.Ui.Controls.WindowCornerPreference.Round,
+            ExtendsContentIntoTitleBar = true,
+            FlowDirection = FlowDirection,
+            FontFamily = FontFamily,
+            Title = apply ? L.T("تأكيد تطبيق التعديلات", "Confirm Apply Tweaks") : L.T("تأكيد التراجع عن التعديلات", "Confirm Revert Tweaks")
+        };
+
+        var root = new StackPanel();
+        root.Children.Add(new Wpf.Ui.Controls.TitleBar
+        {
+            Title = dlg.Title,
+            ShowMinimize = false,
+            ShowMaximize = false,
+            ShowClose = true,
+            Height = 36
+        });
+
+        var body = new StackPanel { Margin = new Thickness(20, 12, 20, 18) };
+        body.Children.Add(new TextBlock
+        {
+            Text = apply
+                ? L.T($"اختر طريقة تطبيق {count} تعديل(ات) محددة على النظام:", $"Choose how to apply the {count} selected system tweak(s):")
+                : L.T($"اختر طريقة التراجع عن {count} تعديل(ات) محددة وإعادتها لافتراضي ويندوز:", $"Choose how to revert the {count} selected tweak(s) to Windows defaults:"),
+            FontSize = 14,
+            FontWeight = FontWeights.Bold,
+            Foreground = Resources["FgPrimary"] as Brush,
+            TextWrapping = TextWrapping.Wrap
+        });
+
+        body.Children.Add(new TextBlock
+        {
+            Text = L.T(
+                "• الخيار الأول: يُطبّق التعديلات ويعيد تشغيل مستعرض Explorer فوراً لتظهر تغييرات الواجهة وشريط المهام مباشرةً.\n• الخيار الثاني: يُطبّق التعديلات بهدوء دون إغلاق نوافذ المجلدات المفتوحة، وتظهر تغييرات الواجهة بعد إعادة تشغيل الجهاز.",
+                "• Option 1: Applies tweaks and restarts Explorer immediately so UI/taskbar changes take effect right away.\n• Option 2: Applies tweaks quietly without closing your open Explorer folders; UI changes take effect on next PC reboot."),
+            FontSize = 12.2,
+            Foreground = Resources["FgSecondary"] as Brush,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 8, 0, 16)
+        });
+
+        var btnRestartNow = new Wpf.Ui.Controls.Button
+        {
+            Content = apply
+                ? L.T("تطبيق التعديلات مع إعادة تشغيل Explorer فوراً", "Apply Tweaks & Restart Explorer Now")
+                : L.T("التراجع مع إعادة تشغيل Explorer فوراً", "Revert Tweaks & Restart Explorer Now"),
+            Icon = new Wpf.Ui.Controls.SymbolIcon(Wpf.Ui.Controls.SymbolRegular.ArrowClockwise20),
+            Appearance = defaultRestartExplorer ? Wpf.Ui.Controls.ControlAppearance.Success : Wpf.Ui.Controls.ControlAppearance.Secondary,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            Padding = new Thickness(14, 9, 14, 9),
+            Margin = new Thickness(0, 0, 0, 8)
+        };
+        btnRestartNow.Click += (_, _) => { result = TweaksApplyChoice.ApplyAndRestartExplorer; dlg.Close(); };
+        body.Children.Add(btnRestartNow);
+
+        var btnNoRestart = new Wpf.Ui.Controls.Button
+        {
+            Content = apply
+                ? L.T("تطبيق بدون إعادة تشغيل Explorer (يُفعّل بعد إعادة تشغيل الجهاز)", "Apply Without Restarting Explorer (Takes Effect After Reboot)")
+                : L.T("تراجع بدون إعادة تشغيل Explorer (يُفعّل بعد إعادة تشغيل الجهاز)", "Revert Without Restarting Explorer (Takes Effect After Reboot)"),
+            Icon = new Wpf.Ui.Controls.SymbolIcon(Wpf.Ui.Controls.SymbolRegular.CheckmarkCircle20),
+            Appearance = !defaultRestartExplorer ? Wpf.Ui.Controls.ControlAppearance.Success : Wpf.Ui.Controls.ControlAppearance.Secondary,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            Padding = new Thickness(14, 9, 14, 9),
+            Margin = new Thickness(0, 0, 0, 10)
+        };
+        btnNoRestart.Click += (_, _) => { result = TweaksApplyChoice.ApplyOnRebootNoExplorerRestart; dlg.Close(); };
+        body.Children.Add(btnNoRestart);
+
+        var btnCancel = new Wpf.Ui.Controls.Button
+        {
+            Content = L.T("إلغاء", "Cancel"),
+            Appearance = Wpf.Ui.Controls.ControlAppearance.Secondary,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Padding = new Thickness(16, 6, 16, 6)
+        };
+        btnCancel.Click += (_, _) => { result = TweaksApplyChoice.Cancel; dlg.Close(); };
+        body.Children.Add(btnCancel);
+
+        root.Children.Add(body);
+        dlg.Content = root;
+        dlg.ShowDialog();
+        return result;
+    }
 
     private async Task RunTweaksBatchAsync(bool apply)
     {
@@ -1927,14 +2135,14 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
                 L.T("تنبيه", "Notice"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
-        string msg = apply
-            ? L.T($"تطبيق {sel.Count} تعديل تحكم على النظام؟", $"Apply {sel.Count} system tweak(s)?")
-            : L.T($"التراجع وإعادة الإعداد الافتراضي لويندوز لـ {sel.Count} تعديل(ات)؟", $"Revert {sel.Count} tweak(s) to Windows defaults?");
-        if (System.Windows.MessageBox.Show(
-                msg,
-                apply ? L.T("تأكيد التطبيق", "Confirm Apply") : L.T("تأكيد التراجع", "Confirm Revert"),
-                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+
+        var choice = ShowTweaksApplyModeDialog(apply, sel.Count, chkRestartExplorerOnApply.IsChecked == true);
+        if (choice == TweaksApplyChoice.Cancel)
             return;
+
+        bool restartExplorer = choice == TweaksApplyChoice.ApplyAndRestartExplorer;
+        // Sync the visible toolbar switch to match the user's chosen mode
+        chkRestartExplorerOnApply.IsChecked = restartExplorer;
 
         await RunBusyAsync(
             apply ? L.T("جارٍ تطبيق التعديلات...", "Applying tweaks...") : L.T("جارٍ التراجع عن التعديلات...", "Reverting tweaks..."),
@@ -1947,14 +2155,31 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
                         $"{(apply ? L.T("تطبيق", "Applying") : L.T("تراجع", "Reverting"))} ({i + 1}/{sel.Count}): {sel[i].Id}");
                     await Task.Run(() => SystemTweaksService.InvokeTweakAsync(sel[i].Id, apply, _isInsider, AppendLog));
                 }
-                await Task.Run(() => SystemTweaksService.RestartExplorerAsync(AppendLog));
+
+                if (restartExplorer)
+                {
+                    await Task.Run(() => SystemTweaksService.RestartExplorerAsync(AppendLog));
+                }
+                else
+                {
+                    AppendLog(L.T(
+                        "[بدون إعادة تشغيل Explorer] تم حفظ جميع التعديلات بنجاح دون إغلاق نوافذك المفتوحة — ستُفعّل تغييرات الواجهة بعد إعادة تشغيل الجهاز.",
+                        "[No Explorer Restart] All tweaks saved without closing open folders — UI changes will take effect after PC reboot."));
+                }
+
                 var prev = new HashSet<string>(_tweaks.Where(t => t.Selected).Select(t => t.Id));
                 PopulateTweaks(await Task.Run(() => SystemTweaksService.DetectAllTweaksAsync(false, prev)));
-                System.Windows.MessageBox.Show(
-                    apply
-                        ? L.T("تم تطبيق التعديلات وإعادة تشغيل Explorer بنجاح!", "Tweaks applied and Explorer restarted!")
-                        : L.T("تم التراجع عن التعديلات المحددة بنجاح!", "Selected tweaks reverted to defaults!"),
-                    L.T("اكتمل", "Completed"), MessageBoxButton.OK, MessageBoxImage.Information);
+
+                string doneMsg = (apply, restartExplorer) switch
+                {
+                    (true, true) => L.T("تم تطبيق التعديلات وإعادة تشغيل Explorer بنجاح!", "Tweaks applied and Explorer restarted!"),
+                    (true, false) => L.T("تم تطبيق التعديلات بنجاح بدون إعادة تشغيل Explorer!\nستظهر تغييرات الواجهة تلقائياً بعد إعادة تشغيل الجهاز (أو عند الضغط على «إعادة تشغيل Explorer» متى شئت).",
+                                         "Tweaks applied without restarting Explorer!\nUI changes will take effect after your next PC reboot (or whenever you click 'Restart Explorer')."),
+                    (false, true) => L.T("تم التراجع عن التعديلات المحددة وإعادة تشغيل Explorer بنجاح!", "Selected tweaks reverted and Explorer restarted!"),
+                    (false, false) => L.T("تم التراجع عن التعديلات المحددة بنجاح بدون إعادة تشغيل Explorer!\nستظهر التغييرات بعد إعادة تشغيل الجهاز.",
+                                          "Selected tweaks reverted without restarting Explorer!\nChanges will take effect after your next PC reboot.")
+                };
+                System.Windows.MessageBox.Show(doneMsg, L.T("اكتمل", "Completed"), MessageBoxButton.OK, MessageBoxImage.Information);
             });
     }
 
@@ -2603,8 +2828,20 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             cur++; SetProgress(cur, total, L.T("التنظيف العميق للكاش...", "Deep cache cleanup..."));
             double freedMb = await Task.Run(() => SystemTweaksService.InvokeDeepCleanupAsync(tWu, sh, dw, dns, dism, AppendLog, sfc));
 
-            cur++; SetProgress(cur, total, L.T("إعادة تشغيل Explorer وتحديث اللقطة...", "Restarting Explorer and refreshing health snapshot..."));
-            await Task.Run(() => SystemTweaksService.RestartExplorerAsync(AppendLog));
+            bool restartExplorer = chkRestartExplorerOnApply.IsChecked == true;
+            cur++;
+            if (restartExplorer)
+            {
+                SetProgress(cur, total, L.T("إعادة تشغيل Explorer وتحديث اللقطة...", "Restarting Explorer and refreshing health snapshot..."));
+                await Task.Run(() => SystemTweaksService.RestartExplorerAsync(AppendLog));
+            }
+            else
+            {
+                SetProgress(cur, total, L.T("تحديث اللقطة (بدون إعادة تشغيل Explorer)...", "Refreshing health snapshot (no Explorer restart)..."));
+                AppendLog(L.T(
+                    "[بدون إعادة تشغيل Explorer] تم تخطي إعادة تشغيل Explorer حسب اختيارك — ستُفعّل تغييرات الواجهة بعد إعادة تشغيل الجهاز.",
+                    "[No Explorer Restart] Skipped Explorer restart per your preference — UI changes will take effect after PC reboot."));
+            }
             var after = await Task.Run(() => SystemTweaksService.GetSystemHealthSnapshot(includeDrives: true));
             var hwAfter = await Task.Run(HardwareTelemetryService.CaptureSnapshot);
             AppendLog(L.T(

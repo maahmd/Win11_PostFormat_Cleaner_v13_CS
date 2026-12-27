@@ -14,6 +14,8 @@ public sealed class AppSettings
     public string Language { get; set; } = "";
     public bool CreateRestorePointBeforeApply { get; set; } = true;
     public bool CreateRegistryBackupBeforeApply { get; set; } = true;
+    /// <summary>إعادة تشغيل explorer.exe تلقائياً بعد تطبيق التعديلات (false = يُطبّق بعد إعادة تشغيل الجهاز دون إغلاق النوافذ).</summary>
+    public bool RestartExplorerAfterTweaks { get; set; } = true;
     public ScheduledCleanupSettings ScheduledCleanup { get; set; } = new();
 
     /// <summary>آخر إصدار شغّله المستخدم (لتفعيل تنبيه «ما الجديد» عند الترقية تلقائياً).</summary>

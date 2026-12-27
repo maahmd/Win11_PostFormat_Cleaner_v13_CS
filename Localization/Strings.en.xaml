@@ -171,4 +171,9 @@
     <sys:String x:Key="S_NewRibbonHw">✨ NEW FEATURE — Live Hardware Monitor &amp; Sparklines (100% WinRing0-Free)</sys:String>
     <sys:String x:Key="S_BtnWhatsNewModal">✨ What's New in This Version</sys:String>
     <sys:String x:Key="S_BtnReplayNewTour">Replay 'NEW' Highlights</sys:String>
+
+    <!-- Tweaks 1-Click, Select/Clear All & Explorer Restart Choice -->
+    <sys:String x:Key="S_BtnSelectAllTweaks">Select All</sys:String>
+    <sys:String x:Key="S_BtnClearAllTweaks">Clear All</sys:String>
+    <sys:String x:Key="S_ChkRestartExplorerOnApply">Restart Explorer automatically after applying (Off: changes take effect after PC reboot without closing open folders)</sys:String>
 </ResourceDictionary>

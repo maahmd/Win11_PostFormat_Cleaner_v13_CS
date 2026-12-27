@@ -171,4 +171,9 @@
     <sys:String x:Key="S_NewRibbonHw">✨ ميزة جديدة — لوحة مراقبة العتاد الحية والمخططات (خالية 100% من WinRing0)</sys:String>
     <sys:String x:Key="S_BtnWhatsNewModal">✨ ما الجديد في هذا الإصدار</sys:String>
     <sys:String x:Key="S_BtnReplayNewTour">إعادة عرض شارات «جديد»</sys:String>
+
+    <!-- Tweaks 1-Click, Select/Clear All & Explorer Restart Choice -->
+    <sys:String x:Key="S_BtnSelectAllTweaks">تحديد الكل</sys:String>
+    <sys:String x:Key="S_BtnClearAllTweaks">إلغاء تحديد الكل</sys:String>
+    <sys:String x:Key="S_ChkRestartExplorerOnApply">إعادة تشغيل مستعرض Explorer تلقائياً بعد التطبيق (عند الإيقاف: تُطبّق التغييرات بعد إعادة تشغيل الجهاز دون إغلاق نوافذك)</sys:String>
 </ResourceDictionary>

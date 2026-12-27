@@ -54,6 +54,22 @@ public static class ReleaseHighlightsCatalog
     {
         new()
         {
+            Id = "feat_tweaks_ux_13_9",
+            IntroducedInVersion = "13.9.0",
+            PageIndex = 2,
+            TargetTag = "tweaks_toolbar",
+            Icon = SymbolRegular.Options24,
+            GlowHex = "#10B981",
+            TitleAr = "تحديد بنقرة واحدة + أزرار تحديد/إلغاء الكل + خيار التطبيق بدون إعادة تشغيل Explorer",
+            TitleEn = "1-Click Checkboxes + Select/Clear All + Apply Without Restarting Explorer",
+            ShortChipAr = "☑️ نقرة واحدة وخيار Explorer",
+            ShortChipEn = "☑️ 1-Click & Explorer Choice",
+            DescAr = "أصبح التحديد بنقرة ماوس واحدة على المربع أو السطر في جدولي التعديلات والتطبيقات، مع زري «تحديد الكل» و«إلغاء تحديد الكل»، وخيار التطبيق بدون إعادة تشغيل Explorer (يُفعّل بعد إعادة تشغيل الجهاز) أو مع إعادة تشغيله فوراً.",
+            DescEn = "Single-click checkbox and row toggling in Tweaks & Apps, Select All / Clear All buttons, and a persistent + confirmation choice between restarting Explorer now or applying on next PC reboot.",
+            HighlightOnFreshUpgrade = true
+        },
+        new()
+        {
             Id = "feat_whats_new_discovery_13_8",
             IntroducedInVersion = "13.8.0",
             PageIndex = 4,
