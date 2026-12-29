@@ -38,7 +38,8 @@ public sealed class ReleaseFeatureHighlight
         1 => L.T("الماسح الحي للتطبيقات", "Live AppX Scanner"),
         2 => L.T("التحكم بالنظام وOLED", "System & OLED Tweaks"),
         3 => L.T("مراقب العتاد والتنظيف", "Hardware & Cleanup"),
-        _ => L.T("البروفايل والنسخ الاحتياطي", "Profiles & Backups")
+        4 => L.T("مدير البرامج والتحديثات", "Apps & Updates Manager"),
+        _ => L.T("البروفايل والنسخ السحابي", "Profiles & Cloud Backup")
     };
 }
 
@@ -54,6 +55,86 @@ public static class ReleaseHighlightsCatalog
 {
     public static IReadOnlyList<ReleaseFeatureHighlight> AllFeatures { get; } = new List<ReleaseFeatureHighlight>
     {
+        new()
+        {
+            Id = "feat_software_manager_14_0",
+            IntroducedInVersion = "14.0.0",
+            PageIndex = 4,
+            TargetTag = "software_manager_hero",
+            Icon = SymbolRegular.AppsAddIn24,
+            GlowHex = "#3B82F6",
+            TitleAr = "مدير البرامج والتحديثات المدمج (بديل UniGetUI عبر WinGet + Microsoft Store + .ubundle)",
+            TitleEn = "Built-in Apps & Updates Manager (UniGetUI Replacement: WinGet + Store + .ubundle)",
+            ShortChipAr = "📦 مدير البرامج والتحديثات",
+            ShortChipEn = "📦 Apps & Updates Manager",
+            DescAr = "تحديث كل برامجك بضغطة مع عدّاد تحديثات تلقائي، بحث وتثبيت جديد، باقات ما بعد الفرمتة، Pin/Ignore، استيراد وتصدير ملفات UniGetUI .ubundle، جدولة التحديثات، كشف البرامج المفتوحة عبر RestartManager، وزر إصلاح WinGet.",
+            DescEn = "1-click updates with sidebar badge, WinGet/Store catalog search, starter packs, Pin/Ignore, native UniGetUI .ubundle import/export, scheduled updates, RestartManager check, and 1-click WinGet repair.",
+            HighlightOnFreshUpgrade = true
+        },
+        new()
+        {
+            Id = "feat_deep_uninstaller_14_0",
+            IntroducedInVersion = "14.0.0",
+            PageIndex = 4,
+            TargetTag = "deep_uninstaller_bar",
+            Icon = SymbolRegular.Broom24,
+            GlowHex = "#EF4444",
+            TitleAr = "الإزالة العميقة وتنظيف المخلفات (بأسلوب Revo السهل + نظام الثقة العالية)",
+            TitleEn = "Revo-Style Deep Uninstaller & Confidence-Scored Leftover Cleaner",
+            ShortChipAr = "🧹 الإزالة العميقة (Revo)",
+            ShortChipEn = "🧹 Deep Uninstaller",
+            DescAr = "يمسح مخلفات البرامج بعد الإزالة (ملفات، مجلدات، ريجستري، اختصارات، بدء تشغيل) بـ 3 مستويات. الثقة العالية 🟢 تُحدَّد تلقائياً مع إرسال الملفات لسلة المحذوفات وحفظ نسخة تراجعية .reg، بالإضافة لفحص مخلفات البرامج المحذوفة مسبقاً.",
+            DescEn = "3-level leftover scan (files, registry, shortcuts, startup) with auto-checked high-confidence (🟢) items, Recycle Bin safety, automatic .reg undo backup, and orphan scanning for already-removed apps.",
+            HighlightOnFreshUpgrade = true
+        },
+        new()
+        {
+            Id = "feat_smart_ram_booster_14_0",
+            IntroducedInVersion = "14.0.0",
+            PageIndex = 3,
+            TargetTag = "ram_booster_card",
+            Icon = SymbolRegular.Ram20,
+            GlowHex = "#10B981",
+            TitleAr = "محرّر الرام الذكي (يدوي + خيار تلقائي اختياري عند فتح Steam والألعاب)",
+            TitleEn = "Smart RAM Booster (Manual + Optional Steam & Game Launch Auto-Boost)",
+            ShortChipAr = "⚡ محرّر الرام للألعاب",
+            ShortChipEn = "⚡ Smart RAM Booster",
+            DescAr = "زر تحرير فوري للرام والـ Standby List، وخيار اختياري (معطّل افتراضياً) لمراقبة تشغيل steam.exe أو أي لعبة تحددها وتحرير الذاكرة الخاملة تلقائياً دون لمس اللعبة أو تعريفات الصوت والشاشة.",
+            DescEn = "1-click Working Set & Standby List trim plus an optional (off by default) Task Scheduler watcher for steam.exe or custom games — never trims the active game or GPU/audio drivers.",
+            HighlightOnFreshUpgrade = true
+        },
+        new()
+        {
+            Id = "feat_fps_thermal_overlay_14_0",
+            IntroducedInVersion = "14.0.0",
+            PageIndex = 3,
+            TargetTag = "hw_hero",
+            Icon = SymbolRegular.Games24,
+            GlowHex = "#06B6D4",
+            TitleAr = "نافذة مراقبة الـ FPS والحرارة المنبثقة عالوش (قابلة للتثبيت 📌 وآمنة 100% مع أنظمة Anti-Cheat)",
+            TitleEn = "Pinnable Floating Game FPS & Thermal Overlay HUD (100% Anti-Cheat Safe via Windows ETW)",
+            ShortChipAr = "🎮 شاشة FPS والحرارة المنبثقة",
+            ShortChipEn = "🎮 Floating FPS & Thermal HUD",
+            DescAr = "نافذة شفافة منبثقة تعرض إطارات الألعاب الحية (FPS + زمن الإطار ms + 1% Low) لـ DirectX و Vulkan و OpenGL عبر ETW بدون أي حقن DLL، مع حرارة وسحب الواط للمعالج (CPU W) وحرارة كرت الشاشة والرام والمراوح، وزر تثبيت بالأعلى 📌 أو تركها حرّة.",
+            DescEn = "Floating translucent HUD tracking real-time DX9/11/12, Vulkan & OpenGL FPS, frame-time (ms), 1% Low, CPU/GPU temps, CPU power draw (W), RAM & fans via external ETW (zero DLL hooks), with Always-on-Top Pin/Unpin toggle.",
+            HighlightOnFreshUpgrade = true
+        },
+        new()
+        {
+            Id = "feat_cloud_backup_restore_14_0",
+            IntroducedInVersion = "14.0.0",
+            PageIndex = 5,
+            TargetTag = "cloud_backup_card",
+            Icon = SymbolRegular.CloudArrowDown24,
+            GlowHex = "#8B5CF6",
+            TitleAr = "النسخ الاحتياطي السحابي والمحلي المؤرَّخ + معالج الاستعادة الشاملة التفاعلي",
+            TitleEn = "Dated Local & Cloud Backup (Drive API + GitHub Gist) & Selective Restore",
+            ShortChipAr = "☁️ نسخ سحابي واستعادة",
+            ShortChipEn = "☁️ Cloud Backup & Restore",
+            DescAr = "حفظ مؤرّخ مشفّر بـ Windows DPAPI لإعدادات البرنامج والتعديلات وملف apps.ubundle محلياً وعلى Google Drive API مباشرةً (بدون تطبيق Drive) أو GitHub Private Gist — مع جلب تلقائي لأحدث نسخة ومعالج استعادة يسألك قبل تطبيق أو تثبيت أي بند.",
+            DescEn = "DPAPI-secured dated ZIP backups of settings, profile & apps.ubundle to Local/USB, direct Google Drive API (drive.file, no Desktop app), or GitHub Private Gist — with auto-fetch & interactive selective restore wizard.",
+            HighlightOnFreshUpgrade = true
+        },
         new()
         {
             Id = "feat_winhance_ai_2026_13_10",
@@ -112,7 +193,7 @@ public static class ReleaseHighlightsCatalog
         {
             Id = "feat_update_speed_meter_13_9_1",
             IntroducedInVersion = "13.9.1",
-            PageIndex = 4,
+            PageIndex = 5,
             TargetTag = "whats_new_card",
             Icon = SymbolRegular.ArrowDownload20,
             GlowHex = "#06B6D4",
@@ -144,7 +225,7 @@ public static class ReleaseHighlightsCatalog
         {
             Id = "feat_whats_new_discovery_13_8",
             IntroducedInVersion = "13.8.0",
-            PageIndex = 4,
+            PageIndex = 5,
             TargetTag = "whats_new_card",
             Icon = SymbolRegular.Sparkle24,
             GlowHex = "#8B5CF6",
@@ -240,45 +321,74 @@ public static class ReleaseHighlightsCatalog
     }
 
     /// <summary>
-    /// Returns all currently unseen new features eligible to be highlighted for this user's upgrade/install.
+    /// Returns the highest release version in AllFeatures that is &lt;= currentVersion.
+    /// When a newer release adds features, this automatically advances and replaces the previous release's highlights.
+    /// </summary>
+    public static string GetActiveLatestVersion(string currentVersion)
+    {
+        string best = "";
+        foreach (var f in AllFeatures)
+        {
+            if (CompareVersions(f.IntroducedInVersion, currentVersion) > 0) continue;
+            if (string.IsNullOrEmpty(best) || CompareVersions(f.IntroducedInVersion, best) > 0)
+                best = f.IntroducedInVersion;
+        }
+        return best;
+    }
+
+    /// <summary>
+    /// Returns all features introduced in the active latest release.
+    /// These stay persistently badged ('✨ جديد / NEW') across restarts until a newer update arrives and replaces them.
+    /// </summary>
+    public static List<ReleaseFeatureHighlight> GetCurrentReleaseHighlights(string currentVersion)
+    {
+        string activeVer = GetActiveLatestVersion(currentVersion);
+        if (string.IsNullOrEmpty(activeVer)) return new List<ReleaseFeatureHighlight>();
+        return AllFeatures
+            .Where(f => CompareVersions(f.IntroducedInVersion, activeVer) == 0)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Returns all SystemTweakItem IDs introduced in the active latest release.
+    /// </summary>
+    public static HashSet<string> GetCurrentReleaseTweakIds(string currentVersion)
+    {
+        var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var h in GetCurrentReleaseHighlights(currentVersion))
+        {
+            if (!string.IsNullOrWhiteSpace(h.TweakId))
+                ids.Add(h.TweakId);
+            if (h.TweakIds != null)
+            {
+                foreach (var tid in h.TweakIds)
+                {
+                    if (!string.IsNullOrWhiteSpace(tid))
+                        ids.Add(tid);
+                }
+            }
+        }
+        return ids;
+    }
+
+    /// <summary>
+    /// Returns current-release features whose explanatory text banner hasn't been explicitly collapsed yet.
+    /// Persistent badges/marks use GetCurrentReleaseHighlights directly so they remain until the next update.
     /// </summary>
     public static List<ReleaseFeatureHighlight> GetUnseenHighlights(AppSettings settings, string currentVersion)
     {
         settings.SeenFeatureIds ??= new List<string>();
         var seen = new HashSet<string>(settings.SeenFeatureIds, StringComparer.OrdinalIgnoreCase);
-
-        string baselineVer = CompareVersions(settings.LastSeenVersion, currentVersion) < 0
-            ? settings.LastSeenVersion
-            : settings.PreviousVersionBeforeUpgrade;
-
-        bool hasBaseline = !string.IsNullOrWhiteSpace(baselineVer);
-
-        var result = new List<ReleaseFeatureHighlight>();
-        foreach (var f in AllFeatures)
-        {
-            if (seen.Contains(f.Id)) continue;
-            if (CompareVersions(f.IntroducedInVersion, currentVersion) > 0) continue;
-
-            if (!hasBaseline)
-            {
-                // Fresh install or first upgrade from a version before tracking existed (<= v13.7.0)
-                if (f.HighlightOnFreshUpgrade || CompareVersions(f.IntroducedInVersion, currentVersion) == 0)
-                    result.Add(f);
-            }
-            else if (CompareVersions(f.IntroducedInVersion, baselineVer) > 0)
-            {
-                // Highlight every feature added strictly after the user's previous installed version
-                result.Add(f);
-            }
-        }
-        return result;
+        return GetCurrentReleaseHighlights(currentVersion)
+            .Where(f => !seen.Contains(f.Id))
+            .ToList();
     }
 
     public static bool ShouldShowPostUpdateBanner(AppSettings settings, string currentVersion)
     {
         if (CompareVersions(settings.DismissedWhatsNewVersion, currentVersion) >= 0)
             return false;
-        return GetUnseenHighlights(settings, currentVersion).Count > 0;
+        return GetCurrentReleaseHighlights(currentVersion).Count > 0;
     }
 
     public static void MarkFeatureIdsSeen(AppSettings settings, IEnumerable<string> featureIds)

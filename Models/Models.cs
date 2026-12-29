@@ -17,6 +17,9 @@ public sealed class AppSettings
     /// <summary>إعادة تشغيل explorer.exe تلقائياً بعد تطبيق التعديلات (false = يُطبّق بعد إعادة تشغيل الجهاز دون إغلاق النوافذ).</summary>
     public bool RestartExplorerAfterTweaks { get; set; } = true;
     public ScheduledCleanupSettings ScheduledCleanup { get; set; } = new();
+    public ScheduledUpdatesSettings ScheduledUpdates { get; set; } = new();
+    public RamBoosterSettings RamBooster { get; set; } = new();
+    public CloudBackupSettings CloudBackup { get; set; } = new();
 
     /// <summary>آخر إصدار شغّله المستخدم (لتفعيل تنبيه «ما الجديد» عند الترقية تلقائياً).</summary>
     public string LastSeenVersion { get; set; } = "";
@@ -26,6 +29,19 @@ public sealed class AppSettings
     public string DismissedWhatsNewVersion { get; set; } = "";
     /// <summary>معرّفات الميزات الجديدة التي زارها المستخدم بالفعل حتى لا تظهر شارة «جديد» مرة أخرى.</summary>
     public List<string> SeenFeatureIds { get; set; } = new();
+    /// <summary>معرّفات التعديلات الجديدة التي وُضع عليها تحديد تلقائي لمرة واحدة بعد التحديث فقط.</summary>
+    public List<string> AutoCheckedNewTweakIds { get; set; } = new();
+    /// <summary>إعدادات النافذة المنبثقة لمراقبة العتاد والـ FPS (التثبيت بالأعلى، الشفافية، الوضع المدمج، والموقع).</summary>
+    public HardwareOverlaySettings HardwareOverlay { get; set; } = new();
+}
+
+public sealed class HardwareOverlaySettings
+{
+    public bool IsPinnedTopmost { get; set; } = true;
+    public bool CompactMode { get; set; }
+    public int OpacityPercent { get; set; } = 92;
+    public double Left { get; set; } = -1;
+    public double Top { get; set; } = -1;
 }
 
 /// <summary>إعدادات التنظيف التلقائي المجدول (تُنفّذ عبر Windows Task Scheduler باسم \Win11Cleaner\ScheduledDeepClean).</summary>

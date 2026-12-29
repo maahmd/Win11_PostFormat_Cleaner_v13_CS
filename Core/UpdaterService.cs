@@ -247,16 +247,18 @@ public static class UpdaterService
                             ? FormatEta((totalBytes.Value - downloaded) / effectiveSpeed)
                             : "";
                         string etaPart = string.IsNullOrEmpty(etaStr) ? "" : $"  •  {etaStr}";
+                        string metricsLtr = $"\u2066{mbDone:F1} / {mbTotal:F1} MB ({rawPct}%)\u2069";
+                        string speedLtr = $"\u2066{speedStr}\u2069";
                         string statusMsg = L.T(
-                            $"جارٍ تنزيل التحديث: {mbDone:F1} / {mbTotal:F1} MB ({rawPct}%)  •  \u2066{speedStr}\u2069{etaPart}",
-                            $"Downloading update: {mbDone:F1} / {mbTotal:F1} MB ({rawPct}%)  •  {speedStr}{etaPart}");
+                            $"⬇️ جارٍ التنزيل: {metricsLtr}  •  السرعة: {speedLtr}{etaPart}",
+                            $"⬇️ Downloading: {mbDone:F1} / {mbTotal:F1} MB ({rawPct}%)  •  Speed: {speedStr}{etaPart}");
                         progress?.Invoke(rawPct, statusMsg, speedStr);
                     }
                     else
                     {
                         string statusMsg = L.T(
-                            $"جارٍ تنزيل التحديث: {mbDone:F1} MB  •  \u2066{speedStr}\u2069",
-                            $"Downloading update: {mbDone:F1} MB  •  {speedStr}");
+                            $"⬇️ جارٍ التنزيل: \u2066{mbDone:F1} MB\u2069  •  السرعة: \u2066{speedStr}\u2069",
+                            $"⬇️ Downloading: {mbDone:F1} MB  •  Speed: {speedStr}");
                         progress?.Invoke(50, statusMsg, speedStr);
                     }
                 }
@@ -266,8 +268,8 @@ public static class UpdaterService
             totalSw.Stop();
             double avgSpeed = totalSw.Elapsed.TotalSeconds > 0.05 ? totalDownloaded / totalSw.Elapsed.TotalSeconds : 0;
             log?.Invoke(L.T(
-                $"[تم التنزيل] اكتمل تحميل {totalDownloaded / (1024.0 * 1024.0):F2} MB في {totalSw.Elapsed.TotalSeconds:F1} ثانية (متوسط السرعة: {FormatTransferSpeed(avgSpeed)}).",
-                $"[Downloaded] Finished {totalDownloaded / (1024.0 * 1024.0):F2} MB in {totalSw.Elapsed.TotalSeconds:F1}s (avg speed: {FormatTransferSpeed(avgSpeed)})."));
+                $"[تم التنزيل] اكتمل تحميل \u2066{totalDownloaded / (1024.0 * 1024.0):F2} MB\u2069 في \u2066{totalSw.Elapsed.TotalSeconds:F1}s\u2069 — متوسط السرعة: \u2066{FormatTransferSpeed(avgSpeed)}\u2069.",
+                $"[Downloaded] Finished {totalDownloaded / (1024.0 * 1024.0):F2} MB in {totalSw.Elapsed.TotalSeconds:F1}s — avg speed: {FormatTransferSpeed(avgSpeed)}."));
 
             if (!string.IsNullOrWhiteSpace(info.Sha256DownloadUrl))
             {

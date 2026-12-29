@@ -373,11 +373,16 @@ public static class HardwareTelemetryService
                         snap.CpuTempSource = "Package";
                     }
 
-                    var pkgPower = allSensors.FirstOrDefault(s =>
-                        s.SensorType == SensorType.Power &&
-                        s.Value is > 0f and < 500f &&
-                        (s.Name.Contains("Package", StringComparison.OrdinalIgnoreCase) ||
-                         s.Name.Contains("CPU", StringComparison.OrdinalIgnoreCase)));
+                    var cpuPowerSensors = allSensors
+                        .Where(s => s.SensorType == SensorType.Power && s.Value is > 0f and < 500f)
+                        .ToList();
+                    var pkgPower =
+                        cpuPowerSensors.FirstOrDefault(s => s.Name.Contains("Package", StringComparison.OrdinalIgnoreCase))
+                        ?? cpuPowerSensors.FirstOrDefault(s => s.Name.Contains("CPU", StringComparison.OrdinalIgnoreCase) ||
+                                                               s.Name.Contains("Processor", StringComparison.OrdinalIgnoreCase))
+                        ?? cpuPowerSensors.FirstOrDefault(s => s.Name.Contains("Core (SMU)", StringComparison.OrdinalIgnoreCase) ||
+                                                               s.Name.Contains("Cores", StringComparison.OrdinalIgnoreCase))
+                        ?? cpuPowerSensors.FirstOrDefault();
                     if (pkgPower?.Value is float pw)
                         snap.CpuPowerWatts = Math.Round(pw, 1);
 

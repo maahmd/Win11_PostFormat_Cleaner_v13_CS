@@ -19,10 +19,19 @@ public static class BackupAndProfileService
         {
             if (File.Exists(path))
             {
-                var s = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path, Encoding.UTF8), JsonOpts);
+                using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                using var sr = new StreamReader(fs, Encoding.UTF8);
+                var s = JsonSerializer.Deserialize<AppSettings>(sr.ReadToEnd(), JsonOpts);
                 if (s != null)
                 {
                     s.ScheduledCleanup ??= new ScheduledCleanupSettings();
+                    s.ScheduledUpdates ??= new ScheduledUpdatesSettings();
+                    s.RamBooster ??= new RamBoosterSettings();
+                    s.RamBooster.WatchedExecutables ??= new List<string> { "steam.exe" };
+                    s.CloudBackup ??= new CloudBackupSettings();
+                    s.SeenFeatureIds ??= new List<string>();
+                    s.AutoCheckedNewTweakIds ??= new List<string>();
+                    s.HardwareOverlay ??= new HardwareOverlaySettings();
                     return s;
                 }
             }
@@ -33,8 +42,19 @@ public static class BackupAndProfileService
 
     public static void SaveSettings(string path, AppSettings settings)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllText(path, JsonSerializer.Serialize(settings, JsonOpts), new UTF8Encoding(false));
+        string dir = Path.GetDirectoryName(path)!;
+        Directory.CreateDirectory(dir);
+        string tmp = Path.Combine(dir, $".settings_{Guid.NewGuid():N}.tmp");
+        try
+        {
+            File.WriteAllText(tmp, JsonSerializer.Serialize(settings, JsonOpts), new UTF8Encoding(false));
+            File.Move(tmp, path, overwrite: true);
+        }
+        catch
+        {
+            try { if (File.Exists(tmp)) File.Delete(tmp); } catch { }
+            File.WriteAllText(path, JsonSerializer.Serialize(settings, JsonOpts), new UTF8Encoding(false));
+        }
     }
 
     public static async Task<bool> NewSafetyRestorePointAsync(Action<string>? log)

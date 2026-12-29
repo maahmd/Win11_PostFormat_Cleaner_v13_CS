@@ -3,7 +3,7 @@
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  xmlns:localui="clr-namespace:Win11Cleaner.UI"
-                 Title="Win11 Post-Format Cleaner — v13.10.0 | Mohamad Saad"
+                 Title="Win11 Post-Format Cleaner — v14.0.0 | Mohamad Saad"
                  Icon="Assets/app.ico"
                  Height="900" Width="1260" MinHeight="740" MinWidth="1060"
                  WindowStartupLocation="CenterScreen"
@@ -141,9 +141,9 @@
             <Setter Property="GroupName" Value="MainNav"/>
             <Setter Property="Foreground" Value="{DynamicResource FgSecondary}"/>
             <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Padding" Value="14,11"/>
-            <Setter Property="Margin" Value="10,3"/>
-            <Setter Property="FontSize" Value="13.5"/>
+            <Setter Property="Padding" Value="12,8.5"/>
+            <Setter Property="Margin" Value="10,2"/>
+            <Setter Property="FontSize" Value="13"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -157,8 +157,7 @@
                                     Background="{TemplateBinding Background}"
                                     BorderBrush="Transparent"
                                     BorderThickness="1"
-                                    CornerRadius="9"
-                                    Padding="{TemplateBinding Padding}"/>
+                                    CornerRadius="9"/>
                             <Border x:Name="PART_PointerGlow"
                                     IsHitTestVisible="False"
                                     CornerRadius="9"
@@ -276,7 +275,7 @@
 
         <!-- Native Windows 11 Mica TitleBar with Custom App Shield Icon -->
         <ui:TitleBar x:Name="mainTitleBar" Grid.Row="0"
-                     Title="Win11 Post-Format Cleaner — v13.10.0 | Mohamad Saad"
+                     Title="Win11 Post-Format Cleaner — v14.0.0 | Mohamad Saad"
                      ShowMinimize="True" ShowMaximize="True" ShowClose="True"
                      Height="38">
             <ui:TitleBar.Icon>
@@ -305,7 +304,7 @@
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="{DynamicResource S_BrandTitle}" FontSize="16.5" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}"/>
                                 <Border Background="{DynamicResource BadgeBg}" CornerRadius="5" Padding="6,2" Margin="0,3,0,0" HorizontalAlignment="Left">
-                                    <TextBlock x:Name="txtSidebarVer" Text="v13.10.0" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BadgeFg}"/>
+                                    <TextBlock x:Name="txtSidebarVer" Text="v14.0.0" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BadgeFg}"/>
                                 </Border>
                             </StackPanel>
                         </StackPanel>
@@ -335,13 +334,18 @@
                             </StackPanel>
                         </localui:FluentCard>
 
-                        <!-- Quick UniGetUI Launch -->
-                        <ui:Button x:Name="btnQuickUniGetHeader"
-                                   Icon="{ui:SymbolIcon AppsAddIn24}"
-                                   Content="{DynamicResource S_BtnQuickUniGet}"
-                                   Appearance="Success"
+                        <!-- Floating Game FPS & Thermal HUD Quick Toggle -->
+                        <ui:Button x:Name="btnToggleHwOverlaySidebar"
+                                   Icon="{ui:SymbolIcon Games24}"
+                                   Content="{DynamicResource S_BtnFloatingHudShort}"
+                                   Appearance="Primary"
                                    HorizontalAlignment="Stretch"
                                    Margin="0,0,0,7"
+                                   Click="BtnToggleHwOverlay_Click"/>
+
+                        <!-- Preserved hidden reference for SetBusy compatibility -->
+                        <ui:Button x:Name="btnQuickUniGetHeader"
+                                   Visibility="Collapsed"
                                    Click="BtnUniGet_Click"/>
 
                         <!-- Segmented Theme + Language Bar -->
@@ -379,103 +383,133 @@
                         </localui:FluentCard>
                     </StackPanel>
 
-                    <!-- Navigation Items with Gliding WinUI 3 Accent Pill -->
-                    <Grid x:Name="navRailHost" Margin="0,2,0,0">
-                        <StackPanel x:Name="navItemsStack">
-                            <RadioButton x:Name="navPolicies" Style="{StaticResource FluentNavItem}" IsChecked="True" Checked="Nav_Checked">
-                                <DockPanel>
-                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Border x:Name="badgeNewNav0" Background="{DynamicResource PurpleSoft}" BorderBrush="{DynamicResource PurpleFg}" BorderThickness="0.7" CornerRadius="9" Padding="6,1.5" Margin="0,0,5,0" VerticalAlignment="Center" Visibility="Collapsed">
+                    <!-- Grouped Navigation Items with Gliding WinUI 3 Accent Pill -->
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <Grid x:Name="navRailHost" Margin="0,2,0,0">
+                            <StackPanel x:Name="navItemsStack">
+                                <TextBlock Text="{DynamicResource S_NavSecCore}"
+                                           FontSize="10.5" FontWeight="Bold" Opacity="0.78"
+                                           Foreground="{DynamicResource AccentBright}"
+                                           Margin="18,4,18,3"/>
+
+                                <RadioButton x:Name="navPolicies" Style="{StaticResource FluentNavItem}" IsChecked="True" Checked="Nav_Checked">
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Border x:Name="badgeNewNav0" Background="{DynamicResource PurpleSoft}" BorderBrush="{DynamicResource PurpleFg}" BorderThickness="0.7" CornerRadius="9" Padding="6,1.5" Margin="0,0,5,0" VerticalAlignment="Center" Visibility="Collapsed">
+                                                <TextBlock Text="{DynamicResource S_BadgeNewShort}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource PurpleFg}"/>
+                                            </Border>
+                                            <Border x:Name="badgeDriftNav" Background="{DynamicResource BadgeBg}" CornerRadius="9" Padding="7,1.5" VerticalAlignment="Center">
+                                                <TextBlock x:Name="txtBadgeDriftNav" Text="12" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource BadgeFg}"/>
+                                            </Border>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal">
+                                            <ui:SymbolIcon Symbol="ShieldLock24" FontSize="16" VerticalAlignment="Center" Margin="0,0,9,0"/>
+                                            <TextBlock Text="{DynamicResource S_NavPolicies}" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </RadioButton>
+
+                                <RadioButton x:Name="navApps" Style="{StaticResource FluentNavItem}" Checked="Nav_Checked">
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Border x:Name="badgeNewNav1" Background="{DynamicResource PurpleSoft}" BorderBrush="{DynamicResource PurpleFg}" BorderThickness="0.7" CornerRadius="9" Padding="6,1.5" Margin="0,0,5,0" VerticalAlignment="Center" Visibility="Collapsed">
+                                                <TextBlock Text="{DynamicResource S_BadgeNewShort}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource PurpleFg}"/>
+                                            </Border>
+                                            <Border x:Name="badgeAppsNav" Background="{DynamicResource BadgeBg}" CornerRadius="9" Padding="7,1.5" VerticalAlignment="Center" Visibility="Collapsed">
+                                                <TextBlock x:Name="txtBadgeAppsNav" Text="0" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource BadgeFg}"/>
+                                            </Border>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal">
+                                            <ui:SymbolIcon Symbol="AppsList24" FontSize="16" VerticalAlignment="Center" Margin="0,0,9,0"/>
+                                            <TextBlock Text="{DynamicResource S_NavApps}" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </RadioButton>
+
+                                <RadioButton x:Name="navTweaks" Style="{StaticResource FluentNavItem}" Checked="Nav_Checked">
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Border x:Name="badgeNewNav2" Background="{DynamicResource PurpleSoft}" BorderBrush="{DynamicResource PurpleFg}" BorderThickness="0.7" CornerRadius="9" Padding="6,1.5" Margin="0,0,5,0" VerticalAlignment="Center" Visibility="Collapsed">
+                                                <TextBlock Text="{DynamicResource S_BadgeNewShort}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource PurpleFg}"/>
+                                            </Border>
+                                            <Border Background="{DynamicResource BadgeBg}" CornerRadius="9" Padding="7,1.5" VerticalAlignment="Center">
+                                                <TextBlock x:Name="txtBadgeTweaksNav" Text="39" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource BadgeFg}"/>
+                                            </Border>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal">
+                                            <ui:SymbolIcon Symbol="Options24" FontSize="16" VerticalAlignment="Center" Margin="0,0,9,0"/>
+                                            <TextBlock Text="{DynamicResource S_NavTweaks}" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </RadioButton>
+
+                                <Border Height="1" Background="{DynamicResource BorderSubtle}" Margin="16,6,16,4"/>
+                                <TextBlock Text="{DynamicResource S_NavSecTools}"
+                                           FontSize="10.5" FontWeight="Bold" Opacity="0.78"
+                                           Foreground="{DynamicResource CyanFg}"
+                                           Margin="18,2,18,3"/>
+
+                                <RadioButton x:Name="navCleanup" Style="{StaticResource FluentNavItem}" Checked="Nav_Checked">
+                                    <DockPanel>
+                                        <Border x:Name="badgeNewNav3" DockPanel.Dock="Right" Background="{DynamicResource PurpleSoft}" BorderBrush="{DynamicResource PurpleFg}" BorderThickness="0.7" CornerRadius="9" Padding="6,1.5" VerticalAlignment="Center" Visibility="Collapsed">
                                             <TextBlock Text="{DynamicResource S_BadgeNewShort}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource PurpleFg}"/>
                                         </Border>
-                                        <Border x:Name="badgeDriftNav" Background="{DynamicResource BadgeBg}" CornerRadius="9" Padding="7,1.5" VerticalAlignment="Center">
-                                            <TextBlock x:Name="txtBadgeDriftNav" Text="12" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource BadgeFg}"/>
-                                        </Border>
-                                    </StackPanel>
-                                    <StackPanel Orientation="Horizontal">
-                                        <ui:SymbolIcon Symbol="ShieldLock24" FontSize="17" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                        <TextBlock Text="{DynamicResource S_NavPolicies}" VerticalAlignment="Center"/>
-                                    </StackPanel>
-                                </DockPanel>
-                            </RadioButton>
+                                        <StackPanel Orientation="Horizontal">
+                                            <ui:SymbolIcon Symbol="Broom24" FontSize="16" VerticalAlignment="Center" Margin="0,0,9,0"/>
+                                            <TextBlock Text="{DynamicResource S_NavCleanup}" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </RadioButton>
 
-                            <RadioButton x:Name="navApps" Style="{StaticResource FluentNavItem}" Checked="Nav_Checked">
-                                <DockPanel>
-                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Border x:Name="badgeNewNav1" Background="{DynamicResource PurpleSoft}" BorderBrush="{DynamicResource PurpleFg}" BorderThickness="0.7" CornerRadius="9" Padding="6,1.5" Margin="0,0,5,0" VerticalAlignment="Center" Visibility="Collapsed">
+                                <RadioButton x:Name="navSoftware" Style="{StaticResource FluentNavItem}" Checked="Nav_Checked">
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Border x:Name="badgeNewNav4" Background="{DynamicResource PurpleSoft}" BorderBrush="{DynamicResource PurpleFg}" BorderThickness="0.7" CornerRadius="9" Padding="6,1.5" Margin="0,0,5,0" VerticalAlignment="Center" Visibility="Collapsed">
+                                                <TextBlock Text="{DynamicResource S_BadgeNewShort}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource PurpleFg}"/>
+                                            </Border>
+                                            <Border x:Name="badgeUpdatesNav" Background="{DynamicResource SuccessSoft}" BorderBrush="{DynamicResource SuccessBrush}" BorderThickness="0.6" CornerRadius="9" Padding="7,1.5" VerticalAlignment="Center" Visibility="Collapsed">
+                                                <TextBlock x:Name="txtBadgeUpdatesNav" Text="0" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource SuccessBrush}"/>
+                                            </Border>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal">
+                                            <ui:SymbolIcon Symbol="AppsAddIn24" FontSize="16" VerticalAlignment="Center" Margin="0,0,9,0"/>
+                                            <TextBlock Text="{DynamicResource S_NavSoftware}" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </RadioButton>
+
+                                <RadioButton x:Name="navProfile" Style="{StaticResource FluentNavItem}" Checked="Nav_Checked">
+                                    <DockPanel>
+                                        <Border x:Name="badgeNewNav5" DockPanel.Dock="Right" Background="{DynamicResource PurpleSoft}" BorderBrush="{DynamicResource PurpleFg}" BorderThickness="0.7" CornerRadius="9" Padding="6,1.5" VerticalAlignment="Center" Visibility="Collapsed">
                                             <TextBlock Text="{DynamicResource S_BadgeNewShort}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource PurpleFg}"/>
                                         </Border>
-                                        <Border x:Name="badgeAppsNav" Background="{DynamicResource BadgeBg}" CornerRadius="9" Padding="7,1.5" VerticalAlignment="Center" Visibility="Collapsed">
-                                            <TextBlock x:Name="txtBadgeAppsNav" Text="0" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource BadgeFg}"/>
-                                        </Border>
-                                    </StackPanel>
-                                    <StackPanel Orientation="Horizontal">
-                                        <ui:SymbolIcon Symbol="AppsList24" FontSize="17" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                        <TextBlock Text="{DynamicResource S_NavApps}" VerticalAlignment="Center"/>
-                                    </StackPanel>
-                                </DockPanel>
-                            </RadioButton>
+                                        <StackPanel Orientation="Horizontal">
+                                            <ui:SymbolIcon Symbol="CloudArrowDown24" FontSize="16" VerticalAlignment="Center" Margin="0,0,9,0"/>
+                                            <TextBlock Text="{DynamicResource S_NavProfile}" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </RadioButton>
+                            </StackPanel>
 
-                            <RadioButton x:Name="navTweaks" Style="{StaticResource FluentNavItem}" Checked="Nav_Checked">
-                                <DockPanel>
-                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Border x:Name="badgeNewNav2" Background="{DynamicResource PurpleSoft}" BorderBrush="{DynamicResource PurpleFg}" BorderThickness="0.7" CornerRadius="9" Padding="6,1.5" Margin="0,0,5,0" VerticalAlignment="Center" Visibility="Collapsed">
-                                            <TextBlock Text="{DynamicResource S_BadgeNewShort}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource PurpleFg}"/>
-                                        </Border>
-                                        <Border Background="{DynamicResource BadgeBg}" CornerRadius="9" Padding="7,1.5" VerticalAlignment="Center">
-                                            <TextBlock x:Name="txtBadgeTweaksNav" Text="39" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource BadgeFg}"/>
-                                        </Border>
-                                    </StackPanel>
-                                    <StackPanel Orientation="Horizontal">
-                                        <ui:SymbolIcon Symbol="Options24" FontSize="17" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                        <TextBlock Text="{DynamicResource S_NavTweaks}" VerticalAlignment="Center"/>
-                                    </StackPanel>
-                                </DockPanel>
-                            </RadioButton>
-
-                            <RadioButton x:Name="navCleanup" Style="{StaticResource FluentNavItem}" Checked="Nav_Checked">
-                                <DockPanel>
-                                    <Border x:Name="badgeNewNav3" DockPanel.Dock="Right" Background="{DynamicResource PurpleSoft}" BorderBrush="{DynamicResource PurpleFg}" BorderThickness="0.7" CornerRadius="9" Padding="6,1.5" VerticalAlignment="Center" Visibility="Collapsed">
-                                        <TextBlock Text="{DynamicResource S_BadgeNewShort}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource PurpleFg}"/>
-                                    </Border>
-                                    <StackPanel Orientation="Horizontal">
-                                        <ui:SymbolIcon Symbol="Broom24" FontSize="17" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                        <TextBlock Text="{DynamicResource S_NavCleanup}" VerticalAlignment="Center"/>
-                                    </StackPanel>
-                                </DockPanel>
-                            </RadioButton>
-
-                            <RadioButton x:Name="navProfile" Style="{StaticResource FluentNavItem}" Checked="Nav_Checked">
-                                <DockPanel>
-                                    <Border x:Name="badgeNewNav4" DockPanel.Dock="Right" Background="{DynamicResource PurpleSoft}" BorderBrush="{DynamicResource PurpleFg}" BorderThickness="0.7" CornerRadius="9" Padding="6,1.5" VerticalAlignment="Center" Visibility="Collapsed">
-                                        <TextBlock Text="{DynamicResource S_BadgeNewShort}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource PurpleFg}"/>
-                                    </Border>
-                                    <StackPanel Orientation="Horizontal">
-                                        <ui:SymbolIcon Symbol="CloudArrowDown24" FontSize="17" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                        <TextBlock Text="{DynamicResource S_NavProfile}" VerticalAlignment="Center"/>
-                                    </StackPanel>
-                                </DockPanel>
-                            </RadioButton>
-                        </StackPanel>
-
-                        <!-- Gliding Glowing Active Tab Pill (WinUI 3 NavigationView Signature) -->
-                        <Border x:Name="navActivePill"
-                                Width="4" Height="22" CornerRadius="2"
-                                HorizontalAlignment="Left" VerticalAlignment="Top"
-                                Margin="13,0,0,0"
-                                IsHitTestVisible="False"
-                                Opacity="0">
-                            <Border.Background>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                    <GradientStop Color="#60A5FA" Offset="0"/>
-                                    <GradientStop Color="#2563EB" Offset="1"/>
-                                </LinearGradientBrush>
-                            </Border.Background>
-                            <Border.Effect>
-                                <DropShadowEffect Color="#3B82F6" BlurRadius="10" ShadowDepth="0" Opacity="0.75"/>
-                            </Border.Effect>
-                        </Border>
-                    </Grid>
+                            <!-- Gliding Glowing Active Tab Pill (WinUI 3 NavigationView Signature) -->
+                            <Border x:Name="navActivePill"
+                                    Width="4" Height="22" CornerRadius="2"
+                                    HorizontalAlignment="Left" VerticalAlignment="Top"
+                                    Margin="13,0,0,0"
+                                    IsHitTestVisible="False"
+                                    Opacity="0">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                        <GradientStop Color="#60A5FA" Offset="0"/>
+                                        <GradientStop Color="#2563EB" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                                <Border.Effect>
+                                    <DropShadowEffect Color="#3B82F6" BlurRadius="10" ShadowDepth="0" Opacity="0.75"/>
+                                </Border.Effect>
+                            </Border>
+                        </Grid>
+                    </ScrollViewer>
                 </DockPanel>
             </Border>
 
@@ -655,29 +689,61 @@
 
                         <!-- Policies Spotlight Card -->
                         <localui:FluentCard Grid.Row="1" Padding="16,13" Margin="0,0,0,13" AccentGlowColor="#EF4444">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="18"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0">
-                                    <TextBlock Text="{DynamicResource S_PolGroupBrowser}" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource AccentBright}" Margin="0,0,0,6" TextWrapping="Wrap"/>
-                                    <ui:ToggleSwitch x:Name="chkRemoveEdge" Margin="0,5" IsChecked="True" Content="{DynamicResource S_ChkRemoveEdge}"/>
-                                    <ui:ToggleSwitch x:Name="chkBlockEdge" Margin="0,5" IsChecked="True" Content="{DynamicResource S_ChkBlockEdge}"/>
-                                    <ui:ToggleSwitch x:Name="chkCleanOldIfeo" Margin="0,5" IsChecked="True" Content="{DynamicResource S_ChkCleanOldIfeo}"/>
-                                    <ui:ToggleSwitch x:Name="chkRecallLock" Margin="0,5" IsChecked="True" Content="{DynamicResource S_ChkRecallLock}"/>
-                                </StackPanel>
-                                <Border Grid.Column="1" Width="1" Background="{DynamicResource BorderSubtle}" HorizontalAlignment="Center" Margin="0,4"/>
-                                <StackPanel Grid.Column="2">
-                                    <TextBlock Text="{DynamicResource S_PolGroupAi}" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource AccentBright}" Margin="0,0,0,6" TextWrapping="Wrap"/>
-                                    <ui:ToggleSwitch x:Name="chkWidgetsLock" Margin="0,5" IsChecked="True" Content="{DynamicResource S_ChkWidgetsLock}"/>
-                                    <ui:ToggleSwitch x:Name="chkCopilotLock" Margin="0,5" IsChecked="True" Content="{DynamicResource S_ChkCopilotLock}"/>
-                                    <ui:ToggleSwitch x:Name="chkOneDriveLock" Margin="0,5" IsChecked="True" Content="{DynamicResource S_ChkOneDriveLock}"/>
-                                    <ui:ToggleSwitch x:Name="chkAISvcLock" Margin="0,5" IsChecked="True" Content="{DynamicResource S_ChkAISvcLock}"/>
-                                    <ui:ToggleSwitch x:Name="chkClickToDoLock" Margin="0,5" IsChecked="True" Content="{DynamicResource S_ChkClickToDoLock}"/>
-                                </StackPanel>
-                            </Grid>
+                            <StackPanel>
+                                <Border Background="{DynamicResource BgCardInset}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1"
+                                        CornerRadius="8" Padding="10,6" Margin="0,0,0,10">
+                                    <DockPanel>
+                                        <WrapPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <ui:Button x:Name="btnPolRecommended"
+                                                       Icon="{ui:SymbolIcon SparkleCircle20}"
+                                                       Content="{DynamicResource S_BtnPolRecommended}"
+                                                       Appearance="Primary"
+                                                       Padding="10,5" Margin="0,0,6,0"
+                                                       Click="BtnPoliciesRecommended_Click"/>
+                                            <ui:Button x:Name="btnPolSelectAll"
+                                                       Icon="{ui:SymbolIcon SelectAllOn20}"
+                                                       Content="{DynamicResource S_BtnSelectAllTweaks}"
+                                                       Appearance="Secondary"
+                                                       Padding="10,5" Margin="0,0,6,0"
+                                                       Click="BtnPoliciesSelectAll_Click"/>
+                                            <ui:Button x:Name="btnPolClearAll"
+                                                       Icon="{ui:SymbolIcon SelectAllOff20}"
+                                                       Content="{DynamicResource S_BtnClearAllTweaks}"
+                                                       Appearance="Secondary"
+                                                       Padding="10,5"
+                                                       Click="BtnPoliciesClearAll_Click"/>
+                                        </WrapPanel>
+                                        <TextBlock Text="{DynamicResource S_PolPresetHint}"
+                                                   FontSize="12" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource FgSecondary}"
+                                                   VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                    </DockPanel>
+                                </Border>
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="18"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="{DynamicResource S_PolGroupBrowser}" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource AccentBright}" Margin="0,0,0,6" TextWrapping="Wrap"/>
+                                        <ui:ToggleSwitch x:Name="chkRemoveEdge" Margin="0,5" IsChecked="False" Content="{DynamicResource S_ChkRemoveEdge}"/>
+                                        <ui:ToggleSwitch x:Name="chkBlockEdge" Margin="0,5" IsChecked="False" Content="{DynamicResource S_ChkBlockEdge}"/>
+                                        <ui:ToggleSwitch x:Name="chkCleanOldIfeo" Margin="0,5" IsChecked="False" Content="{DynamicResource S_ChkCleanOldIfeo}"/>
+                                        <ui:ToggleSwitch x:Name="chkRecallLock" Margin="0,5" IsChecked="False" Content="{DynamicResource S_ChkRecallLock}"/>
+                                    </StackPanel>
+                                    <Border Grid.Column="1" Width="1" Background="{DynamicResource BorderSubtle}" HorizontalAlignment="Center" Margin="0,4"/>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="{DynamicResource S_PolGroupAi}" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource AccentBright}" Margin="0,0,0,6" TextWrapping="Wrap"/>
+                                        <ui:ToggleSwitch x:Name="chkWidgetsLock" Margin="0,5" IsChecked="False" Content="{DynamicResource S_ChkWidgetsLock}"/>
+                                        <ui:ToggleSwitch x:Name="chkCopilotLock" Margin="0,5" IsChecked="False" Content="{DynamicResource S_ChkCopilotLock}"/>
+                                        <ui:ToggleSwitch x:Name="chkOneDriveLock" Margin="0,5" IsChecked="False" Content="{DynamicResource S_ChkOneDriveLock}"/>
+                                        <ui:ToggleSwitch x:Name="chkAISvcLock" Margin="0,5" IsChecked="False" Content="{DynamicResource S_ChkAISvcLock}"/>
+                                        <ui:ToggleSwitch x:Name="chkClickToDoLock" Margin="0,5" IsChecked="False" Content="{DynamicResource S_ChkClickToDoLock}"/>
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
                         </localui:FluentCard>
 
                         <!-- Drift Section Bar -->
@@ -976,6 +1042,12 @@
                                         <TextBlock Text="{DynamicResource S_CleanSubtitle}" Foreground="{DynamicResource FgSecondary}" FontSize="12.5" Margin="0,2,0,0" TextWrapping="Wrap"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <ui:Button x:Name="btnToggleHwOverlayPage"
+                                                   Icon="{ui:SymbolIcon Games24}"
+                                                   Content="{DynamicResource S_BtnFloatingHud}"
+                                                   Appearance="Primary"
+                                                   Margin="0,0,8,0"
+                                                   Click="BtnToggleHwOverlay_Click"/>
                                         <ui:ToggleSwitch x:Name="chkLiveHwPolling" IsChecked="True" Margin="0,0,10,0" VerticalAlignment="Center"
                                                          Content="{DynamicResource S_HwLivePolling}"
                                                          Checked="ChkLiveHwPolling_Changed" Unchecked="ChkLiveHwPolling_Changed"/>
@@ -1195,6 +1267,55 @@
                                     </StackPanel>
                                 </localui:FluentCard>
 
+                                <!-- v14: Smart RAM Booster Card (Manual + Optional Game/Steam Auto-Boost) -->
+                                <localui:FluentCard x:Name="cardRamBooster" Padding="15" Margin="0,0,0,12" AccentGlowColor="#10B981">
+                                    <StackPanel>
+                                        <Grid Margin="0,0,0,8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.Column="0" Style="{StaticResource SmallIconMedallion}" Background="{DynamicResource SuccessSoft}">
+                                                <ui:SymbolIcon Symbol="Ram20" FontSize="16" Foreground="{DynamicResource SuccessBrush}"/>
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,10,0">
+                                                <TextBlock Text="{DynamicResource S_RamBoostTitle}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}" TextWrapping="Wrap"/>
+                                                <TextBlock Text="{DynamicResource S_RamBoostDesc}" Foreground="{DynamicResource FgSecondary}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                            </StackPanel>
+                                            <Border x:Name="brdNewPillRamBooster" Grid.Column="2" Visibility="Collapsed"
+                                                    Background="{DynamicResource PurpleSoft}" BorderBrush="{DynamicResource PurpleFg}" BorderThickness="0.8"
+                                                    CornerRadius="8" Padding="8,3" Margin="0,0,8,0" VerticalAlignment="Center">
+                                                <TextBlock Text="{DynamicResource S_BadgeNewShort}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource PurpleFg}"/>
+                                            </Border>
+                                            <ui:Button x:Name="btnFreeRamNow" Grid.Column="3" Icon="{ui:SymbolIcon Flash24}"
+                                                       Content="{DynamicResource S_BtnFreeRamNow}" Appearance="Success"
+                                                       VerticalAlignment="Center" Click="BtnFreeRamNow_Click"/>
+                                        </Grid>
+
+                                        <ui:ToggleSwitch x:Name="chkRamPurgeStandby" Margin="0,4" IsChecked="True" Content="{DynamicResource S_ChkRamStandby}" Click="RamOptionToggle_Changed"/>
+                                        <ui:ToggleSwitch x:Name="chkAutoRamBoostGame" Margin="0,4" IsChecked="False" Content="{DynamicResource S_ChkRamAutoGame}"/>
+                                        <ui:ToggleSwitch x:Name="chkRamIgnoreAlreadyOpen" Margin="0,4" IsChecked="True" Content="{DynamicResource S_ChkRamIgnoreAlreadyOpen}" Click="RamOptionToggle_Changed"/>
+
+                                        <Border Background="{DynamicResource BgCardInset}" CornerRadius="9" Padding="11,9" Margin="0,6,0,8" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1">
+                                            <StackPanel>
+                                                <TextBlock Text="{DynamicResource S_RamWatchedHeader}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource FgSecondary}" Margin="0,0,0,6"/>
+                                                <WrapPanel x:Name="pnlWatchedGames" Orientation="Horizontal" Margin="0,0,0,6"/>
+                                                <WrapPanel Orientation="Horizontal">
+                                                    <ui:Button x:Name="btnAddGameExe" Icon="{ui:SymbolIcon FolderOpen24}" Content="{DynamicResource S_BtnRamAddExe}" Appearance="Secondary" Margin="0,0,8,4" Click="BtnAddGameExe_Click"/>
+                                                    <ui:Button x:Name="btnAddRunningGameExe" Icon="{ui:SymbolIcon PlayCircle20}" Content="{DynamicResource S_BtnRamAddRunning}" Appearance="Secondary" Margin="0,0,8,4" Click="BtnAddRunningGameExe_Click"/>
+                                                    <ui:Button x:Name="btnSaveRamWatcher" Icon="{ui:SymbolIcon Save16}" Content="{DynamicResource S_BtnRamSaveApply}" Appearance="Primary" Margin="0,0,0,4" Click="BtnSaveRamWatcher_Click"/>
+                                                </WrapPanel>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <Border Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="0.6" CornerRadius="8" Padding="10,7">
+                                            <TextBlock x:Name="txtRamBoosterStatus" Text="..." Foreground="{DynamicResource FgPrimary}" FontSize="12" TextWrapping="Wrap"/>
+                                        </Border>
+                                    </StackPanel>
+                                </localui:FluentCard>
+
                                 <!-- Deep Cleanup Spotlight Card -->
                                 <localui:FluentCard Padding="16" Margin="0,0,0,12" AccentGlowColor="#3B82F6">
                                     <StackPanel>
@@ -1324,7 +1445,278 @@
                         </ScrollViewer>
                     </Grid>
 
-                    <!-- ==================== PAGE 4: Profile, Backups, GitHub, UniGetUI & About ==================== -->
+                    <!-- ==================== PAGE 4: Apps & Updates Manager + Revo-Style Deep Uninstaller ==================== -->
+                    <Grid x:Name="pageSoftware" Visibility="Collapsed">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Hero Header -->
+                        <Grid x:Name="hdrSoftwareHero" Grid.Row="0" Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Style="{StaticResource IconMedallion}" Background="{DynamicResource BadgeBg}">
+                                <ui:SymbolIcon Symbol="AppsAddIn24" FontSize="21" Foreground="{DynamicResource AccentBright}"/>
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="0,0,12,0" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource S_SoftTitle}" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}" TextWrapping="Wrap"/>
+                                <TextBlock Text="{DynamicResource S_SoftSubtitle}" Foreground="{DynamicResource FgSecondary}" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <Border x:Name="brdNewPillSoftware" Grid.Column="2" Visibility="Collapsed"
+                                    Background="{DynamicResource PurpleSoft}" BorderBrush="{DynamicResource PurpleFg}" BorderThickness="0.8"
+                                    CornerRadius="8" Padding="8,3" Margin="0,0,8,0" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource S_BadgeNewShort}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource PurpleFg}"/>
+                            </Border>
+                            <ui:Button x:Name="btnSoftScanTop" Grid.Column="3"
+                                       Icon="{ui:SymbolIcon ArrowSync24}"
+                                       Content="{DynamicResource S_BtnSoftScan}"
+                                       Appearance="Primary" VerticalAlignment="Center"
+                                       Click="BtnSoftScan_Click"/>
+                        </Grid>
+
+                        <!-- 4 Clean Sub-View Switcher Pills -->
+                        <Border Grid.Row="1" Background="{DynamicResource BgCardInset}" CornerRadius="10" Padding="6" Margin="0,0,0,10" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1">
+                            <WrapPanel Orientation="Horizontal">
+                                <RadioButton x:Name="rbSoftTabInstalled" GroupName="SoftTabs" IsChecked="True" Margin="0,0,6,0" Padding="12,6" Style="{StaticResource {x:Type ToggleButton}}" Content="{DynamicResource S_SoftTabInstalled}" Checked="SoftSubTab_Checked"/>
+                                <RadioButton x:Name="rbSoftTabSearch" GroupName="SoftTabs" Margin="0,0,6,0" Padding="12,6" Style="{StaticResource {x:Type ToggleButton}}" Content="{DynamicResource S_SoftTabSearch}" Checked="SoftSubTab_Checked"/>
+                                <RadioButton x:Name="rbSoftTabPacks" GroupName="SoftTabs" Margin="0,0,6,0" Padding="12,6" Style="{StaticResource {x:Type ToggleButton}}" Content="{DynamicResource S_SoftTabPacks}" Checked="SoftSubTab_Checked"/>
+                                <RadioButton x:Name="rbSoftTabSchedule" GroupName="SoftTabs" Padding="12,6" Style="{StaticResource {x:Type ToggleButton}}" Content="{DynamicResource S_SoftTabSchedule}" Checked="SoftSubTab_Checked"/>
+                            </WrapPanel>
+                        </Border>
+
+                        <!-- Sub-Views Container -->
+                        <Grid Grid.Row="2">
+                            <!-- Sub-View 1: Installed Apps, Updates & Deep Uninstaller -->
+                            <Grid x:Name="pnlSoftInstalled" Visibility="Visible">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+
+                                <localui:FluentCard x:Name="cardDeepUninstallerBar" Grid.Row="0" Padding="12,10" Margin="0,0,0,10" AccentGlowColor="#EF4444">
+                                    <StackPanel>
+                                        <Grid Margin="0,0,0,8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="10"/>
+                                                <ColumnDefinition Width="210"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <ui:TextBox x:Name="txtSearchSoftware" Grid.Column="0" PlaceholderText="{DynamicResource S_SoftSearchPlaceholder}" TextChanged="TxtSearchSoftware_TextChanged"/>
+                                            <ComboBox x:Name="cmbFilterSoftware" Grid.Column="2" SelectedIndex="0" SelectionChanged="CmbFilterSoftware_SelectionChanged">
+                                                <ComboBoxItem Content="{DynamicResource S_SoftFilterAll}"/>
+                                                <ComboBoxItem Content="{DynamicResource S_SoftFilterUpdates}"/>
+                                                <ComboBoxItem Content="{DynamicResource S_SoftFilterWinGet}"/>
+                                                <ComboBoxItem Content="{DynamicResource S_SoftFilterStore}"/>
+                                                <ComboBoxItem Content="{DynamicResource S_SoftFilterPinned}"/>
+                                            </ComboBox>
+                                            <ui:Button x:Name="btnSoftSelectAll" Grid.Column="3" Content="{DynamicResource S_BtnSelectAllTweaks}" Appearance="Secondary" Margin="8,0,6,0" Click="BtnSoftSelectAll_Click"/>
+                                            <ui:Button x:Name="btnSoftClearAll" Grid.Column="4" Content="{DynamicResource S_BtnClearAllTweaks}" Appearance="Secondary" Click="BtnSoftClearAll_Click"/>
+                                        </Grid>
+
+                                        <WrapPanel Orientation="Horizontal">
+                                            <ui:Button x:Name="btnSoftUpdateSel" Icon="{ui:SymbolIcon ArrowDownload20}" Content="{DynamicResource S_BtnSoftUpdateSel}" Appearance="Primary" Margin="0,0,7,5" Click="BtnSoftUpdateSelected_Click"/>
+                                            <ui:Button x:Name="btnSoftUpdateAll" Icon="{ui:SymbolIcon Rocket24}" Content="{DynamicResource S_BtnSoftUpdateAll}" Appearance="Success" Margin="0,0,7,5" Click="BtnSoftUpdateAll_Click"/>
+                                            <ui:Button x:Name="btnSoftDeepUninstall" Icon="{ui:SymbolIcon Broom24}" Content="{DynamicResource S_BtnSoftDeepUninstall}" Appearance="Danger" Margin="0,0,7,5" Click="BtnSoftDeepUninstall_Click"/>
+                                            <ui:Button x:Name="btnSoftScanOrphan" Icon="{ui:SymbolIcon DeleteDismiss20}" Content="{DynamicResource S_BtnSoftScanOrphan}" Appearance="Secondary" Margin="0,0,7,5" Click="BtnSoftScanOrphan_Click"/>
+                                            <ui:Button x:Name="btnSoftTogglePin" Icon="{ui:SymbolIcon BookmarkAdd20}" Content="{DynamicResource S_BtnSoftTogglePin}" Appearance="Secondary" Margin="0,0,7,5" Click="BtnSoftTogglePin_Click"/>
+                                            <ui:Button x:Name="btnSoftImportBundle" Icon="{ui:SymbolIcon ArrowImport24}" Content="{DynamicResource S_BtnSoftImportBundle}" Appearance="Secondary" Margin="0,0,7,5" Click="BtnSoftImportBundle_Click"/>
+                                            <ui:Button x:Name="btnSoftExportBundle" Icon="{ui:SymbolIcon ArrowExportUp24}" Content="{DynamicResource S_BtnSoftExportBundle}" Appearance="Secondary" Margin="0,0,7,5" Click="BtnSoftExportBundle_Click"/>
+                                            <ui:Button x:Name="btnSoftRepairWinGet" Icon="{ui:SymbolIcon WrenchScrewdriver24}" Content="{DynamicResource S_BtnSoftRepairWinGet}" Appearance="Secondary" Margin="0,0,0,5" Click="BtnSoftRepairWinGet_Click"/>
+                                        </WrapPanel>
+                                    </StackPanel>
+                                </localui:FluentCard>
+
+                                <Border Grid.Row="1" Background="{DynamicResource BgCard}" CornerRadius="11" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" ClipToBounds="True">
+                                    <DataGrid x:Name="dgSoftware" Style="{StaticResource FluentDataGridBase}" AutoGenerateColumns="False" CanUserAddRows="False">
+                                        <DataGrid.RowStyle>
+                                            <Style TargetType="DataGridRow">
+                                                <Setter Property="Cursor" Value="Hand"/>
+                                                <EventSetter Event="PreviewMouseLeftButtonDown" Handler="DgSelectableRow_PreviewMouseLeftButtonDown"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding HasUpdate}" Value="True">
+                                                        <Setter Property="Background" Value="{DynamicResource AccentSoft}"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding IsPinnedOrIgnored}" Value="True">
+                                                        <Setter Property="Background" Value="{DynamicResource RowWarnBg}"/>
+                                                    </DataTrigger>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter Property="Background" Value="{DynamicResource RowHoverTint}"/>
+                                                    </Trigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </DataGrid.RowStyle>
+                                        <DataGrid.Columns>
+                                            <DataGridTemplateColumn x:Name="colSoftSel" Header="✓" Width="52" SortMemberPath="Selected">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <CheckBox IsChecked="{Binding Selected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="0" Padding="0" Cursor="Hand"/>
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                            <DataGridTextColumn x:Name="colSoftName" Header="App" Binding="{Binding Name}" Width="240" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextElement}"/>
+                                            <DataGridTextColumn x:Name="colSoftVer" Header="Version" Binding="{Binding VersionTransitionText}" Width="165" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextElement}"/>
+                                            <DataGridTextColumn x:Name="colSoftSrc" Header="Source" Binding="{Binding SourceBadgeText}" Width="90" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextElement}"/>
+                                            <DataGridTextColumn x:Name="colSoftStatus" Header="Status" Binding="{Binding StatusBadgeText}" Width="125" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextElement}"/>
+                                            <DataGridTextColumn x:Name="colSoftId" Header="Package ID" Binding="{Binding Id}" Width="*" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextElement}"/>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </Border>
+                            </Grid>
+
+                            <!-- Sub-View 2: Search & Install from WinGet + Microsoft Store -->
+                            <Grid x:Name="pnlSoftSearch" Visibility="Collapsed">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <localui:FluentCard Grid.Row="0" Padding="12" Margin="0,0,0,10" AccentGlowColor="#3B82F6">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <ui:TextBox x:Name="txtCatalogQuery" Grid.Column="0" PlaceholderText="{DynamicResource S_SoftCatalogPlaceholder}" KeyDown="TxtCatalogQuery_KeyDown"/>
+                                        <ui:Button x:Name="btnCatalogSearch" Grid.Column="1" Icon="{ui:SymbolIcon ArrowSync24}" Content="{DynamicResource S_BtnSoftCatalogSearch}" Appearance="Primary" Margin="8,0,8,0" Click="BtnCatalogSearch_Click"/>
+                                        <ui:Button x:Name="btnCatalogInstallSelected" Grid.Column="2" Icon="{ui:SymbolIcon ArrowDownload20}" Content="{DynamicResource S_BtnSoftCatalogInstall}" Appearance="Success" Click="BtnCatalogInstallSelected_Click"/>
+                                    </Grid>
+                                </localui:FluentCard>
+                                <Border Grid.Row="1" Background="{DynamicResource BgCard}" CornerRadius="11" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" ClipToBounds="True">
+                                    <DataGrid x:Name="dgCatalogResults" Style="{StaticResource FluentDataGridBase}" AutoGenerateColumns="False" CanUserAddRows="False">
+                                        <DataGrid.RowStyle>
+                                            <Style TargetType="DataGridRow">
+                                                <Setter Property="Cursor" Value="Hand"/>
+                                                <EventSetter Event="PreviewMouseLeftButtonDown" Handler="DgSelectableRow_PreviewMouseLeftButtonDown"/>
+                                                <Style.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter Property="Background" Value="{DynamicResource RowHoverTint}"/>
+                                                    </Trigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </DataGrid.RowStyle>
+                                        <DataGrid.Columns>
+                                            <DataGridTemplateColumn Header="✓" Width="52">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <CheckBox IsChecked="{Binding Selected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="0" Padding="0" Cursor="Hand"/>
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                            <DataGridTextColumn x:Name="colCatName" Header="Name" Binding="{Binding Name}" Width="260" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextElement}"/>
+                                            <DataGridTextColumn x:Name="colCatId" Header="Package ID" Binding="{Binding Id}" Width="260" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextElement}"/>
+                                            <DataGridTextColumn x:Name="colCatVer" Header="Version" Binding="{Binding InstalledVersion}" Width="120" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextElement}"/>
+                                            <DataGridTextColumn x:Name="colCatSrc" Header="Source" Binding="{Binding SourceBadgeText}" Width="*" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextElement}"/>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </Border>
+                            </Grid>
+
+                            <!-- Sub-View 3: Post-Format Starter Packs -->
+                            <Grid x:Name="pnlSoftPacks" Visibility="Collapsed">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <localui:FluentCard Grid.Row="0" Padding="12" Margin="0,0,0,10" AccentGlowColor="#10B981">
+                                    <WrapPanel Orientation="Horizontal">
+                                        <ui:Button x:Name="btnPacksSelectRec" Icon="{ui:SymbolIcon Sparkle20}" Content="{DynamicResource S_BtnSoftPacksRec}" Appearance="Secondary" Margin="0,0,8,4" Click="BtnPacksSelectRec_Click"/>
+                                        <ui:Button x:Name="btnPacksClear" Content="{DynamicResource S_BtnClearAllTweaks}" Appearance="Secondary" Margin="0,0,8,4" Click="BtnPacksClear_Click"/>
+                                        <ui:Button x:Name="btnInstallStarterPacks" Icon="{ui:SymbolIcon ArrowDownload20}" Content="{DynamicResource S_BtnSoftPacksInstall}" Appearance="Success" Margin="0,0,0,4" Click="BtnInstallStarterPacks_Click"/>
+                                    </WrapPanel>
+                                </localui:FluentCard>
+                                <Border Grid.Row="1" Background="{DynamicResource BgCard}" CornerRadius="11" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" ClipToBounds="True">
+                                    <DataGrid x:Name="dgStarterPacks" Style="{StaticResource FluentDataGridBase}" AutoGenerateColumns="False" CanUserAddRows="False">
+                                        <DataGrid.RowStyle>
+                                            <Style TargetType="DataGridRow">
+                                                <Setter Property="Cursor" Value="Hand"/>
+                                                <EventSetter Event="PreviewMouseLeftButtonDown" Handler="DgSelectableRow_PreviewMouseLeftButtonDown"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsAlreadyInstalled}" Value="True">
+                                                        <Setter Property="Background" Value="{DynamicResource RowOkBg}"/>
+                                                        <Setter Property="Foreground" Value="{DynamicResource RowOkFg}"/>
+                                                    </DataTrigger>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter Property="Background" Value="{DynamicResource RowHoverTint}"/>
+                                                    </Trigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </DataGrid.RowStyle>
+                                        <DataGrid.Columns>
+                                            <DataGridTemplateColumn Header="✓" Width="52">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <CheckBox IsChecked="{Binding Selected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="0" Padding="0" Cursor="Hand"/>
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                            <DataGridTextColumn x:Name="colPackCat" Header="Category" Binding="{Binding Category}" Width="140" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextElement}"/>
+                                            <DataGridTextColumn x:Name="colPackName" Header="App" Binding="{Binding Name}" Width="190" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextElement}"/>
+                                            <DataGridTextColumn x:Name="colPackStatus" Header="Status" Binding="{Binding StatusText}" Width="125" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextElement}"/>
+                                            <DataGridTextColumn x:Name="colPackDesc" Header="Description" Binding="{Binding Description}" Width="*" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextElement}"/>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </Border>
+                            </Grid>
+
+                            <!-- Sub-View 4: Scheduled App Updates -->
+                            <ScrollViewer x:Name="pnlSoftSchedule" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                                <localui:FluentCard Padding="16" AccentGlowColor="#8B5CF6">
+                                    <StackPanel>
+                                        <TextBlock Text="{DynamicResource S_SoftUpdSchedTitle}" FontSize="15.5" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{DynamicResource S_SoftUpdSchedDesc}" Foreground="{DynamicResource FgSecondary}" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,10"/>
+
+                                        <Border Background="{DynamicResource BgCardInset}" CornerRadius="9" Padding="12,10,12,4" Margin="0,0,0,8" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1">
+                                            <WrapPanel Orientation="Horizontal">
+                                                <TextBlock Text="{DynamicResource S_SchedFreqLabel}" Foreground="{DynamicResource FgPrimary}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,6,6"/>
+                                                <ComboBox x:Name="cmbUpdSchedFreq" Width="124" Margin="0,0,14,6" SelectionChanged="CmbUpdSchedFreq_SelectionChanged">
+                                                    <ComboBoxItem Content="{DynamicResource S_SchedDaily}" Tag="Daily"/>
+                                                    <ComboBoxItem Content="{DynamicResource S_SchedWeekly}" Tag="Weekly"/>
+                                                    <ComboBoxItem Content="{DynamicResource S_SchedMonthly}" Tag="Monthly"/>
+                                                </ComboBox>
+                                                <ComboBox x:Name="cmbUpdSchedDayOfWeek" Width="124" Margin="0,0,14,6"/>
+                                                <ComboBox x:Name="cmbUpdSchedDayOfMonth" Width="80" Margin="0,0,14,6" Visibility="Collapsed"/>
+                                                <TextBlock Text="{DynamicResource S_SchedTimeLabel}" Foreground="{DynamicResource FgPrimary}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,6,6"/>
+                                                <StackPanel Orientation="Horizontal" FlowDirection="LeftToRight" Margin="0,0,0,6">
+                                                    <ComboBox x:Name="cmbUpdSchedHour" Width="74"/>
+                                                    <TextBlock Text=":" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}" VerticalAlignment="Center" Margin="5,0"/>
+                                                    <ComboBox x:Name="cmbUpdSchedMinute" Width="74"/>
+                                                </StackPanel>
+                                            </WrapPanel>
+                                        </Border>
+
+                                        <ui:ToggleSwitch x:Name="chkUpdIncludeStore" Margin="0,4" IsChecked="True" Content="{DynamicResource S_ChkUpdIncludeStore}"/>
+                                        <ui:ToggleSwitch x:Name="chkUpdSchedMissed" Margin="0,4" IsChecked="True" Content="{DynamicResource S_ChkSchedMissed}"/>
+                                        <ui:ToggleSwitch x:Name="chkUpdSchedBattery" Margin="0,4" IsChecked="False" Content="{DynamicResource S_ChkSchedBattery}"/>
+
+                                        <WrapPanel Orientation="Horizontal" Margin="0,10,0,8">
+                                            <ui:Button x:Name="btnUpdSchedSave" Icon="{ui:SymbolIcon Save16}" Content="{DynamicResource S_BtnSchedSave}" Appearance="Primary" Margin="0,0,8,6" Click="BtnUpdSchedSave_Click"/>
+                                            <ui:Button x:Name="btnUpdSchedRunNow" Icon="{ui:SymbolIcon PlayCircle20}" Content="{DynamicResource S_BtnSchedRunNow}" Margin="0,0,8,6" Click="BtnUpdSchedRunNow_Click"/>
+                                            <ui:Button x:Name="btnUpdSchedRemove" Icon="{ui:SymbolIcon DeleteDismiss20}" Content="{DynamicResource S_BtnSchedRemove}" Appearance="Danger" Margin="0,0,8,6" Click="BtnUpdSchedRemove_Click"/>
+                                        </WrapPanel>
+
+                                        <Border Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="0.7" CornerRadius="9" Padding="12,9">
+                                            <TextBlock x:Name="txtUpdSchedStatus" Text="..." Foreground="{DynamicResource FgPrimary}" FontSize="12.5" TextWrapping="Wrap"/>
+                                        </Border>
+                                    </StackPanel>
+                                </localui:FluentCard>
+                            </ScrollViewer>
+                        </Grid>
+
+                        <Border Grid.Row="3" Background="{DynamicResource BgCardInset}" CornerRadius="8" Padding="12,6" Margin="0,8,0,0" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1">
+                            <TextBlock x:Name="txtSoftStats" Text="..." Foreground="{DynamicResource FgSecondary}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                        </Border>
+                    </Grid>
+
+                    <!-- ==================== PAGE 5: Profile, Auto Cloud Backups, GitHub & About ==================== -->
                     <Grid x:Name="pageProfile" Visibility="Collapsed">
                         <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
                             <StackPanel>
@@ -1342,6 +1734,139 @@
                                         <TextBlock Text="{DynamicResource S_ProfSubtitle}" Foreground="{DynamicResource FgSecondary}" FontSize="12.5" Margin="0,2,0,0" TextWrapping="Wrap"/>
                                     </StackPanel>
                                 </Grid>
+
+                                <!-- v14: Auto Cloud & Local Dated Backup + Interactive Post-Format Restore Card -->
+                                <localui:FluentCard x:Name="cardCloudBackup" Padding="15" Margin="0,0,0,12" AccentGlowColor="#8B5CF6">
+                                    <StackPanel>
+                                        <Grid Margin="0,0,0,8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.Column="0" Style="{StaticResource SmallIconMedallion}" Background="{DynamicResource PurpleSoft}">
+                                                <ui:SymbolIcon Symbol="CloudArrowDown24" FontSize="17" Foreground="{DynamicResource PurpleFg}"/>
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,10,0">
+                                                <TextBlock Text="{DynamicResource S_CloudTitle}" FontWeight="Bold" FontSize="15" Foreground="{DynamicResource FgPrimary}" TextWrapping="Wrap"/>
+                                                <TextBlock Text="{DynamicResource S_CloudSubtitle}" Foreground="{DynamicResource FgSecondary}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                            </StackPanel>
+                                            <Border x:Name="brdNewPillCloudBackup" Grid.Column="2" Visibility="Collapsed"
+                                                    Background="{DynamicResource PurpleSoft}" BorderBrush="{DynamicResource PurpleFg}" BorderThickness="0.8"
+                                                    CornerRadius="8" Padding="9,4" VerticalAlignment="Top">
+                                                <TextBlock Text="{DynamicResource S_BadgeNewFeature}" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource PurpleFg}"/>
+                                            </Border>
+                                        </Grid>
+
+                                        <!-- Latest Detected Dated Snapshot Banner -->
+                                        <Border x:Name="brdLatestCloudSnap" Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="0.7" CornerRadius="9" Padding="12,8" Margin="0,0,0,10">
+                                            <TextBlock x:Name="txtLatestCloudSnap" Text="..." Foreground="{DynamicResource FgPrimary}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                        </Border>
+
+                                        <!-- Top Quick Action Buttons -->
+                                        <WrapPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                            <ui:Button x:Name="btnRunCloudBackupNow" Icon="{ui:SymbolIcon Save16}" Content="{DynamicResource S_BtnCloudBackupNow}" Appearance="Primary" Margin="0,0,8,5" Click="BtnRunCloudBackupNow_Click"/>
+                                            <ui:Button x:Name="btnOpenCloudRestoreWizard" Icon="{ui:SymbolIcon ArchiveArrowBack24}" Content="{DynamicResource S_BtnCloudRestoreWizard}" Appearance="Success" Margin="0,0,8,5" Click="BtnOpenCloudRestoreWizard_Click"/>
+                                            <ui:Button x:Name="btnCloudFetchLatest" Icon="{ui:SymbolIcon ArrowSync24}" Content="{DynamicResource S_BtnCloudFetchLatest}" Appearance="Secondary" Margin="0,0,8,5" Click="BtnCloudFetchLatest_Click"/>
+                                            <ui:Button x:Name="btnOpenCloudGuide" Icon="{ui:SymbolIcon Info16}" Content="{DynamicResource S_BtnCloudGuide}" Appearance="Secondary" Margin="0,0,0,5" Click="BtnOpenCloudGuide_Click"/>
+                                        </WrapPanel>
+
+                                        <!-- Channel 1: Google Drive API Direct (drive.file) -->
+                                        <Border Background="{DynamicResource BgCardInset}" CornerRadius="9" Padding="12,10" Margin="0,0,0,8" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1">
+                                            <StackPanel>
+                                                <DockPanel Margin="0,0,0,6">
+                                                    <Border x:Name="brdDriveConnStatus" DockPanel.Dock="Right" Background="{DynamicResource RowUnknownBg}" CornerRadius="6" Padding="8,2" VerticalAlignment="Center">
+                                                        <TextBlock x:Name="txtDriveConnStatus" Text="..." FontSize="11" FontWeight="Bold" Foreground="{DynamicResource RowUnknownFg}"/>
+                                                    </Border>
+                                                    <ui:ToggleSwitch x:Name="chkEnableGoogleDrive" Content="{DynamicResource S_CloudDriveTitle}" FontWeight="SemiBold" Checked="CloudChannelToggle_Changed" Unchecked="CloudChannelToggle_Changed"/>
+                                                </DockPanel>
+                                                <Grid Margin="0,2,0,6">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="200"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Grid.Column="0" Text="{DynamicResource S_CloudDriveClientId}" Foreground="{DynamicResource FgSecondary}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                    <ui:TextBox x:Name="txtGoogleClientId" Grid.Column="1" FlowDirection="LeftToRight" Margin="0,0,10,0" PlaceholderText="123456.apps.googleusercontent.com"/>
+                                                    <TextBlock Grid.Column="2" Text="{DynamicResource S_CloudDriveClientSecret}" Foreground="{DynamicResource FgSecondary}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                    <PasswordBox x:Name="pwdGoogleClientSecret" Grid.Column="3" FlowDirection="LeftToRight" VerticalContentAlignment="Center" Padding="6,4"/>
+                                                </Grid>
+                                                <WrapPanel Orientation="Horizontal">
+                                                    <ui:Button x:Name="btnGoogleDriveConnect" Icon="{ui:SymbolIcon GlobeArrowUp20}" Content="{DynamicResource S_BtnCloudDriveConnect}" Appearance="Primary" Margin="0,0,8,2" Click="BtnGoogleDriveConnect_Click"/>
+                                                    <ui:Button x:Name="btnGoogleDriveDisconnect" Content="{DynamicResource S_BtnCloudDriveDisconnect}" Appearance="Secondary" Margin="0,0,0,2" Click="BtnGoogleDriveDisconnect_Click"/>
+                                                </WrapPanel>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <!-- Channel 2: GitHub Private Gist Vault -->
+                                        <Border Background="{DynamicResource BgCardInset}" CornerRadius="9" Padding="12,10" Margin="0,0,0,8" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1">
+                                            <StackPanel>
+                                                <DockPanel Margin="0,0,0,6">
+                                                    <Border x:Name="brdGistConnStatus" DockPanel.Dock="Right" Background="{DynamicResource RowUnknownBg}" CornerRadius="6" Padding="8,2" VerticalAlignment="Center">
+                                                        <TextBlock x:Name="txtGistConnStatus" Text="..." FontSize="11" FontWeight="Bold" Foreground="{DynamicResource RowUnknownFg}"/>
+                                                    </Border>
+                                                    <ui:ToggleSwitch x:Name="chkEnableGitHubGist" Content="{DynamicResource S_CloudGistTitle}" FontWeight="SemiBold" Checked="CloudChannelToggle_Changed" Unchecked="CloudChannelToggle_Changed"/>
+                                                </DockPanel>
+                                                <Grid Margin="0,2,0,6">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Grid.Column="0" Text="{DynamicResource S_CloudGistToken}" Foreground="{DynamicResource FgSecondary}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                    <PasswordBox x:Name="pwdGitHubGistToken" Grid.Column="1" FlowDirection="LeftToRight" VerticalContentAlignment="Center" Padding="6,4" Margin="0,0,8,0"/>
+                                                    <ui:Button x:Name="btnGitHubGistConnect" Grid.Column="2" Content="{DynamicResource S_BtnCloudGistConnect}" Appearance="Primary" Margin="0,0,6,0" Click="BtnGitHubGistConnect_Click"/>
+                                                    <ui:Button x:Name="btnGitHubGistDisconnect" Grid.Column="3" Content="{DynamicResource S_BtnCloudGistDisconnect}" Appearance="Secondary" Click="BtnGitHubGistDisconnect_Click"/>
+                                                </Grid>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <!-- Channel 3: Optional Custom Local Mirror Folder -->
+                                        <Border Background="{DynamicResource BgCardInset}" CornerRadius="9" Padding="12,10" Margin="0,0,0,8" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1">
+                                            <StackPanel>
+                                                <TextBlock Text="{DynamicResource S_CloudLocalTitle}" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource FgPrimary}" Margin="0,0,0,4"/>
+                                                <ui:ToggleSwitch x:Name="chkEnableLocalMirror" Content="{DynamicResource S_ChkCloudLocalMirror}" Margin="0,0,0,5" Checked="CloudChannelToggle_Changed" Unchecked="CloudChannelToggle_Changed"/>
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <ui:TextBox x:Name="txtLocalMirrorDir" Grid.Column="0" FlowDirection="LeftToRight" Margin="0,0,8,0"/>
+                                                    <ui:Button x:Name="btnPickLocalMirror" Grid.Column="1" Icon="{ui:SymbolIcon FolderOpen24}" Content="{DynamicResource S_BtnCloudPickMirror}" Click="BtnPickLocalMirror_Click"/>
+                                                </Grid>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <!-- Periodic Auto-Backup Schedule -->
+                                        <Border Background="{DynamicResource BgCardInset}" CornerRadius="9" Padding="12,10" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1">
+                                            <StackPanel>
+                                                <TextBlock Text="{DynamicResource S_CloudSchedTitle}" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource FgPrimary}" Margin="0,0,0,6"/>
+                                                <WrapPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                                    <TextBlock Text="{DynamicResource S_SchedFreqLabel}" Foreground="{DynamicResource FgPrimary}" VerticalAlignment="Center" Margin="0,0,6,4"/>
+                                                    <ComboBox x:Name="cmbBkpSchedFreq" Width="118" Margin="0,0,12,4" SelectionChanged="CmbBkpSchedFreq_SelectionChanged">
+                                                        <ComboBoxItem Content="{DynamicResource S_SchedDaily}" Tag="Daily"/>
+                                                        <ComboBoxItem Content="{DynamicResource S_SchedWeekly}" Tag="Weekly"/>
+                                                        <ComboBoxItem Content="{DynamicResource S_SchedMonthly}" Tag="Monthly"/>
+                                                    </ComboBox>
+                                                    <ComboBox x:Name="cmbBkpSchedDayOfWeek" Width="118" Margin="0,0,12,4"/>
+                                                    <ComboBox x:Name="cmbBkpSchedDayOfMonth" Width="76" Margin="0,0,12,4" Visibility="Collapsed"/>
+                                                    <StackPanel Orientation="Horizontal" FlowDirection="LeftToRight" Margin="0,0,0,4">
+                                                        <ComboBox x:Name="cmbBkpSchedHour" Width="70"/>
+                                                        <TextBlock Text=":" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}" VerticalAlignment="Center" Margin="4,0"/>
+                                                        <ComboBox x:Name="cmbBkpSchedMinute" Width="70"/>
+                                                    </StackPanel>
+                                                </WrapPanel>
+                                                <WrapPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                                    <ui:Button x:Name="btnBkpSchedSave" Icon="{ui:SymbolIcon Save16}" Content="{DynamicResource S_BtnCloudSchedSave}" Appearance="Primary" Margin="0,0,8,4" Click="BtnBkpSchedSave_Click"/>
+                                                    <ui:Button x:Name="btnBkpSchedRemove" Icon="{ui:SymbolIcon DeleteDismiss20}" Content="{DynamicResource S_BtnCloudSchedRemove}" Appearance="Danger" Margin="0,0,0,4" Click="BtnBkpSchedRemove_Click"/>
+                                                </WrapPanel>
+                                                <TextBlock x:Name="txtBkpSchedStatus" Text="..." Foreground="{DynamicResource FgSecondary}" FontSize="11.5" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </StackPanel>
+                                </localui:FluentCard>
 
                                 <!-- Card 1: GitHub Releases & OTA -->
                                 <localui:FluentCard Padding="15" Margin="0,0,0,12" AccentGlowColor="#3B82F6">
@@ -1515,11 +2040,12 @@
 
                         <!-- Live Download Speed Pill (Visible while downloading updates) -->
                         <Border x:Name="brdStatusSpeed" Grid.Column="2" Visibility="Collapsed"
+                                FlowDirection="LeftToRight"
                                 Background="{DynamicResource CyanSoft}" BorderBrush="{DynamicResource CyanFg}" BorderThickness="0.7"
                                 CornerRadius="6" Padding="8,2.5" Margin="8,0,0,0" VerticalAlignment="Center">
                             <StackPanel Orientation="Horizontal" FlowDirection="LeftToRight">
                                 <ui:SymbolIcon Symbol="ArrowDownload16" FontSize="12" Foreground="{DynamicResource CyanFg}" Margin="0,0,4,0" VerticalAlignment="Center"/>
-                                <TextBlock x:Name="txtStatusSpeed" Text="0 KB/s" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource CyanFg}" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="txtStatusSpeed" Text="0 KB/s" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource CyanFg}" VerticalAlignment="Center" FlowDirection="LeftToRight"/>
                             </StackPanel>
                         </Border>
 
@@ -1527,6 +2053,7 @@
 
                         <!-- Live Percentage Pill (Visible during downloads and progress batches) -->
                         <Border x:Name="brdStatusPct" Grid.Column="4" Visibility="Collapsed"
+                                FlowDirection="LeftToRight"
                                 Background="{DynamicResource BadgeBg}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="0.7"
                                 CornerRadius="6" Padding="7,2.5" Margin="0,0,8,0" VerticalAlignment="Center">
                             <TextBlock x:Name="txtStatusPct" Text="0%" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource BadgeFg}" FlowDirection="LeftToRight"/>

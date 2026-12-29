@@ -5,28 +5,35 @@
     <!-- Sidebar & Shell -->
     <sys:String x:Key="S_BrandTitle">Win11 Cleaner</sys:String>
     <sys:String x:Key="S_InsiderBadge">Windows Insider Guard Active</sys:String>
-    <sys:String x:Key="S_BtnQuickUniGet">Open / Install UniGetUI</sys:String>
+    <sys:String x:Key="S_BtnQuickUniGet">📦 Apps &amp; Updates Manager</sys:String>
+    <sys:String x:Key="S_BtnFloatingHud">🎮 Floating FPS &amp; Thermal HUD</sys:String>
+    <sys:String x:Key="S_BtnFloatingHudShort">🎮 Pop-out FPS HUD</sys:String>
+    <sys:String x:Key="S_NavSecCore">🛡️ CLEANUP &amp; SYSTEM TUNING</sys:String>
+    <sys:String x:Key="S_NavSecTools">⚡ HARDWARE, APPS &amp; CLOUD</sys:String>
     <sys:String x:Key="S_BtnToggleTheme">Theme</sys:String>
     <sys:String x:Key="S_BtnToggleThemeTip">Toggle Light / Dark theme</sys:String>
     <sys:String x:Key="S_BtnToggleLangTip">Switch UI language (Arabic / English)</sys:String>
     <sys:String x:Key="S_EmailCopyTip">Click to copy email address</sys:String>
-    <sys:String x:Key="S_NavPolicies">Locks &amp; Drift Check</sys:String>
-    <sys:String x:Key="S_NavApps">Live AppX Scanner</sys:String>
-    <sys:String x:Key="S_NavTweaks">System Control (39)</sys:String>
-    <sys:String x:Key="S_NavCleanup">Hardware, Drives &amp; Cleanup</sys:String>
-    <sys:String x:Key="S_NavProfile">Profile, Backups &amp; GitHub</sys:String>
-    <sys:String x:Key="S_BtnUpdateNow">Update Now</sys:String>
-    <sys:String x:Key="S_BtnUpdateDetails">What's New</sys:String>
+    <sys:String x:Key="S_NavPolicies">🛡️ Locks &amp; Edge Removal</sys:String>
+    <sys:String x:Key="S_NavApps">🧹 AppX Scanner</sys:String>
+    <sys:String x:Key="S_NavTweaks">⚙️ System Tweaks</sys:String>
+    <sys:String x:Key="S_NavCleanup">🌡️ Hardware &amp; Cleanup</sys:String>
+    <sys:String x:Key="S_NavSoftware">📦 Apps &amp; Updates</sys:String>
+    <sys:String x:Key="S_NavProfile">☁️ Profile &amp; Cloud</sys:String>
+    <sys:String x:Key="S_BtnUpdateNow">⬇️ Update Now</sys:String>
+    <sys:String x:Key="S_BtnUpdateDetails">✨ What's New</sys:String>
     <sys:String x:Key="S_BtnDismissBannerTip">Dismiss update banner</sys:String>
     <sys:String x:Key="S_SidebarHealthLabel">Live System Telemetry</sys:String>
     <sys:String x:Key="S_LogConsoleLabel">Live Activity Console</sys:String>
 
     <!-- Page 0: Policies & Drift -->
-    <sys:String x:Key="S_PolTitle">Edge Removal, Core Locks &amp; Drift Detection</sys:String>
-    <sys:String x:Key="S_PolSubtitle">Safe, complete Edge removal (keeps WebView2 100% intact), privacy &amp; AI locks, plus a 12-item drift detector.</sys:String>
-    <sys:String x:Key="S_PolGroupBrowser">Browser &amp; Screen Memory (Edge &amp; Recall)</sys:String>
-    <sys:String x:Key="S_PolGroupAi">AI Components &amp; Background Services</sys:String>
-    <sys:String x:Key="S_BtnApplyPolicies">Apply Locks &amp; Remove Edge Now</sys:String>
+    <sys:String x:Key="S_PolTitle">🛡️ Edge Removal, Core Locks &amp; Drift Detection</sys:String>
+    <sys:String x:Key="S_PolSubtitle">Safe Edge removal (keeps WebView2 100% intact) &amp; AI/privacy locks — click "⭐ Recommended" to select your agreed preset.</sys:String>
+    <sys:String x:Key="S_PolPresetHint">Quick lock selection:</sys:String>
+    <sys:String x:Key="S_BtnPolRecommended">⭐ Recommended (My Preset)</sys:String>
+    <sys:String x:Key="S_PolGroupBrowser">🌐 Browser &amp; Screen Memory (Edge &amp; Recall)</sys:String>
+    <sys:String x:Key="S_PolGroupAi">🤖 AI Components &amp; Background Services</sys:String>
+    <sys:String x:Key="S_BtnApplyPolicies">🚀 Apply Selected Locks</sys:String>
     <sys:String x:Key="S_ChkRemoveEdge">Uninstall Microsoft Edge completely (keeps WebView2 intact)</sys:String>
     <sys:String x:Key="S_ChkBlockEdge">Block Edge auto-reinstall (Windows Update &amp; EdgeUpdate)</sys:String>
     <sys:String x:Key="S_ChkCleanOldIfeo">Clean old IFEO hooks and EdgeToChrome leftovers</sys:String>
@@ -37,40 +44,40 @@
     <sys:String x:Key="S_ChkAISvcLock">Set WSAIFabricSvc to Manual (frees 2–8 GB idle RAM)</sys:String>
     <sys:String x:Key="S_ChkClickToDoLock">Lock &amp; disable Click to Do (screen AI overlay)</sys:String>
     <sys:String x:Key="S_DriftHeader">Post-Update Drift Detection (12 items):</sys:String>
-    <sys:String x:Key="S_BtnCheckDrift">Check Status Now</sys:String>
-    <sys:String x:Key="S_BtnRepairDrift">Repair Broken Locks Only</sys:String>
+    <sys:String x:Key="S_BtnCheckDrift">🔍 Check Status Now</sys:String>
+    <sys:String x:Key="S_BtnRepairDrift">🛠️ Repair Broken Only</sys:String>
     <sys:String x:Key="S_PolFooterNote">A restore point and 22-key registry backup are saved automatically before applying — fully reversible via Undo_All_Policies.reg or Backups page.</sys:String>
 
     <!-- Page 1: AppX Scanner -->
-    <sys:String x:Key="S_AppsTitle">Live Windows AppX Scanner</sys:String>
-    <sys:String x:Key="S_AppsSubtitle">Scans and classifies installed apps by risk level (synced with Winhance + Win11Debloat catalogs).</sys:String>
-    <sys:String x:Key="S_BtnUninstallApps">Uninstall Selected Apps</sys:String>
+    <sys:String x:Key="S_AppsTitle">🧹 Live Windows AppX Scanner</sys:String>
+    <sys:String x:Key="S_AppsSubtitle">Classifies installed apps by risk level (Winhance + Win11Debloat) — click "⭐ Recommended" to select safe-to-remove bloatware.</sys:String>
+    <sys:String x:Key="S_BtnUninstallApps">🗑️ Remove Selected</sys:String>
     <sys:String x:Key="S_SearchAppsPlaceholder">Search app name...</sys:String>
     <sys:String x:Key="S_FilterAllNoFw">All (hide system frameworks)</sys:String>
-    <sys:String x:Key="S_FilterSafeOnly">Safe only</sys:String>
-    <sys:String x:Key="S_FilterSafeCaution">Safe + Caution</sys:String>
-    <sys:String x:Key="S_FilterDangerOnly">Danger only</sys:String>
-    <sys:String x:Key="S_FilterUnknownOnly">Unknown only</sys:String>
+    <sys:String x:Key="S_FilterSafeOnly">🟢 Safe only</sys:String>
+    <sys:String x:Key="S_FilterSafeCaution">🟡 Safe + Caution</sys:String>
+    <sys:String x:Key="S_FilterDangerOnly">🔴 Danger only</sys:String>
+    <sys:String x:Key="S_FilterUnknownOnly">🔵 Unknown only</sys:String>
     <sys:String x:Key="S_FilterAllWithFw">All incl. system frameworks</sys:String>
-    <sys:String x:Key="S_BtnRescanApps">Rescan</sys:String>
-    <sys:String x:Key="S_BtnSelectAllSafe">Select All Safe</sys:String>
-    <sys:String x:Key="S_BtnClearApps">Clear Selection</sys:String>
+    <sys:String x:Key="S_BtnRescanApps">🔄 Rescan</sys:String>
+    <sys:String x:Key="S_BtnSelectAllSafe">⭐ Recommended (Safe)</sys:String>
+    <sys:String x:Key="S_BtnClearApps">⬜ Clear All</sys:String>
 
     <!-- Page 2: System Tweaks -->
-    <sys:String x:Key="S_TweaksTitle">System Control &amp; Tweaks (39 Reversible)</sys:String>
-    <sys:String x:Key="S_TweaksSubtitle">Curated profile (Winhance + OLED + Auto HDR + 2026 AI + ASPM + Spotlight) — "Select Recommended" picks your 34 defaults instantly.</sys:String>
-    <sys:String x:Key="S_BtnApplyTweaks">Apply Selected Tweaks</sys:String>
+    <sys:String x:Key="S_TweaksTitle">⚙️ System Control &amp; Tweaks (39 Reversible)</sys:String>
+    <sys:String x:Key="S_TweaksSubtitle">Only newly added tweaks are auto-checked after an update — click "⭐ Recommended (My Preset)" anytime to select your 34 agreed tweaks.</sys:String>
+    <sys:String x:Key="S_BtnApplyTweaks">✅ Apply Selected Tweaks</sys:String>
     <sys:String x:Key="S_SearchTweaksPlaceholder">Search tweaks (HDR, ASPM, AI, Winhance, Power...)</sys:String>
-    <sys:String x:Key="S_BtnDetectTweaks">Detect Applied</sys:String>
-    <sys:String x:Key="S_BtnSelectRecTweaks">Select Recommended (34)</sys:String>
-    <sys:String x:Key="S_BtnUndoTweaks">Undo Selected</sys:String>
-    <sys:String x:Key="S_BtnRestartExplorer">Restart Explorer</sys:String>
+    <sys:String x:Key="S_BtnDetectTweaks">🔄 Detect Applied</sys:String>
+    <sys:String x:Key="S_BtnSelectRecTweaks">⭐ Recommended (My Preset • 34)</sys:String>
+    <sys:String x:Key="S_BtnUndoTweaks">↩️ Undo Selected</sys:String>
+    <sys:String x:Key="S_BtnRestartExplorer">🔃 Restart Explorer</sys:String>
 
     <!-- Page 3: Hardware Telemetry, Storage Drives, Deep Cleanup & Diagnostics -->
-    <sys:String x:Key="S_CleanTitle">Live Hardware Monitor, Storage Drives &amp; Deep Cleanup</sys:String>
-    <sys:String x:Key="S_CleanSubtitle">CPU &amp; GPU temperatures, fan RPMs, battery health + per-drive storage comparison (before → after cleanup).</sys:String>
+    <sys:String x:Key="S_CleanTitle">🌡️ Live Hardware &amp; FPS Monitor, Drives &amp; Deep Cleanup</sys:String>
+    <sys:String x:Key="S_CleanSubtitle">CPU &amp; GPU temps, fan RPMs, pinnable floating Game FPS HUD + per-drive storage comparison (before → after).</sys:String>
     <sys:String x:Key="S_HwLivePolling">Live (2s)</sys:String>
-    <sys:String x:Key="S_BtnRefreshHw">Refresh Sensors</sys:String>
+    <sys:String x:Key="S_BtnRefreshHw">🔄 Refresh Sensors</sys:String>
     <sys:String x:Key="S_PawnIoBannerTitle">Unlock Exact CPU Package Temp &amp; Motherboard Fans (Signed PawnIO)</sys:String>
     <sys:String x:Key="S_PawnIoBannerDesc">GPU temps, NVMe/SSD temps, and battery health work right now. To unlock exact CPU Package temp and motherboard/laptop fan RPMs safely with zero Windows Defender alerts (signed WinRing0 replacement):</sys:String>
     <sys:String x:Key="S_BtnInstallPawnIo">Install Signed PawnIO</sys:String>
@@ -150,9 +157,9 @@
     <sys:String x:Key="S_BtnCopySilent">Copy Silent CLI Command</sys:String>
     <sys:String x:Key="S_BtnRunAll">Run Full Cleanup &amp; Control Suite</sys:String>
 
-    <sys:String x:Key="S_Card4Title">4. Software Restore Bridge — UniGetUI</sys:String>
-    <sys:String x:Key="S_Card4Desc">After cleanup finishes, launch UniGetUI (or install it in one click on fresh Windows) to restore your .ubundle app list.</sys:String>
-    <sys:String x:Key="S_BtnUniGet">Open / Install UniGetUI Now</sys:String>
+    <sys:String x:Key="S_Card4Title">4. Built-in Apps &amp; Updates Manager (UniGetUI + Revo Replacement)</sys:String>
+    <sys:String x:Key="S_Card4Desc">Jump straight to the built-in Apps tab to update software, search &amp; install via WinGet/Store, import .ubundle lists, and run Revo-style deep uninstalls.</sys:String>
+    <sys:String x:Key="S_BtnUniGet">Open Apps &amp; Updates Manager</sys:String>
 
     <sys:String x:Key="S_Card5Title">5. About &amp; Developer</sys:String>
     <sys:String x:Key="S_Card5Author">Developed &amp; Maintained by: Mohamad Saad  •  Email: maahmd@gmail.com</sys:String>
@@ -166,14 +173,80 @@
     <sys:String x:Key="S_BadgeNewFeature">✨ Newly Added Feature!</sys:String>
     <sys:String x:Key="S_WhatsNewBannerBtnAll">View All Changes</sys:String>
     <sys:String x:Key="S_WhatsNewBannerBtnGotIt">Got it</sys:String>
-    <sys:String x:Key="S_TabNewBannerTitle">✨ Newly Added in This Tab (First-Visit Spotlight)</sys:String>
-    <sys:String x:Key="S_TabNewBannerGotIt">Got it — Hide NEW Badge</sys:String>
+    <sys:String x:Key="S_TabNewBannerTitle">✨ Current Release New Features in This Tab (Highlighted Until Next Update)</sys:String>
+    <sys:String x:Key="S_TabNewBannerGotIt">Got it — Hide Info Box</sys:String>
     <sys:String x:Key="S_NewRibbonHw">✨ NEW FEATURE — Live Hardware Monitor &amp; Sparklines (100% WinRing0-Free)</sys:String>
     <sys:String x:Key="S_BtnWhatsNewModal">✨ What's New in This Version</sys:String>
     <sys:String x:Key="S_BtnReplayNewTour">Replay 'NEW' Highlights</sys:String>
 
     <!-- Tweaks 1-Click, Select/Clear All & Explorer Restart Choice -->
-    <sys:String x:Key="S_BtnSelectAllTweaks">Select All</sys:String>
-    <sys:String x:Key="S_BtnClearAllTweaks">Clear All</sys:String>
+    <sys:String x:Key="S_BtnSelectAllTweaks">☑️ Select All</sys:String>
+    <sys:String x:Key="S_BtnClearAllTweaks">⬜ Clear All</sys:String>
     <sys:String x:Key="S_ChkRestartExplorerOnApply">Restart Explorer automatically after applying (Off: changes take effect after PC reboot without closing open folders)</sys:String>
+
+    <!-- v14: Smart RAM Booster (Page 3) -->
+    <sys:String x:Key="S_RamBoostTitle">⚡ Smart RAM Booster (Manual + Optional Steam &amp; Game Watcher)</sys:String>
+    <sys:String x:Key="S_RamBoostDesc">Trims idle background working sets and Standby List without touching your active game or GPU/audio drivers. Auto game watcher is optional and off by default.</sys:String>
+    <sys:String x:Key="S_BtnFreeRamNow">⚡ Free RAM Now</sys:String>
+    <sys:String x:Key="S_ChkRamAutoGame">Auto-boost RAM when Steam or watched games below launch</sys:String>
+    <sys:String x:Key="S_ChkRamIgnoreAlreadyOpen">Ignore apps/Steam already open on watcher startup (boost on new launch only)</sys:String>
+    <sys:String x:Key="S_ChkRamStandby">Also purge Standby &amp; Modified List (maximum RAM recovery)</sys:String>
+    <sys:String x:Key="S_BtnRamAddExe">➕ Add Game (.exe)...</sys:String>
+    <sys:String x:Key="S_BtnRamAddRunning">🎮 Pick Running Process</sys:String>
+    <sys:String x:Key="S_BtnRamSaveApply">💾 Save &amp; Apply Watcher</sys:String>
+    <sys:String x:Key="S_RamWatchedHeader">Watched apps/games (protected from trimming to prevent stutter):</sys:String>
+
+    <!-- v14: Page 4 — Apps & Updates Manager + Deep Uninstaller -->
+    <sys:String x:Key="S_SoftTitle">📦 Apps &amp; Updates Manager + Deep Uninstaller (UniGetUI &amp; Revo Replacement)</sys:String>
+    <sys:String x:Key="S_SoftSubtitle">WinGet + Microsoft Store only — updates, catalog search, starter packs, .ubundle sync, WinGet repair, and deep leftover cleanup.</sys:String>
+    <sys:String x:Key="S_SoftTabInstalled">⬆️ Installed &amp; Updates</sys:String>
+    <sys:String x:Key="S_SoftTabSearch">🔎 Search &amp; Install</sys:String>
+    <sys:String x:Key="S_SoftTabPacks">🎁 Starter Packs</sys:String>
+    <sys:String x:Key="S_SoftTabSchedule">⏰ Scheduled Updates</sys:String>
+    <sys:String x:Key="S_SoftSearchPlaceholder">Search app name or package ID...</sys:String>
+    <sys:String x:Key="S_SoftFilterAll">📋 All Apps</sys:String>
+    <sys:String x:Key="S_SoftFilterUpdates">⬆️ Updates Available Only</sys:String>
+    <sys:String x:Key="S_SoftFilterWinGet">📦 WinGet Only</sys:String>
+    <sys:String x:Key="S_SoftFilterStore">🛍️ Microsoft Store Only</sys:String>
+    <sys:String x:Key="S_SoftFilterPinned">📌 Pinned / Ignored</sys:String>
+    <sys:String x:Key="S_BtnSoftScan">🔄 Scan Apps &amp; Updates</sys:String>
+    <sys:String x:Key="S_BtnSoftUpdateSel">⬆️ Update Selected</sys:String>
+    <sys:String x:Key="S_BtnSoftUpdateAll">🚀 Update All</sys:String>
+    <sys:String x:Key="S_BtnSoftDeepUninstall">🧹 Deep Uninstall (Revo)</sys:String>
+    <sys:String x:Key="S_BtnSoftScanOrphan">🕵️ Scan Removed App Leftovers</sys:String>
+    <sys:String x:Key="S_BtnSoftTogglePin">📌 Pin / Unpin Updates</sys:String>
+    <sys:String x:Key="S_BtnSoftImportBundle">📥 Import .ubundle / JSON</sys:String>
+    <sys:String x:Key="S_BtnSoftExportBundle">📤 Export .ubundle / JSON</sys:String>
+    <sys:String x:Key="S_BtnSoftRepairWinGet">🛠️ Repair WinGet</sys:String>
+    <sys:String x:Key="S_SoftCatalogPlaceholder">Search WinGet + Store catalog (e.g. VLC, Discord)...</sys:String>
+    <sys:String x:Key="S_BtnSoftCatalogSearch">🔎 Search</sys:String>
+    <sys:String x:Key="S_BtnSoftCatalogInstall">⬇️ Install Selected</sys:String>
+    <sys:String x:Key="S_BtnSoftPacksInstall">🚀 Install Selected Pack</sys:String>
+    <sys:String x:Key="S_BtnSoftPacksRec">⭐ Recommended</sys:String>
+    <sys:String x:Key="S_SoftUpdSchedTitle">⏰ Scheduled Automatic App Updates (Task Scheduler)</sys:String>
+    <sys:String x:Key="S_SoftUpdSchedDesc">Updates eligible WinGet/Store apps automatically in the background while skipping pinned or currently running apps via RestartManager.</sys:String>
+    <sys:String x:Key="S_ChkUpdIncludeStore">Include Microsoft Store apps in automatic updates</sys:String>
+
+    <!-- v14: Page 5 — Auto Cloud & Local Dated Backup + Selective Restore -->
+    <sys:String x:Key="S_CloudTitle">☁️ Dated Local &amp; Cloud Backup + Post-Format Selective Restore</sys:String>
+    <sys:String x:Key="S_CloudSubtitle">Saves app settings, profile &amp; apps.ubundle with timestamps locally and to Google Drive API or GitHub Private Gist (DPAPI-encrypted, zero Gmail).</sys:String>
+    <sys:String x:Key="S_BtnCloudBackupNow">☁️ Backup Now (Local + Cloud)</sys:String>
+    <sys:String x:Key="S_BtnCloudRestoreWizard">🪄 Full Post-Format Restore...</sys:String>
+    <sys:String x:Key="S_BtnCloudGuide">📖 Step-by-Step Setup Guide</sys:String>
+    <sys:String x:Key="S_CloudDriveTitle">1. Direct Google Drive API (drive.file — No Drive Desktop Needed)</sys:String>
+    <sys:String x:Key="S_CloudDriveClientId">Client ID:</sys:String>
+    <sys:String x:Key="S_CloudDriveClientSecret">Client Secret:</sys:String>
+    <sys:String x:Key="S_BtnCloudDriveConnect">🔗 Connect Google Drive</sys:String>
+    <sys:String x:Key="S_BtnCloudDriveDisconnect">Disconnect</sys:String>
+    <sys:String x:Key="S_CloudGistTitle">2. GitHub Private Gist (Free Secret Vault — Never Expires)</sys:String>
+    <sys:String x:Key="S_CloudGistToken">GitHub Token (gist only):</sys:String>
+    <sys:String x:Key="S_BtnCloudGistConnect">🔐 Connect &amp; Save Gist</sys:String>
+    <sys:String x:Key="S_BtnCloudGistDisconnect">Disconnect Gist</sys:String>
+    <sys:String x:Key="S_CloudLocalTitle">3. Custom Local Mirror Folder (Secondary Drive / USB / Drive Desktop)</sys:String>
+    <sys:String x:Key="S_ChkCloudLocalMirror">Save dated mirror copies into a custom folder:</sys:String>
+    <sys:String x:Key="S_BtnCloudPickMirror">📁 Choose Folder...</sys:String>
+    <sys:String x:Key="S_CloudSchedTitle">⏰ Periodic Automatic Backup Schedule</sys:String>
+    <sys:String x:Key="S_BtnCloudSchedSave">💾 Save &amp; Enable Backup Schedule</sys:String>
+    <sys:String x:Key="S_BtnCloudSchedRemove">Disable &amp; Delete Backup Schedule</sys:String>
+    <sys:String x:Key="S_BtnCloudFetchLatest">🔄 Fetch Latest Cloud Snapshot</sys:String>
 </ResourceDictionary>

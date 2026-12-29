@@ -1320,9 +1320,9 @@ public static class SystemTweaksService
             }
         }
 
-        log?.Invoke("UniGetUI غير مثبّت بعد — جارٍ تثبيت MartiCliment.UniGetUI عبر winget...");
+        log?.Invoke("UniGetUI غير مثبّت بعد — جارٍ تثبيت Devolutions.UniGetUI عبر winget...");
         var r = await ProcessHelper.RunAsync("winget.exe",
-            "install --id MartiCliment.UniGetUI --exact --source winget --silent --accept-source-agreements --accept-package-agreements --disable-interactivity",
+            "install --id Devolutions.UniGetUI --exact --source winget --silent --accept-source-agreements --accept-package-agreements --disable-interactivity",
             240_000);
 
         if (r.ExitCode == 0)

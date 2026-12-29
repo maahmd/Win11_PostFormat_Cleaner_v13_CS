@@ -5,28 +5,35 @@
     <!-- Sidebar & Shell -->
     <sys:String x:Key="S_BrandTitle">منظّف ويندوز 11</sys:String>
     <sys:String x:Key="S_InsiderBadge">حماية Windows Insider مفعّلة</sys:String>
-    <sys:String x:Key="S_BtnQuickUniGet">فتح / تثبيت UniGetUI</sys:String>
+    <sys:String x:Key="S_BtnQuickUniGet">📦 مدير البرامج والتحديثات</sys:String>
+    <sys:String x:Key="S_BtnFloatingHud">🎮 نافذة FPS والحرارة المنبثقة</sys:String>
+    <sys:String x:Key="S_BtnFloatingHudShort">🎮 شاشة FPS عالوش</sys:String>
+    <sys:String x:Key="S_NavSecCore">🛡️ التنظيف وضبط النظام</sys:String>
+    <sys:String x:Key="S_NavSecTools">⚡ العتاد، البرامج والسحابة</sys:String>
     <sys:String x:Key="S_BtnToggleTheme">المظهر</sys:String>
     <sys:String x:Key="S_BtnToggleThemeTip">تبديل المظهر الفاتح / الداكن</sys:String>
     <sys:String x:Key="S_BtnToggleLangTip">تبديل لغة الواجهة (عربي / English)</sys:String>
     <sys:String x:Key="S_EmailCopyTip">اضغط لنسخ البريد الإلكتروني</sys:String>
-    <sys:String x:Key="S_NavPolicies">الأقفال وفحص التراجع</sys:String>
-    <sys:String x:Key="S_NavApps">الماسح الحي للتطبيقات</sys:String>
-    <sys:String x:Key="S_NavTweaks">التحكم بالنظام (39)</sys:String>
-    <sys:String x:Key="S_NavCleanup">العتاد، الأقراص والتنظيف</sys:String>
-    <sys:String x:Key="S_NavProfile">البروفايل والنسخ والتحديث</sys:String>
-    <sys:String x:Key="S_BtnUpdateNow">تحديث الآن</sys:String>
-    <sys:String x:Key="S_BtnUpdateDetails">ما الجديد؟</sys:String>
+    <sys:String x:Key="S_NavPolicies">🛡️ الأقفال وحذف Edge</sys:String>
+    <sys:String x:Key="S_NavApps">🧹 ماسح التطبيقات</sys:String>
+    <sys:String x:Key="S_NavTweaks">⚙️ تعديلات النظام</sys:String>
+    <sys:String x:Key="S_NavCleanup">🌡️ العتاد والتنظيف</sys:String>
+    <sys:String x:Key="S_NavSoftware">📦 البرامج والتحديثات</sys:String>
+    <sys:String x:Key="S_NavProfile">☁️ البروفايل والسحابة</sys:String>
+    <sys:String x:Key="S_BtnUpdateNow">⬇️ تحديث الآن</sys:String>
+    <sys:String x:Key="S_BtnUpdateDetails">✨ ما الجديد؟</sys:String>
     <sys:String x:Key="S_BtnDismissBannerTip">إخفاء تنبيه التحديث مؤقتاً</sys:String>
     <sys:String x:Key="S_SidebarHealthLabel">مراقبة النظام الحية</sys:String>
     <sys:String x:Key="S_LogConsoleLabel">سجل العمليات الحي</sys:String>
 
     <!-- Page 0: Policies & Drift -->
-    <sys:String x:Key="S_PolTitle">إزالة Edge والأقفال الأساسية + كاشف التراجع</sys:String>
-    <sys:String x:Key="S_PolSubtitle">إزالة آمنة وكاملة لـ Edge (مع حماية WebView2 بنسبة 100%)، وأقفال الخصوصية والذكاء الاصطناعي مع كاشف تراجع لـ 12 بنداً.</sys:String>
-    <sys:String x:Key="S_PolGroupBrowser">المتصفح والذاكرة التفاعلية (Edge + Recall)</sys:String>
-    <sys:String x:Key="S_PolGroupAi">الذكاء الاصطناعي والخدمات الخلفية (AI + Cloud)</sys:String>
-    <sys:String x:Key="S_BtnApplyPolicies">تطبيق الأقفال وحذف Edge الآن</sys:String>
+    <sys:String x:Key="S_PolTitle">🛡️ إزالة Edge والأقفال الأساسية + كاشف التراجع</sys:String>
+    <sys:String x:Key="S_PolSubtitle">إزالة آمنة وكاملة لـ Edge (مع حماية WebView2 بنسبة 100%)، وأقفال الخصوصية والذكاء الاصطناعي — اضغط «⭐ المستحسن» لتحديد إعداداتك المتفق عليها.</sys:String>
+    <sys:String x:Key="S_PolPresetHint">تحديد سريع للأقفال:</sys:String>
+    <sys:String x:Key="S_BtnPolRecommended">⭐ المستحسن (إعداداتي)</sys:String>
+    <sys:String x:Key="S_PolGroupBrowser">🌐 المتصفح والذاكرة التفاعلية (Edge + Recall)</sys:String>
+    <sys:String x:Key="S_PolGroupAi">🤖 الذكاء الاصطناعي والخدمات الخلفية (AI + Cloud)</sys:String>
+    <sys:String x:Key="S_BtnApplyPolicies">🚀 تطبيق الأقفال المحددة</sys:String>
     <sys:String x:Key="S_ChkRemoveEdge">حذف Microsoft Edge بالكامل (يبقي WebView2 سليماً)</sys:String>
     <sys:String x:Key="S_ChkBlockEdge">قفل منع عودة Edge تلقائياً (Windows Update + EdgeUpdate)</sys:String>
     <sys:String x:Key="S_ChkCleanOldIfeo">تنظيف بقايا IFEO وتحويل كروم القديمة</sys:String>
@@ -37,40 +44,40 @@
     <sys:String x:Key="S_ChkAISvcLock">تحويل WSAIFabricSvc إلى Manual (يوفّر 2–8 GB رام خامل)</sys:String>
     <sys:String x:Key="S_ChkClickToDoLock">قفل وتعطيل Click to Do (التحليل التفاعلي للشاشة)</sys:String>
     <sys:String x:Key="S_DriftHeader">كاشف التراجع بعد تحديثات ويندوز (Drift Detection — 12 بنداً):</sys:String>
-    <sys:String x:Key="S_BtnCheckDrift">فحص الحالة الآن</sys:String>
-    <sys:String x:Key="S_BtnRepairDrift">إصلاح الأقفال المكسورة فقط</sys:String>
+    <sys:String x:Key="S_BtnCheckDrift">🔍 فحص الحالة الآن</sys:String>
+    <sys:String x:Key="S_BtnRepairDrift">🛠️ إصلاح المكسور فقط</sys:String>
     <sys:String x:Key="S_PolFooterNote">تُحفظ نقطة استعادة ونسخة ريجستري احتياطية (22 مفتاحاً) تلقائياً قبل التنفيذ — قابلة للعكس عبر Undo_All_Policies.reg أو صفحة النسخ الاحتياطي.</sys:String>
 
     <!-- Page 1: AppX Scanner -->
-    <sys:String x:Key="S_AppsTitle">الماسح الحي لتطبيقات ويندوز (AppX)</sys:String>
-    <sys:String x:Key="S_AppsSubtitle">فحص وتصنيف كل التطبيقات المثبّتة حسب مستوى الخطورة (محدّث بمصادر Winhance + Win11Debloat).</sys:String>
-    <sys:String x:Key="S_BtnUninstallApps">حذف التطبيقات المحددة الآن</sys:String>
+    <sys:String x:Key="S_AppsTitle">🧹 الماسح الحي لتطبيقات ويندوز (AppX)</sys:String>
+    <sys:String x:Key="S_AppsSubtitle">فحص وتصنيف التطبيقات المثبّتة حسب الخطورة (Winhance + Win11Debloat) — اضغط «⭐ المستحسن» لتحديد التطبيقات الآمنة للحذف فقط.</sys:String>
+    <sys:String x:Key="S_BtnUninstallApps">🗑️ حذف المحدد الآن</sys:String>
     <sys:String x:Key="S_SearchAppsPlaceholder">ابحث باسم التطبيق...</sys:String>
     <sys:String x:Key="S_FilterAllNoFw">الكل (إخفاء مكتبات النظام)</sys:String>
-    <sys:String x:Key="S_FilterSafeOnly">الآمنة فقط (آمن)</sys:String>
-    <sys:String x:Key="S_FilterSafeCaution">آمن + حذر</sys:String>
-    <sys:String x:Key="S_FilterDangerOnly">الخطرة فقط (خطر)</sys:String>
-    <sys:String x:Key="S_FilterUnknownOnly">غير المعروفة فقط</sys:String>
+    <sys:String x:Key="S_FilterSafeOnly">🟢 الآمنة فقط</sys:String>
+    <sys:String x:Key="S_FilterSafeCaution">🟡 آمن + حذر</sys:String>
+    <sys:String x:Key="S_FilterDangerOnly">🔴 الخطرة فقط</sys:String>
+    <sys:String x:Key="S_FilterUnknownOnly">🔵 غير المعروفة فقط</sys:String>
     <sys:String x:Key="S_FilterAllWithFw">الكل مع مكتبات النظام</sys:String>
-    <sys:String x:Key="S_BtnRescanApps">إعادة فحص</sys:String>
-    <sys:String x:Key="S_BtnSelectAllSafe">تحديد كل الآمن</sys:String>
-    <sys:String x:Key="S_BtnClearApps">إلغاء التحديد</sys:String>
+    <sys:String x:Key="S_BtnRescanApps">🔄 إعادة فحص</sys:String>
+    <sys:String x:Key="S_BtnSelectAllSafe">⭐ المستحسن (الآمن للحذف)</sys:String>
+    <sys:String x:Key="S_BtnClearApps">⬜ إلغاء الكل</sys:String>
 
     <!-- Page 2: System Tweaks -->
-    <sys:String x:Key="S_TweaksTitle">التحكم بالنظام وتخصيصاتك (39 تعديلاً قابلاً للعكس 100%)</sys:String>
-    <sys:String x:Key="S_TweaksSubtitle">بروفايلك المعتمد (Winhance + OLED + Auto HDR + AI 2026 + ASPM + Spotlight) — زر «تحديد الموصى به» يحدّد اختياراتك الـ 34 فوراً.</sys:String>
-    <sys:String x:Key="S_BtnApplyTweaks">تطبيق التعديلات المحددة</sys:String>
+    <sys:String x:Key="S_TweaksTitle">⚙️ التحكم بالنظام وتخصيصاتك (39 تعديلاً قابلاً للعكس 100%)</sys:String>
+    <sys:String x:Key="S_TweaksSubtitle">تُحدَّد الميزات الجديدة فقط تلقائياً بعد التحديث — واضغط «⭐ المستحسن (إعداداتي)» متى أردت تحديد بروفايلك المتفق عليه (34 تعديلاً) بضغطة.</sys:String>
+    <sys:String x:Key="S_BtnApplyTweaks">✅ تطبيق التعديلات المحددة</sys:String>
     <sys:String x:Key="S_SearchTweaksPlaceholder">ابحث في التعديلات (HDR، ASPM، AI، Winhance، الطاقة...)</sys:String>
-    <sys:String x:Key="S_BtnDetectTweaks">فحص المطبّق</sys:String>
-    <sys:String x:Key="S_BtnSelectRecTweaks">تحديد الموصى به (34)</sys:String>
-    <sys:String x:Key="S_BtnUndoTweaks">تراجع عن المحدد</sys:String>
-    <sys:String x:Key="S_BtnRestartExplorer">إعادة تشغيل Explorer</sys:String>
+    <sys:String x:Key="S_BtnDetectTweaks">🔄 فحص المطبّق</sys:String>
+    <sys:String x:Key="S_BtnSelectRecTweaks">⭐ المستحسن (إعداداتي • 34)</sys:String>
+    <sys:String x:Key="S_BtnUndoTweaks">↩️ تراجع عن المحدد</sys:String>
+    <sys:String x:Key="S_BtnRestartExplorer">🔃 إعادة تشغيل Explorer</sys:String>
 
     <!-- Page 3: Hardware Telemetry, Storage Drives, Deep Cleanup & Diagnostics -->
-    <sys:String x:Key="S_CleanTitle">مراقبة العتاد الحيّة، مساحة الأقراص، والتنظيف العميق</sys:String>
-    <sys:String x:Key="S_CleanSubtitle">حرارة المعالج وكروت الشاشة وسرعة المراوح وصحة البطارية + مقارنة مساحة كل قرص (قبل ← بعد التنظيف).</sys:String>
+    <sys:String x:Key="S_CleanTitle">🌡️ مراقبة العتاد والـ FPS، مساحة الأقراص، والتنظيف العميق</sys:String>
+    <sys:String x:Key="S_CleanSubtitle">حرارة المعالج وكروت الشاشة وسرعة المراوح والـ FPS بنافذة منبثقة قابلة للتثبيت + مقارنة مساحة كل قرص (قبل ← بعد).</sys:String>
     <sys:String x:Key="S_HwLivePolling">تحديث حي (2ث)</sys:String>
-    <sys:String x:Key="S_BtnRefreshHw">تحديث الحساسات</sys:String>
+    <sys:String x:Key="S_BtnRefreshHw">🔄 تحديث الحساسات</sys:String>
     <sys:String x:Key="S_PawnIoBannerTitle">تفعيل حرارة المعالج الدقيقة وسرعة مراوح اللوحة (PawnIO الموقّع)</sys:String>
     <sys:String x:Key="S_PawnIoBannerDesc">حرارة كرت الشاشة والأقراص وصحة البطارية تعمل الآن مباشرةً. لتفعيل قراءة حرارة المعالج (CPU Package) ومراوح اللوحة/اللابتوب بأمان 100% بدون أي إنذار من Windows Defender (بديل WinRing0 الموقّع رسمياً):</sys:String>
     <sys:String x:Key="S_BtnInstallPawnIo">تثبيت PawnIO الموقّع</sys:String>
@@ -150,9 +157,9 @@
     <sys:String x:Key="S_BtnCopySilent">نسخ أمر التشغيل الصامت (CLI)</sys:String>
     <sys:String x:Key="S_BtnRunAll">تنفيذ التنظيف والتحكم الشامل دفعة واحدة</sys:String>
 
-    <sys:String x:Key="S_Card4Title">4. جسر تثبيت البرامج — UniGetUI</sys:String>
-    <sys:String x:Key="S_Card4Desc">بعد انتهاء التنظيف، افتح UniGetUI (أو ثبّته بضغطة زر على ويندوز جديد) لاستعادة ملف حزمك (.ubundle).</sys:String>
-    <sys:String x:Key="S_BtnUniGet">فتح / تثبيت UniGetUI الآن</sys:String>
+    <sys:String x:Key="S_Card4Title">4. مدير البرامج والتحديثات المدمج (بديل UniGetUI + Revo)</sys:String>
+    <sys:String x:Key="S_Card4Desc">انتقل مباشرة لتبويب إدارة البرامج لتحديث كل برامجك، البحث والتثبيت من WinGet والمتجر، استيراد ملفات .ubundle، والإزالة العميقة وتنظيف المخلفات.</sys:String>
+    <sys:String x:Key="S_BtnUniGet">فتح مدير البرامج والتحديثات</sys:String>
 
     <sys:String x:Key="S_Card5Title">5. حول البرنامج والمطوّر</sys:String>
     <sys:String x:Key="S_Card5Author">تطوير وإعداد: Mohamad Saad  •  البريد الإلكتروني: maahmd@gmail.com</sys:String>
@@ -166,14 +173,80 @@
     <sys:String x:Key="S_BadgeNewFeature">✨ ميزة جديدة أُضيفت للتو!</sys:String>
     <sys:String x:Key="S_WhatsNewBannerBtnAll">عرض كل التغييرات</sys:String>
     <sys:String x:Key="S_WhatsNewBannerBtnGotIt">فهمت</sys:String>
-    <sys:String x:Key="S_TabNewBannerTitle">✨ ميزة جديدة أُضيفت حديثاً في هذا القسم (تظهر لأول مرة فقط)</sys:String>
-    <sys:String x:Key="S_TabNewBannerGotIt">فهمت — إخفاء علامة «جديد»</sys:String>
+    <sys:String x:Key="S_TabNewBannerTitle">✨ ميزات التحديث الحالي الجديدة في هذا القسم (تبقى مميّزة حتى صدور تحديث أحدث)</sys:String>
+    <sys:String x:Key="S_TabNewBannerGotIt">فهمت — إخفاء صندوق الشرح</sys:String>
     <sys:String x:Key="S_NewRibbonHw">✨ ميزة جديدة — لوحة مراقبة العتاد الحية والمخططات (خالية 100% من WinRing0)</sys:String>
     <sys:String x:Key="S_BtnWhatsNewModal">✨ ما الجديد في هذا الإصدار</sys:String>
     <sys:String x:Key="S_BtnReplayNewTour">إعادة عرض شارات «جديد»</sys:String>
 
     <!-- Tweaks 1-Click, Select/Clear All & Explorer Restart Choice -->
-    <sys:String x:Key="S_BtnSelectAllTweaks">تحديد الكل</sys:String>
-    <sys:String x:Key="S_BtnClearAllTweaks">إلغاء تحديد الكل</sys:String>
+    <sys:String x:Key="S_BtnSelectAllTweaks">☑️ تحديد الكل</sys:String>
+    <sys:String x:Key="S_BtnClearAllTweaks">⬜ إلغاء الكل</sys:String>
     <sys:String x:Key="S_ChkRestartExplorerOnApply">إعادة تشغيل مستعرض Explorer تلقائياً بعد التطبيق (عند الإيقاف: تُطبّق التغييرات بعد إعادة تشغيل الجهاز دون إغلاق نوافذك)</sys:String>
+
+    <!-- v14: Smart RAM Booster (Page 3) -->
+    <sys:String x:Key="S_RamBoostTitle">⚡ محرّر الرام الذكي (يدوي + تلقائي اختياري للألعاب و Steam)</sys:String>
+    <sys:String x:Key="S_RamBoostDesc">يُحرّر الذاكرة الخاملة للبرامج الخلفية وقائمة Standby List دون لمس اللعبة النشطة أو تعريفات الشاشة والصوت. خيار المراقبة التلقائية اختياري ومعطّل افتراضياً.</sys:String>
+    <sys:String x:Key="S_BtnFreeRamNow">⚡ تحرير الرام الآن</sys:String>
+    <sys:String x:Key="S_ChkRamAutoGame">تفعيل التحرير التلقائي للرام عند تشغيل Steam أو الألعاب المحددة بالأسفل</sys:String>
+    <sys:String x:Key="S_ChkRamIgnoreAlreadyOpen">تجاهل البرامج/Steam المفتوحة مسبقاً عند بدء المراقب (التحرير عند التشغيل الجديد فقط)</sys:String>
+    <sys:String x:Key="S_ChkRamStandby">تنظيف Standby &amp; Modified List أيضاً (أقصى تحرير ممكن)</sys:String>
+    <sys:String x:Key="S_BtnRamAddExe">➕ إضافة لعبة (.exe)...</sys:String>
+    <sys:String x:Key="S_BtnRamAddRunning">🎮 اختيار من البرامج الشغالة</sys:String>
+    <sys:String x:Key="S_BtnRamSaveApply">💾 حفظ وتطبيق المراقب</sys:String>
+    <sys:String x:Key="S_RamWatchedHeader">البرامج/الألعاب المراقبة (مستثناة من القصّ لحماية الإطارات):</sys:String>
+
+    <!-- v14: Page 4 — Apps & Updates Manager + Deep Uninstaller -->
+    <sys:String x:Key="S_SoftTitle">📦 مدير البرامج والتحديثات + الإزالة العميقة (بديل UniGetUI &amp; Revo)</sys:String>
+    <sys:String x:Key="S_SoftSubtitle">WinGet + Microsoft Store فقط — تحديثات، بحث وتثبيت، باقات ما بعد الفرمتة، توافق .ubundle، إصلاح WinGet، وإزالة عميقة للمخلفات.</sys:String>
+    <sys:String x:Key="S_SoftTabInstalled">⬆️ التحديثات والمثبّتة</sys:String>
+    <sys:String x:Key="S_SoftTabSearch">🔎 البحث وتثبيت جديد</sys:String>
+    <sys:String x:Key="S_SoftTabPacks">🎁 باقات ما بعد الفرمتة</sys:String>
+    <sys:String x:Key="S_SoftTabSchedule">⏰ جدولة التحديثات</sys:String>
+    <sys:String x:Key="S_SoftSearchPlaceholder">ابحث باسم البرنامج أو المعرّف...</sys:String>
+    <sys:String x:Key="S_SoftFilterAll">📋 كل البرامج</sys:String>
+    <sys:String x:Key="S_SoftFilterUpdates">⬆️ التحديثات المتاحة فقط</sys:String>
+    <sys:String x:Key="S_SoftFilterWinGet">📦 WinGet فقط</sys:String>
+    <sys:String x:Key="S_SoftFilterStore">🛍️ Microsoft Store فقط</sys:String>
+    <sys:String x:Key="S_SoftFilterPinned">📌 المثبّتة/المتجاهَلة (Pin)</sys:String>
+    <sys:String x:Key="S_BtnSoftScan">🔄 فحص التحديثات والبرامج</sys:String>
+    <sys:String x:Key="S_BtnSoftUpdateSel">⬆️ تحديث المحدد</sys:String>
+    <sys:String x:Key="S_BtnSoftUpdateAll">🚀 تحديث الكل</sys:String>
+    <sys:String x:Key="S_BtnSoftDeepUninstall">🧹 إلغاء تثبيت عميق (Revo)</sys:String>
+    <sys:String x:Key="S_BtnSoftScanOrphan">🕵️ فحص مخلفات برنامج محذوف</sys:String>
+    <sys:String x:Key="S_BtnSoftTogglePin">📌 تثبيت / إلغاء تجاهل</sys:String>
+    <sys:String x:Key="S_BtnSoftImportBundle">📥 استيراد .ubundle / JSON</sys:String>
+    <sys:String x:Key="S_BtnSoftExportBundle">📤 تصدير .ubundle / JSON</sys:String>
+    <sys:String x:Key="S_BtnSoftRepairWinGet">🛠️ إصلاح WinGet</sys:String>
+    <sys:String x:Key="S_SoftCatalogPlaceholder">اكتب اسم برنامج للبحث في WinGet + Store (مثال: VLC أو Discord)...</sys:String>
+    <sys:String x:Key="S_BtnSoftCatalogSearch">🔎 بحث</sys:String>
+    <sys:String x:Key="S_BtnSoftCatalogInstall">⬇️ تثبيت المحدد</sys:String>
+    <sys:String x:Key="S_BtnSoftPacksInstall">🚀 تثبيت الباقة المحددة</sys:String>
+    <sys:String x:Key="S_BtnSoftPacksRec">⭐ المستحسن</sys:String>
+    <sys:String x:Key="S_SoftUpdSchedTitle">⏰ التحديث التلقائي المجدول للبرامج (Task Scheduler)</sys:String>
+    <sys:String x:Key="S_SoftUpdSchedDesc">يحدّث برامج WinGet/Store المتاحة تلقائياً في الخلفية ويتخطّى البرامج المثبّتة (Pin) أو المفتوحة حالياً عبر RestartManager.</sys:String>
+    <sys:String x:Key="S_ChkUpdIncludeStore">تضمين تطبيقات Microsoft Store في التحديث التلقائي</sys:String>
+
+    <!-- v14: Page 5 — Auto Cloud & Local Dated Backup + Selective Restore -->
+    <sys:String x:Key="S_CloudTitle">☁️ النسخ الاحتياطي السحابي والمحلي المؤرَّخ + الاستعادة الشاملة</sys:String>
+    <sys:String x:Key="S_CloudSubtitle">يحفظ إعدادات البرنامج والبروفايل وملف apps.ubundle بتاريخه محلياً وعلى Google Drive API أو GitHub Private Gist (مشفّر محلياً بـ Windows DPAPI — بدون Gmail).</sys:String>
+    <sys:String x:Key="S_BtnCloudBackupNow">☁️ نسخ احتياطي الآن (محلي + سحابي)</sys:String>
+    <sys:String x:Key="S_BtnCloudRestoreWizard">🪄 استعادة شاملة بعد الفرمتة...</sys:String>
+    <sys:String x:Key="S_BtnCloudGuide">📖 دليل الإعداد خطوة بخطوة</sys:String>
+    <sys:String x:Key="S_CloudDriveTitle">1. Google Drive API مباشر (drive.file — بدون تثبيت تطبيق Drive)</sys:String>
+    <sys:String x:Key="S_CloudDriveClientId">Client ID:</sys:String>
+    <sys:String x:Key="S_CloudDriveClientSecret">Client Secret:</sys:String>
+    <sys:String x:Key="S_BtnCloudDriveConnect">🔗 ربط Google Drive</sys:String>
+    <sys:String x:Key="S_BtnCloudDriveDisconnect">فصل الحساب</sys:String>
+    <sys:String x:Key="S_CloudGistTitle">2. GitHub Private Gist (خزنة سرية مجانية — لا تنتهي صلاحيتها)</sys:String>
+    <sys:String x:Key="S_CloudGistToken">GitHub Token (gist فقط):</sys:String>
+    <sys:String x:Key="S_BtnCloudGistConnect">🔐 ربط وحفظ Gist</sys:String>
+    <sys:String x:Key="S_BtnCloudGistDisconnect">فصل Gist</sys:String>
+    <sys:String x:Key="S_CloudLocalTitle">3. مجلد مرآة محلي إضافي (قرص ثاني / USB / Drive Desktop)</sys:String>
+    <sys:String x:Key="S_ChkCloudLocalMirror">تفعيل حفظ نسخة مطابقة مؤرّخة في مجلد مخصص:</sys:String>
+    <sys:String x:Key="S_BtnCloudPickMirror">📁 اختيار مجلد...</sys:String>
+    <sys:String x:Key="S_CloudSchedTitle">⏰ جدولة النسخ الاحتياطي التلقائي الدوري</sys:String>
+    <sys:String x:Key="S_BtnCloudSchedSave">💾 حفظ وتفعيل جدولة النسخ</sys:String>
+    <sys:String x:Key="S_BtnCloudSchedRemove">إيقاف وحذف جدولة النسخ</sys:String>
+    <sys:String x:Key="S_BtnCloudFetchLatest">🔄 فحص أحدث نسخة سحابية</sys:String>
 </ResourceDictionary>

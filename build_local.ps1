@@ -42,7 +42,7 @@ if (-not $iscc) {
 if ($iscc) {
     [xml]$proj = Get-Content "Win11Cleaner.csproj"
     $appVer = ($proj.Project.PropertyGroup.Version | Select-Object -First 1)
-    if (-not $appVer) { $appVer = "13.10.0" }
+    if (-not $appVer) { $appVer = "14.0.0" }
     $isccArgs = @("/DAppVersion=$appVer")
     $arabicCandidates = @(
         (Join-Path (Split-Path $iscc -Parent) "Languages\Arabic.isl"),

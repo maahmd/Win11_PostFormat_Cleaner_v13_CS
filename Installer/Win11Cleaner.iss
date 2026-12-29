@@ -3,7 +3,7 @@
 ; Builds: Setup_Win11Cleaner.exe (Installs to Program Files, Start Menu, Desktop shortcut, Installed Apps entry)
 
 #ifndef AppVersion
-  #define AppVersion "13.10.0"
+  #define AppVersion "14.0.0"
 #endif
 #ifndef PublishDir
   #define PublishDir "..\publish_out"
@@ -69,7 +69,11 @@ Name: "{autodesktop}\Win11 Post-Format Cleaner"; Filename: "{app}\Win11Cleaner.e
 Filename: "{app}\Win11Cleaner.exe"; Description: "{cm:LaunchProgram,Win11 Post-Format Cleaner}"; Flags: nowait postinstall skipifsilent shellexec
 
 [UninstallRun]
-; Remove scheduled cleanup task cleanly when uninstalling (ProgramData backups/logs stay untouched)
+; Stop & remove all Win11Cleaner scheduled tasks cleanly when uninstalling (ProgramData backups/logs stay untouched)
+Filename: "{sys}\schtasks.exe"; Parameters: "/End /TN ""\Win11Cleaner\GameRamWatcher"""; Flags: runhidden; RunOnceId: "StopGameRamWatcherTask"
+Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN ""\Win11Cleaner\GameRamWatcher"" /F"; Flags: runhidden; RunOnceId: "RemoveGameRamWatcherTask"
+Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN ""\Win11Cleaner\ScheduledAppUpdates"" /F"; Flags: runhidden; RunOnceId: "RemoveScheduledAppUpdatesTask"
+Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN ""\Win11Cleaner\ScheduledCloudBackup"" /F"; Flags: runhidden; RunOnceId: "RemoveScheduledCloudBackupTask"
 Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN ""\Win11Cleaner\ScheduledDeepClean"" /F"; Flags: runhidden; RunOnceId: "RemoveScheduledCleanupTask"
 
 [Code]

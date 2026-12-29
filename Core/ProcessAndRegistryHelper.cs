@@ -37,17 +37,24 @@ public static class RuntimePaths
 
     public static string DataDir => Path.Combine(BaseDir, "Data");
     public static string BackupsDir => Path.Combine(BaseDir, "Backups");
+    public static string SnapshotsDir => Path.Combine(BackupsDir, "Snapshots");
+    public static string UninstallUndoDir => Path.Combine(BackupsDir, "Uninstall_Undo");
     public static string LogsDir => Path.Combine(BaseDir, "Logs");
     public static string ProfilesDir => Path.Combine(BaseDir, "Profiles");
     public static string SettingsPath => Path.Combine(DataDir, "settings.json");
     public static string AppsDbPath => Path.Combine(DataDir, "apps_db.json");
     public static string DefaultProfilePath => Path.Combine(ProfilesDir, "default_profile.json");
+    public static string LatestUbundlePath => Path.Combine(ProfilesDir, "latest_apps.ubundle");
+    public static string IgnoredPackagesPath => Path.Combine(DataDir, "ignored_packages.json");
+    public static string CredentialsVaultPath => Path.Combine(DataDir, "credentials.dpapi.json");
     public static string UndoRegPath => Path.Combine(BaseDir, "Undo_All_Policies.reg");
 
     public static void EnsureInitialized()
     {
         Directory.CreateDirectory(DataDir);
         Directory.CreateDirectory(BackupsDir);
+        Directory.CreateDirectory(SnapshotsDir);
+        Directory.CreateDirectory(UninstallUndoDir);
         Directory.CreateDirectory(LogsDir);
         Directory.CreateDirectory(ProfilesDir);
 

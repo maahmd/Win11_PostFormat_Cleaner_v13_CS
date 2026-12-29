@@ -16,7 +16,7 @@ public partial class App : Application
     private static string ResolveVersion()
     {
         var v = typeof(App).Assembly.GetName().Version;
-        return v != null ? $"{v.Major}.{v.Minor}.{Math.Max(0, v.Build)}" : "13.10.0";
+        return v != null ? $"{v.Major}.{v.Minor}.{Math.Max(0, v.Build)}" : "14.0.0";
     }
 
     private async void Application_Startup(object sender, StartupEventArgs e)
@@ -27,14 +27,56 @@ public partial class App : Application
         bool isSilent = args.Any(a => a.Equals("--silent", StringComparison.OrdinalIgnoreCase) || a.Equals("-Silent", StringComparison.OrdinalIgnoreCase));
         bool isDeepClean = args.Any(a => a.Equals("--deep-clean", StringComparison.OrdinalIgnoreCase) || a.Equals("-DeepCleanOnly", StringComparison.OrdinalIgnoreCase));
         bool isScheduledClean = args.Any(a => a.Equals(ScheduledCleanupService.CliArgument, StringComparison.OrdinalIgnoreCase));
+        bool isScheduledUpdates = args.Any(a => a.Equals(PackageManagerService.UpdatesCliArgument, StringComparison.OrdinalIgnoreCase));
+        bool isScheduledBackup = args.Any(a => a.Equals(CloudBackupService.BackupCliArgument, StringComparison.OrdinalIgnoreCase));
+        bool isRamWatcher = args.Any(a => a.Equals(RamOptimizerService.WatcherCliArgument, StringComparison.OrdinalIgnoreCase));
 
         var initSettings = BackupAndProfileService.LoadSettings(RuntimePaths.SettingsPath);
-        L.SetLanguage(L.ResolveInitialLanguage(initSettings.Language), updateWpfResources: !(isSilent || isDeepClean || isScheduledClean));
+        bool isHeadless = isSilent || isDeepClean || isScheduledClean || isScheduledUpdates || isScheduledBackup || isRamWatcher;
+        L.SetLanguage(L.ResolveInitialLanguage(initSettings.Language), updateWpfResources: !isHeadless);
 
-        if (isSilent || isDeepClean || isScheduledClean)
+        if (isRamWatcher)
+        {
+            await RamOptimizerService.RunRamWatcherDaemonAsync();
+            Shutdown(0);
+            return;
+        }
+
+        if (isHeadless)
         {
             string logFile = Path.Combine(RuntimePaths.LogsDir, $"CLI_{DateTime.Now:yyyyMMdd_HHmmss}.log");
             void Log(string m) => File.AppendAllText(logFile, $"[{DateTime.Now:HH:mm:ss}] {m}{Environment.NewLine}", Encoding.UTF8);
+
+            if (isScheduledUpdates)
+            {
+                try
+                {
+                    var updSettings = BackupAndProfileService.LoadSettings(RuntimePaths.SettingsPath).ScheduledUpdates ?? new();
+                    await PackageManagerService.RunScheduledUpdatesCliAsync(updSettings, Log);
+                    Shutdown(0);
+                }
+                catch (Exception ex)
+                {
+                    Log($"[خطأ] فشل تحديث البرامج المجدول: {ex.Message}");
+                    Shutdown(1);
+                }
+                return;
+            }
+
+            if (isScheduledBackup)
+            {
+                try
+                {
+                    await CloudBackupService.RunScheduledBackupCliAsync(Log);
+                    Shutdown(0);
+                }
+                catch (Exception ex)
+                {
+                    Log($"[خطأ] فشل النسخ الاحتياطي المجدول: {ex.Message}");
+                    Shutdown(1);
+                }
+                return;
+            }
 
             if (isScheduledClean)
             {

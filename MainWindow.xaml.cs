@@ -43,6 +43,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     private bool _logExpanded = true;
     private bool _suppressDangerCheck;
     private bool _schedTaskExists;
+    private HardwareOverlayWindow? _hwOverlayWindow;
 
     public MainWindow()
     {
@@ -54,6 +55,8 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         _settings = BackupAndProfileService.LoadSettings(RuntimePaths.SettingsPath);
         _settings.ScheduledCleanup ??= new ScheduledCleanupSettings();
         _settings.SeenFeatureIds ??= new List<string>();
+        _settings.AutoCheckedNewTweakIds ??= new List<string>();
+        _settings.HardwareOverlay ??= new HardwareOverlaySettings();
         _settings.Language = L.ResolveInitialLanguage(_settings.Language);
         _logFile = Path.Combine(RuntimePaths.LogsDir, $"Run_{DateTime.Now:yyyyMMdd_HHmmss}.log");
         _isInsider = EdgeAndPoliciesService.TestWindowsInsiderEnrolled();
@@ -67,9 +70,10 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         dgTweaks.ItemsSource = _tweaksView;
 
         InitSchedulePickers();
+        ApplyTheme(_settings.Theme != "Light");
         ApplyLanguage(_settings.Language, save: false, refreshCollections: false);
         LoadSettingsIntoUi();
-        ApplyTheme(_settings.Theme != "Light");
+        InitV14Features();
     }
 
     private void InitSchedulePickers()
@@ -174,6 +178,8 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         if (_pendingUpdate != null)
             ShowUpdateBannerIfAvailable(_pendingUpdate);
         UpdateExplorerRestartModeBadge();
+        UpdateV14LanguageHeaders();
+        _hwOverlayWindow?.RefreshLocalization();
         if (IsLoaded)
             RefreshNewFeatureExperience(animateBanner: false);
     }
@@ -317,6 +323,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             Resources["RowHoverTint"] = BrushOf("#222563EB");
         }
         _settings.Theme = isDark ? "Dark" : "Light";
+        RefreshCloudStatusPills();
     }
 
     private void AppendLog(string msg)
@@ -351,7 +358,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
             if (!string.IsNullOrWhiteSpace(speedBadge))
             {
-                txtStatusSpeed.Text = speedBadge;
+                txtStatusSpeed.Text = speedBadge.Trim().Trim('(', ')').Trim();
                 brdStatusSpeed.Visibility = Visibility.Visible;
             }
             else
@@ -373,7 +380,11 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             btnDetectTweaks, btnApplyTweaksOnly, btnUndoSelectedTweaks, btnRestartExplorer,
             btnRunDeepCleanup, btnHealthSnapshot, btnRefreshHwNow, btnInstallPawnIo, btnCaptureBaseline, btnSleepStudyReport, btnSchedSave,
             btnCheckUpdatesNow, btnApplySelfUpdate, btnCreateBackupNow, btnRestoreBackup,
-            btnRunEverythingAll, btnLaunchOrInstallUniGetUI, btnQuickUniGetHeader
+            btnRunEverythingAll, btnLaunchOrInstallUniGetUI, btnQuickUniGetHeader,
+            btnFreeRamNow, btnSaveRamWatcher,
+            btnSoftScanTop, btnSoftUpdateSel, btnSoftUpdateAll, btnSoftDeepUninstall, btnSoftTogglePin, btnSoftRepairWinGet,
+            btnCatalogSearch, btnCatalogInstallSelected, btnInstallStarterPacks,
+            btnRunCloudBackupNow, btnOpenCloudRestoreWizard, btnCloudFetchLatest, btnGoogleDriveConnect, btnGitHubGistConnect
         };
         foreach (var b in buttons) b.IsEnabled = !busy;
         btnSchedRunNow.IsEnabled = !busy && _schedTaskExists;
@@ -431,12 +442,8 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     // ==================== STARTUP & SHUTDOWN ====================
     private void Window_Closed(object? sender, EventArgs e)
     {
-        try
-        {
-            if (_currentlyDisplayedTabHighlightIds.Count > 0)
-                ReleaseHighlightsCatalog.MarkFeatureIdsSeen(_settings, _currentlyDisplayedTabHighlightIds);
-        }
-        catch { }
+        try { _hwOverlayWindow?.Close(); } catch { }
+        try { GameFpsMonitorService.Stop(); } catch { }
         try { _hwTimer.Stop(); } catch { }
         try { HardwareTelemetryService.Shutdown(); } catch { }
     }
@@ -486,6 +493,8 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         {
             _ = CheckUpdatesSilentlyAsync();
         }
+
+        _ = RunV14BackgroundStartupChecksAsync();
     }
 
     private async Task RunInitialScanAsync()
@@ -500,7 +509,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             });
 
             var hwTask = Task.Run(HardwareTelemetryService.CaptureSnapshot);
-            var tweaksTask = Task.Run(() => SystemTweaksService.DetectAllTweaksAsync(selectDefaults: true));
+            var tweaksTask = Task.Run(() => SystemTweaksService.DetectAllTweaksAsync(selectDefaults: false));
             var appsTask = Task.Run(() => AppxScannerService.ScanInstalledAppsAsync(RuntimePaths.AppsDbPath, AppendLog));
             var schedTask = Task.Run(ScheduledCleanupService.GetStatusAsync);
 
@@ -513,9 +522,10 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
             var tweaks = await tweaksTask;
             PopulateTweaks(tweaks);
+            AutoCheckNewPostUpdateTweaksOnly();
 
             var scan = await appsTask;
-            PopulateApps(scan, autoSelectSafe: true);
+            PopulateApps(scan, autoSelectSafe: false);
 
             ApplyScheduledTaskStatus(await schedTask);
 
@@ -564,6 +574,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         if (navApps?.IsChecked == true) return navApps;
         if (navTweaks?.IsChecked == true) return navTweaks;
         if (navCleanup?.IsChecked == true) return navCleanup;
+        if (navSoftware?.IsChecked == true) return navSoftware;
         if (navProfile?.IsChecked == true) return navProfile;
         return navPolicies;
     }
@@ -578,17 +589,9 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         if (navApps.IsChecked == true) { targetPage = pageApps; activeNav = navApps; targetIndex = 1; }
         else if (navTweaks.IsChecked == true) { targetPage = pageTweaks; activeNav = navTweaks; targetIndex = 2; }
         else if (navCleanup.IsChecked == true) { targetPage = pageCleanup; activeNav = navCleanup; targetIndex = 3; }
-        else if (navProfile.IsChecked == true) { targetPage = pageProfile; activeNav = navProfile; targetIndex = 4; }
+        else if (navSoftware.IsChecked == true) { targetPage = pageSoftware; activeNav = navSoftware; targetIndex = 4; }
+        else if (navProfile.IsChecked == true) { targetPage = pageProfile; activeNav = navProfile; targetIndex = 5; }
         else { targetPage = pagePolicies; activeNav = navPolicies; targetIndex = 0; }
-
-        // First-visit lifecycle: leaving a tab whose NEW features were shown marks them seen permanently
-        if (IsLoaded && targetIndex != _activePageIndex && _currentlyDisplayedTabHighlightIds.Count > 0)
-        {
-            ReleaseHighlightsCatalog.MarkFeatureIdsSeen(_settings, _currentlyDisplayedTabHighlightIds);
-            _currentlyDisplayedTabHighlightIds.Clear();
-            _unseenHighlights = ReleaseHighlightsCatalog.GetUnseenHighlights(_settings, App.AppVersion);
-            SyncTweakNewFlags();
-        }
 
         _activePageIndex = targetIndex;
 
@@ -596,6 +599,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         pageApps.Visibility = ReferenceEquals(targetPage, pageApps) ? Visibility.Visible : Visibility.Collapsed;
         pageTweaks.Visibility = ReferenceEquals(targetPage, pageTweaks) ? Visibility.Visible : Visibility.Collapsed;
         pageCleanup.Visibility = ReferenceEquals(targetPage, pageCleanup) ? Visibility.Visible : Visibility.Collapsed;
+        pageSoftware.Visibility = ReferenceEquals(targetPage, pageSoftware) ? Visibility.Visible : Visibility.Collapsed;
         pageProfile.Visibility = ReferenceEquals(targetPage, pageProfile) ? Visibility.Visible : Visibility.Collapsed;
 
         if (!ReferenceEquals(_activePage, targetPage))
@@ -615,10 +619,10 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         }
     }
 
-    // ==================== RELEASE HIGHLIGHTS & FIRST-VISIT NEW FEATURE SPOTLIGHT ====================
+    // ==================== RELEASE HIGHLIGHTS & PERSISTENT CURRENT-RELEASE NEW SPOTLIGHT ====================
     private void InitializeReleaseHighlights()
     {
-        // Record previous installed version before bumping LastSeenVersion so multi-version upgrades keep highlighting unseen features across restarts
+        // Record previous installed version before bumping LastSeenVersion when upgrading
         if (ReleaseHighlightsCatalog.CompareVersions(_settings.LastSeenVersion, App.AppVersion) < 0)
         {
             _settings.PreviousVersionBeforeUpgrade = _settings.LastSeenVersion;
@@ -626,65 +630,55 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             BackupAndProfileService.SaveSettings(RuntimePaths.SettingsPath, _settings);
         }
 
+        var currentHighlights = ReleaseHighlightsCatalog.GetCurrentReleaseHighlights(App.AppVersion);
         _unseenHighlights = ReleaseHighlightsCatalog.GetUnseenHighlights(_settings, App.AppVersion);
         SyncTweakNewFlags();
         RefreshNewFeatureExperience(animateBanner: true);
 
-        if (_unseenHighlights.Count > 0)
+        if (currentHighlights.Count > 0)
         {
+            string activeVer = ReleaseHighlightsCatalog.GetActiveLatestVersion(App.AppVersion);
             AppendLog(L.T(
-                $"[ما الجديد في v{App.AppVersion}] تم إبراز {_unseenHighlights.Count} ميزة جديدة بشارة «✨ جديد» في التبويبات المعنية (تظهر في أول زيارة فقط).",
-                $"[What's New in v{App.AppVersion}] Highlighted {_unseenHighlights.Count} new feature(s) with '✨ NEW' badges (first visit only)."));
+                $"[ما الجديد في v{activeVer}] تم إبراز {currentHighlights.Count} ميزة جديدة بشارة «✨ جديد» (تبقى مفعّلة حتى صدور تحديث أحدث).",
+                $"[What's New in v{activeVer}] Highlighted {currentHighlights.Count} current-release feature(s) with '✨ NEW' badges (stay active until a newer update replaces them)."));
         }
     }
 
     private void SyncTweakNewFlags()
     {
-        var newTweakIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var h in _unseenHighlights)
-        {
-            if (!string.IsNullOrWhiteSpace(h.TweakId))
-                newTweakIds.Add(h.TweakId);
-            if (h.TweakIds != null)
-            {
-                foreach (var tid in h.TweakIds)
-                {
-                    if (!string.IsNullOrWhiteSpace(tid))
-                        newTweakIds.Add(tid);
-                }
-            }
-        }
-
+        // Always mark tweaks belonging to the active latest release; older releases are automatically cleared
+        var newTweakIds = ReleaseHighlightsCatalog.GetCurrentReleaseTweakIds(App.AppVersion);
         foreach (var t in _tweaks)
             t.IsNewFeature = newTweakIds.Contains(t.Id);
     }
 
     private void RefreshNewFeatureExperience(bool animateBanner)
     {
+        var currentHighlights = ReleaseHighlightsCatalog.GetCurrentReleaseHighlights(App.AppVersion);
         _unseenHighlights = ReleaseHighlightsCatalog.GetUnseenHighlights(_settings, App.AppVersion);
 
-        // 1. Sidebar glowing "✨ جديد / NEW" pills on every tab that has unseen features
-        Border[] navBadges = { badgeNewNav0, badgeNewNav1, badgeNewNav2, badgeNewNav3, badgeNewNav4 };
+        // 1. Sidebar persistent glowing "✨ جديد / NEW" pills on every tab containing features from the active latest release
+        Border[] navBadges = { badgeNewNav0, badgeNewNav1, badgeNewNav2, badgeNewNav3, badgeNewNav4, badgeNewNav5 };
         for (int i = 0; i < navBadges.Length; i++)
         {
-            bool hasNew = _unseenHighlights.Any(h => h.PageIndex == i);
+            bool hasNew = currentHighlights.Any(h => h.PageIndex == i);
             navBadges[i].Visibility = hasNew ? Visibility.Visible : Visibility.Collapsed;
             FluentMotion.SetNewBadgePulse(navBadges[i], hasNew);
         }
 
-        // 2. Post-update top luminous "What's New in vX.Y.Z" banner with quick-jump chips
+        // 2. Post-update top luminous "What's New in vX.Y.Z" banner with quick-jump chips (collapsible via "Got it")
         bool showTopBanner = ReleaseHighlightsCatalog.ShouldShowPostUpdateBanner(_settings, App.AppVersion);
         if (showTopBanner)
         {
             txtWhatsNewTitle.Text = L.T(
-                $"✨ تم التحديث إلى الإصدار v{App.AppVersion} — أُضيفت {_unseenHighlights.Count} ميزات جديدة ومُميّزة!",
-                $"✨ Updated to v{App.AppVersion} — {_unseenHighlights.Count} New Feature(s) Added!");
+                $"✨ التحديث الحالي v{App.AppVersion} — {currentHighlights.Count} ميزات جديدة ومُميّزة!",
+                $"✨ Current Release v{App.AppVersion} — {currentHighlights.Count} New Feature(s)!");
             txtWhatsNewSub.Text = L.T(
-                "التبويبات التي تحتوي ميزات جديدة مضيئة بشارة «✨ جديد» في القائمة الجانبية — اضغط على أي ميزة بالأسفل للانتقال إليها مباشرةً:",
-                "Tabs containing new features are glowing with a '✨ NEW' badge in the sidebar — click any chip below to jump right to it:");
+                "التبويبات التي تحتوي ميزات التحديث الحالي مضيئة دائماً بشارة «✨ جديد» حتى صدور تحديث أحدث — اضغط للانتقال مباشرةً:",
+                "Tabs with current-release features stay badged with '✨ NEW' until a newer update arrives — click any chip to jump right to it:");
 
             pnlWhatsNewChips.Children.Clear();
-            foreach (var h in _unseenHighlights)
+            foreach (var h in currentHighlights)
             {
                 var chipBtn = new Wpf.Ui.Controls.Button
                 {
@@ -711,7 +705,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             brdWhatsNewBanner.Visibility = Visibility.Collapsed;
         }
 
-        // 3. Per-Tab First-Visit "✨ ميزة جديدة أُضيفت حديثاً" Banner
+        // 3. Per-Tab collapsible explanation box for current-release features (stays visible unless user clicks "Got it")
         var tabItems = _unseenHighlights.Where(h => h.PageIndex == _activePageIndex).ToList();
         _currentlyDisplayedTabHighlightIds = tabItems.Select(h => h.Id).ToList();
 
@@ -753,11 +747,12 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             brdTabNewFeatureBanner.Visibility = Visibility.Collapsed;
         }
 
-        // 4. Direct on-feature glowing spotlight halos & inline "✨ ميزة جديدة" pills
-        bool hwNew = _unseenHighlights.Any(h => h.TargetTag == "hw_hero");
-        bool drivesNew = _unseenHighlights.Any(h => h.TargetTag == "drives_card");
-        bool whatsNewCardNew = _unseenHighlights.Any(h => h.TargetTag == "whats_new_card");
-        bool tweaksToolbarNew = _unseenHighlights.Any(h => h.TargetTag == "tweaks_toolbar");
+        // 4. Direct persistent on-feature glowing spotlight halos & inline "✨ جديد" pills for the active latest release
+        bool hwNew = currentHighlights.Any(h => h.TargetTag == "hw_hero");
+        bool drivesNew = currentHighlights.Any(h => h.TargetTag == "drives_card");
+        bool whatsNewCardNew = currentHighlights.Any(h => h.TargetTag == "whats_new_card");
+        bool tweaksToolbarNew = currentHighlights.Any(h => h.TargetTag == "tweaks_toolbar");
+        bool softwareHeroNew = currentHighlights.Any(h => h.TargetTag == "software_manager_hero");
 
         brdNewRibbonHw.Visibility = hwNew ? Visibility.Visible : Visibility.Collapsed;
         FluentMotion.SetNewBadgePulse(brdNewRibbonHw, hwNew);
@@ -780,6 +775,22 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         FluentMotion.SetNewBadgePulse(brdNewPillTweaksBar, tweaksToolbarNew);
         FluentMotion.SetFeatureHighlightGlow(cardTweaksToolbar, tweaksToolbarNew, Color.FromRgb(16, 185, 129));
 
+        bool ramBoostNew = currentHighlights.Any(h => h.TargetTag == "ram_booster_card");
+        brdNewPillRamBooster.Visibility = ramBoostNew ? Visibility.Visible : Visibility.Collapsed;
+        FluentMotion.SetNewBadgePulse(brdNewPillRamBooster, ramBoostNew);
+        FluentMotion.SetFeatureHighlightGlow(cardRamBooster, ramBoostNew, Color.FromRgb(16, 185, 129));
+
+        bool cloudBackupNew = currentHighlights.Any(h => h.TargetTag == "cloud_backup_card");
+        brdNewPillCloudBackup.Visibility = cloudBackupNew ? Visibility.Visible : Visibility.Collapsed;
+        FluentMotion.SetNewBadgePulse(brdNewPillCloudBackup, cloudBackupNew);
+        FluentMotion.SetFeatureHighlightGlow(cardCloudBackup, cloudBackupNew, Color.FromRgb(139, 92, 246));
+
+        brdNewPillSoftware.Visibility = softwareHeroNew ? Visibility.Visible : Visibility.Collapsed;
+        FluentMotion.SetNewBadgePulse(brdNewPillSoftware, softwareHeroNew);
+
+        bool deepUninstNew = currentHighlights.Any(h => h.TargetTag == "deep_uninstaller_bar");
+        FluentMotion.SetFeatureHighlightGlow(cardDeepUninstallerBar, deepUninstNew, Color.FromRgb(239, 68, 68));
+
         SyncTweakNewFlags();
     }
 
@@ -790,7 +801,8 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             1 => navApps,
             2 => navTweaks,
             3 => navCleanup,
-            4 => navProfile,
+            4 => navSoftware,
+            5 => navProfile,
             _ => navPolicies
         };
         targetNav.IsChecked = true;
@@ -803,6 +815,14 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             {
                 if (focusHighlight.TargetTag == "drives_card")
                     cardDrivesStorage.BringIntoView();
+                else if (focusHighlight.TargetTag == "ram_booster_card")
+                    cardRamBooster.BringIntoView();
+                else if (focusHighlight.TargetTag == "cloud_backup_card")
+                    cardCloudBackup.BringIntoView();
+                else if (focusHighlight.TargetTag == "software_manager_hero")
+                    hdrSoftwareHero.BringIntoView();
+                else if (focusHighlight.TargetTag == "deep_uninstaller_bar")
+                    cardDeepUninstallerBar.BringIntoView();
                 else if (focusHighlight.TargetTag == "hw_hero")
                     ugHwHeroCards.BringIntoView();
                 else if (focusHighlight.TargetTag == "pawnio_banner" && brdPawnIoBanner.Visibility == Visibility.Visible)
@@ -855,7 +875,9 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
     private void BtnOpenWhatsNew_Click(object sender, RoutedEventArgs e)
     {
-        var seenSet = new HashSet<string>(_settings.SeenFeatureIds ?? new List<string>(), StringComparer.OrdinalIgnoreCase);
+        var currentFeatureIds = new HashSet<string>(
+            ReleaseHighlightsCatalog.GetCurrentReleaseHighlights(App.AppVersion).Select(f => f.Id),
+            StringComparer.OrdinalIgnoreCase);
 
         var dlg = new Wpf.Ui.Controls.FluentWindow
         {
@@ -913,7 +935,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
         foreach (var feat in ReleaseHighlightsCatalog.AllFeatures)
         {
-            bool isUnseen = !seenSet.Contains(feat.Id);
+            bool isUnseen = currentFeatureIds.Contains(feat.Id);
             var card = new Border
             {
                 CornerRadius = new CornerRadius(11),
@@ -1124,22 +1146,9 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             : Wpf.Ui.Controls.SymbolRegular.ChevronUp20;
     }
 
-    private async void BtnUniGet_Click(object sender, RoutedEventArgs e)
+    private void BtnUniGet_Click(object sender, RoutedEventArgs e)
     {
-        await RunBusyAsync(L.T("جارٍ فتح أو تثبيت UniGetUI...", "Opening or installing UniGetUI..."), async () =>
-        {
-            string st = await Task.Run(() => SystemTweaksService.LaunchOrInstallUniGetUiAsync(AppendLog));
-            if (st == "INSTALLED")
-                System.Windows.MessageBox.Show(
-                    L.T("تم تثبيت UniGetUI بنجاح! افتح تبويب Package Bundles لاستعادة ملف حزمك (.ubundle).",
-                        "UniGetUI installed successfully! Open the Package Bundles tab to restore your .ubundle file."),
-                    L.T("UniGetUI جاهز", "UniGetUI Ready"), MessageBoxButton.OK, MessageBoxImage.Information);
-            else if (st == "FAILED")
-                System.Windows.MessageBox.Show(
-                    L.T("تعذّر تثبيت UniGetUI تلقائياً. يمكنك تنزيله مباشرة من github.com/marticliment/UniGetUI",
-                        "Could not install UniGetUI automatically. Download it directly from github.com/marticliment/UniGetUI"),
-                    L.T("تنبيه", "Notice"), MessageBoxButton.OK, MessageBoxImage.Warning);
-        });
+        SwitchToPage(4);
     }
 
     // ==================== AUTHOR & QUICK DIAGNOSTIC SHORTCUTS ====================
@@ -1776,6 +1785,18 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             row.IsSelected = true;
             e.Handled = true;
         }
+        else if (row.Item is ManagedPackageItem pkg)
+        {
+            pkg.Selected = !pkg.Selected;
+            row.IsSelected = true;
+            e.Handled = true;
+        }
+        else if (row.Item is StarterPackAppItem pack)
+        {
+            pack.Selected = !pack.Selected;
+            row.IsSelected = true;
+            e.Handled = true;
+        }
     }
 
     private bool FilterTweakPredicate(object obj)
@@ -1818,7 +1839,80 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             await BackupAndProfileService.NewSafetyRestorePointAsync(AppendLog);
     }
 
+    private void AutoCheckNewPostUpdateTweaksOnly()
+    {
+        // Always auto-check tweaks belonging to the active latest release on every launch;
+        // when a newer update arrives, old release tweaks automatically clear and only the new release's tweaks get checked.
+        var currentTweakIds = ReleaseHighlightsCatalog.GetCurrentReleaseTweakIds(App.AppVersion);
+        int newlySelected = 0;
+
+        foreach (var t in _tweaks)
+        {
+            bool isCurrentNew = currentTweakIds.Contains(t.Id);
+            t.IsNewFeature = isCurrentNew;
+            if (isCurrentNew && t.IsDefault)
+            {
+                t.Selected = true;
+                newlySelected++;
+            }
+        }
+
+        if (newlySelected > 0)
+        {
+            UpdateTweaksStats();
+            string activeVer = ReleaseHighlightsCatalog.GetActiveLatestVersion(App.AppVersion);
+            AppendLog(L.T(
+                $"[تحديث v{activeVer}] تم وضع علامة التحديد تلقائياً على {newlySelected} تعديلاً جديداً خاصاً بالتحديث الحالي (تنتقل تلقائياً للجديد عند صدور تحديث أحدث؛ واضغط «⭐ المستحسن» متى أردت تحديد بروفايلك الكامل).",
+                $"[Update v{activeVer}] Auto-checked {newlySelected} new tweak(s) from the current release (automatically shifts to newer items on the next update; click '⭐ Recommended' anytime for your full preset)."));
+        }
+    }
+
+    private void BtnToggleHwOverlay_Click(object sender, RoutedEventArgs e)
+    {
+        if (_hwOverlayWindow != null && _hwOverlayWindow.IsLoaded)
+        {
+            _hwOverlayWindow.Close();
+            _hwOverlayWindow = null;
+            return;
+        }
+
+        _hwOverlayWindow = new HardwareOverlayWindow(_settings, AppendLog);
+        _hwOverlayWindow.Closed += (_, _) => _hwOverlayWindow = null;
+        _hwOverlayWindow.Show();
+        _hwOverlayWindow.Activate();
+        AppendLog(L.T(
+            "[مراقب FPS والعتاد] تم فتح النافذة المنبثقة — يمكنك تثبيتها بالأعلى (📌) أو تركها حرّة (📍) وسحبها لأي زاوية.",
+            "[FPS & Thermal HUD] Opened floating HUD — use 📌 to pin Always-on-Top or 📍 to unpin, and drag anywhere."));
+    }
+
     // ==================== PAGE 0: POLICIES ====================
+    private void SetAllPoliciesChecked(bool isChecked)
+    {
+        chkRemoveEdge.IsChecked = isChecked;
+        chkBlockEdge.IsChecked = isChecked;
+        chkCleanOldIfeo.IsChecked = isChecked;
+        chkRecallLock.IsChecked = isChecked;
+        chkWidgetsLock.IsChecked = isChecked;
+        chkCopilotLock.IsChecked = isChecked;
+        chkOneDriveLock.IsChecked = isChecked;
+        chkAISvcLock.IsChecked = isChecked;
+        chkClickToDoLock.IsChecked = isChecked;
+    }
+
+    private void BtnPoliciesRecommended_Click(object sender, RoutedEventArgs e)
+    {
+        SetAllPoliciesChecked(true);
+        AppendLog(L.T("[⭐ المستحسن] تم تحديد الأقفال الـ 9 الموصى بها لبروفايلك.", "[⭐ Recommended] Selected all 9 recommended locks from your preset."));
+    }
+
+    private void BtnPoliciesSelectAll_Click(object sender, RoutedEventArgs e) => SetAllPoliciesChecked(true);
+
+    private void BtnPoliciesClearAll_Click(object sender, RoutedEventArgs e)
+    {
+        SetAllPoliciesChecked(false);
+        AppendLog(L.T("[تم] تم إلغاء تحديد جميع الأقفال.", "[OK] Cleared all policy lock selections."));
+    }
+
     private async void BtnCheckDrift_Click(object sender, RoutedEventArgs e)
     {
         await RunBusyAsync(L.T("جارٍ فحص حالة الأقفال الـ 12...", "Auditing all 12 policy locks..."), async () =>
@@ -1882,7 +1976,18 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     private async void BtnApplyPoliciesOnly_Click(object sender, RoutedEventArgs e)
     {
         var steps = CollectSelectedPolicySteps();
-        if (steps.Count == 0) return;
+        if (steps.Count == 0)
+        {
+            if (System.Windows.MessageBox.Show(
+                    L.T("لم يتم تحديد أي قفل حالياً.\nهل تريد تحديد الأقفال الـ 9 في إعدادك (⭐ المستحسن) وتطبيقها الآن؟",
+                        "No policy locks are currently selected.\nWould you like to select your 9 (⭐ Recommended) locks and apply them now?"),
+                    L.T("تنبيه — لم يُحدَّد أي قفل", "Notice — No Locks Selected"),
+                    MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+                return;
+
+            SetAllPoliciesChecked(true);
+            steps = CollectSelectedPolicySteps();
+        }
         if (System.Windows.MessageBox.Show(
                 L.T($"تطبيق {steps.Count} قفل وإجراء محدد (مع حماية WebView2)؟",
                     $"Apply {steps.Count} selected policy lock(s) (with WebView2 protected)?"),
@@ -2814,15 +2919,41 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
     private async void BtnRunEverythingAll_Click(object sender, RoutedEventArgs e)
     {
-        if (System.Windows.MessageBox.Show(
-                L.T("سيتم الآن تنفيذ التنظيف والتحكم الشامل بالكامل:\n1. حفظ نقطة استعادة ونسخة ريجستري احتياطية (22 مفتاحاً)\n2. تطبيق الأقفال وإزالة Edge وRecall وClick to Do\n3. حذف تطبيقات AppX المحددة\n4. تطبيق تعديلات النظام المحددة\n5. تنظيف الكاش وإعادة تشغيل Explorer + حفظ تقرير مقارنة قبل ← بعد\n\n(تثبيت برامجك متروك لـ UniGetUI) — متابعة؟",
-                    "This will execute the full post-format suite:\n1. Create a restore point and registry backup (22 keys)\n2. Apply locks and remove Edge, Recall & Click to Do\n3. Remove selected AppX apps\n4. Apply selected system tweaks\n5. Deep cache cleanup, restart Explorer, and save before/after report\n\n(App installs are left to UniGetUI) — Continue?"),
-                L.T("التنفيذ الشامل بعد الفرمتة", "Full Post-Format Run"), MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
-            return;
-
         var polSteps = CollectSelectedPolicySteps();
         var appTargets = _apps.Where(a => a.Selected).ToList();
         var tweakTargets = _tweaks.Where(t => t.Selected).ToList();
+
+        if (polSteps.Count == 0 && appTargets.Count == 0 && tweakTargets.Count == 0)
+        {
+            var presetAns = System.Windows.MessageBox.Show(
+                L.T("لم يتم تحديد أي قفل أو تطبيق AppX أو تعديل نظام حالياً.\n\n• اضغط «نعم» لتحديد إعدادك (⭐ المستحسن: 9 أقفال + تطبيقات AppX الآمنة + 34 تعديلاً) وتنفيذه.\n• اضغط «لا» لتشغيل التنظيف العميق للكاش فقط.\n• اضغط «إلغاء الأمر» للتراجع.",
+                    "No policy locks, AppX apps, or system tweaks are currently selected.\n\n• Click 'Yes' to auto-select your (⭐ Recommended: 9 locks + Safe AppX apps + 34 tweaks) preset and continue.\n• Click 'No' to run Deep Cache Cleanup only.\n• Click 'Cancel' to abort."),
+                L.T("تحديد الإعداد المستحسن؟", "Load Recommended Preset?"),
+                MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
+
+            if (presetAns == MessageBoxResult.Cancel)
+                return;
+
+            if (presetAns == MessageBoxResult.Yes)
+            {
+                SetAllPoliciesChecked(true);
+                _suppressDangerCheck = true;
+                foreach (var a in _apps) a.Selected = a.RiskCode == "SAFE" && !a.NonRemovable;
+                _suppressDangerCheck = false;
+                UpdateAppsStats();
+                foreach (var t in _tweaks) t.Selected = t.IsDefault;
+
+                polSteps = CollectSelectedPolicySteps();
+                appTargets = _apps.Where(a => a.Selected).ToList();
+                tweakTargets = _tweaks.Where(t => t.Selected).ToList();
+            }
+        }
+
+        if (System.Windows.MessageBox.Show(
+                L.T($"سيتم الآن تنفيذ التنظيف والتحكم الشامل بالكامل:\n1. حفظ نقطة استعادة ونسخة ريجستري احتياطية (22 مفتاحاً)\n2. تطبيق الأقفال المحددة ({polSteps.Count})\n3. حذف تطبيقات AppX المحددة ({appTargets.Count})\n4. تطبيق تعديلات النظام المحددة ({tweakTargets.Count})\n5. تنظيف الكاش + حفظ تقرير مقارنة قبل ← بعد\n\n(استعادة البرامج متاحة مباشرة من تبويب «البرامج والتحديثات» أو معالج الاستعادة السحابية) — متابعة؟",
+                    $"This will execute the full post-format suite:\n1. Create a restore point and registry backup (22 keys)\n2. Apply selected locks ({polSteps.Count})\n3. Remove selected AppX apps ({appTargets.Count})\n4. Apply selected system tweaks ({tweakTargets.Count})\n5. Deep cache cleanup and save before/after report\n\n(App restores are built right into the 'Apps & Updates' tab or Cloud Restore Wizard) — Continue?"),
+                L.T("التنفيذ الشامل بعد الفرمتة", "Full Post-Format Run"), MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            return;
         bool tWu = chkCleanTempWU.IsChecked == true;
         bool sh = chkCleanShaders.IsChecked == true;
         bool dw = chkCleanDelivWer.IsChecked == true;
@@ -2904,14 +3035,14 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
                 $"• الكاش المحرّر: {freedMb} MB\n" +
                 $"• خدمة WSAIFabricSvc: {before.WSAIFabric} ← {after.WSAIFabric}\n" +
                 (string.IsNullOrEmpty(drivesLines) ? "" : $"\nالأقراص:\n{drivesLines}\n") +
-                $"\nيمكنك الآن فتح UniGetUI لاستعادة برامجك ثم إعادة تشغيل الجهاز.",
+                $"\nيمكنك الآن فتح تبويب «البرامج والتحديثات» أو «استعادة شاملة» لتثبيت برامجك ثم إعادة تشغيل الجهاز.",
                 $"Full post-format run completed!\n\nBefore -> After:\n" +
                 $"• RAM Used: {before.UsedRamGB} GB -> {after.UsedRamGB} GB\n" +
                 $"• Processes: {before.Processes} -> {after.Processes}\n" +
                 $"• Cache Freed: {freedMb} MB\n" +
                 $"• WSAIFabricSvc: {before.WSAIFabric} -> {after.WSAIFabric}\n" +
                 (string.IsNullOrEmpty(drivesLines) ? "" : $"\nDrives:\n{drivesLines}\n") +
-                $"\nYou can now open UniGetUI to restore your apps, then restart your PC.");
+                $"\nYou can now open the 'Apps & Updates' tab or Cloud Restore Wizard to install your apps, then restart your PC.");
             System.Windows.MessageBox.Show(summary, L.T("اكتمل التنظيف الشامل", "Full Run Completed"), MessageBoxButton.OK, MessageBoxImage.Information);
         });
     }

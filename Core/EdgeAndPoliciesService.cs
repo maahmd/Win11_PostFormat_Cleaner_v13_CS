@@ -230,7 +230,7 @@ public static class EdgeAndPoliciesService
     private static async Task UnlockNonEeaEdgeUninstallPolicyAsync(Action<string>? log)
     {
         // Enables Edge uninstall policy {1bca278a-5d11-4acf-ad2f-f9ab6d7f93a6} in IntegratedServicesRegionPolicySet.json
-        // for non-EEA regions (Middle East / global) on Win11 24H2/25H2/26H2, with backup + TrustedInstaller ACL restoration.
+        // globally on Win11 24H2/25H2/26H2, with backup + TrustedInstaller ACL restoration.
         const string psUnlock = @"
             $ErrorActionPreference = 'Stop'
             $jsonPath = Join-Path $env:SystemRoot 'System32\IntegratedServicesRegionPolicySet.json'
