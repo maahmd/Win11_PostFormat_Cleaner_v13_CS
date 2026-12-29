@@ -28,6 +28,7 @@ public sealed class CloudSetupGuideDialog : FluentWindow
         FlowDirection = owner.FlowDirection;
         FontFamily = owner.FontFamily;
         Title = L.T("دليل إعداد النسخ الاحتياطي السحابي خطوة بخطوة", "Cloud Backup Setup Guide (Step-by-Step)");
+        WindowBoundsHelper.AttachResponsiveDialogBounds(this, owner);
 
         Brush ResBrush(string key, string fallbackHex) =>
             owner.Resources[key] as Brush ?? (SolidColorBrush)new BrushConverter().ConvertFromString(fallbackHex)!;

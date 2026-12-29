@@ -25,7 +25,7 @@ public static class UpdaterService
             MaxAutomaticRedirections = 10
         };
         var c = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(30) };
-        c.DefaultRequestHeaders.UserAgent.ParseAdd($"Win11Cleaner/{App.AppVersion}");
+        c.DefaultRequestHeaders.UserAgent.ParseAdd($"WinMax/{App.AppVersion}");
         return c;
     }
 
@@ -48,7 +48,7 @@ public static class UpdaterService
         {
             Timeout = Timeout.InfiniteTimeSpan // Never abort slow connections for total duration
         };
-        c.DefaultRequestHeaders.UserAgent.ParseAdd($"Win11Cleaner/{App.AppVersion}");
+        c.DefaultRequestHeaders.UserAgent.ParseAdd($"WinMax/{App.AppVersion}");
         return c;
     }
 
@@ -917,7 +917,7 @@ public static class UpdaterService
             return false;
         }
 
-        string filePrefix = useSetup ? "Setup_Win11Cleaner" : "Win11Cleaner";
+        string filePrefix = useSetup ? "WinMax_Setup" : "WinMax_Portable";
         string partFile = Path.Combine(Path.GetTempPath(), $"{filePrefix}_v{info.RemoteVersion}.exe.part");
         string tempFile = Path.Combine(Path.GetTempPath(), $"{filePrefix}_v{info.RemoteVersion}.exe");
         CleanupOldPartialUpdates(filePrefix, partFile);
@@ -925,8 +925,8 @@ public static class UpdaterService
         try
         {
             log?.Invoke(useSetup
-                ? L.T($"جارٍ تنزيل مثبّت التحديث v{info.RemoteVersion} (Setup_Win11Cleaner.exe) مع التجزئة السريعة (4×) والاستكمال التلقائي...", $"Downloading installer update v{info.RemoteVersion} (Setup_Win11Cleaner.exe) with 4× segmented fast resume...")
-                : L.T($"جارٍ تنزيل الإصدار v{info.RemoteVersion} مع التجزئة السريعة (4×) والاستكمال التلقائي...", $"Downloading v{info.RemoteVersion} with 4× segmented fast resume..."));
+                ? L.T($"جارٍ تنزيل مثبّت التحديث v{info.RemoteVersion} (WinMax_Setup_v{info.RemoteVersion}.exe) مع التجزئة السريعة (4×) والاستكمال التلقائي...", $"Downloading installer update v{info.RemoteVersion} (WinMax_Setup_v{info.RemoteVersion}.exe) with 4× segmented fast resume...")
+                : L.T($"جارٍ تنزيل الإصدار v{info.RemoteVersion} (WinMax_Portable_v{info.RemoteVersion}.exe) مع التجزئة السريعة (4×) والاستكمال التلقائي...", $"Downloading v{info.RemoteVersion} (WinMax_Portable_v{info.RemoteVersion}.exe) with 4× segmented fast resume..."));
             progress?.Invoke(0, L.T($"بدء تنزيل الإصدار v{info.RemoteVersion}...", $"Starting download of v{info.RemoteVersion}..."), "0 KB/s");
 
             bool hashVerified = string.IsNullOrWhiteSpace(info.Sha256DownloadUrl);

@@ -1,4 +1,4 @@
-# Install_Online.ps1 - Online Launcher for Win11Cleaner v14.2.0 (C# Self-Contained EXE)
+# Install_Online.ps1 - Online Launcher for WinMax v15.0.0 (C# Self-Contained EXE)
 # Author: Mohamad Saad (maahmd@gmail.com)
 # Usage after fresh Windows install:
 #   irm "https://raw.githubusercontent.com/maahmd/Win11_PostFormat_Cleaner_v13_CS/main/Install_Online.ps1" | iex
@@ -7,11 +7,11 @@ $Repo = "maahmd/Win11_PostFormat_Cleaner_v13_CS"
 
 Write-Host ""
 Write-Host "==============================================================" -ForegroundColor Cyan
-Write-Host "  Win11 Post-Format Cleaner - Online Launcher (by Mohamad Saad)" -ForegroundColor Cyan
+Write-Host "  WinMax — Windows 11 Suite Online Launcher (by Mohamad Saad)" -ForegroundColor Cyan
 Write-Host "==============================================================" -ForegroundColor Cyan
-Write-Host "  [1] Official Setup (Windows11_Cleaner_Setup_v*.exe)" -ForegroundColor Green
+Write-Host "  [1] Official Setup (WinMax_Setup_v*.exe)" -ForegroundColor Green
 Write-Host "      Recommended - Arabic / English, installs to Program Files" -ForegroundColor Gray
-Write-Host "  [2] Portable Edition (Windows11_Cleaner_Portable_v*.exe)" -ForegroundColor Yellow
+Write-Host "  [2] Portable Edition (WinMax_Portable_v*.exe)" -ForegroundColor Yellow
 Write-Host "      Desktop folder, no install required" -ForegroundColor Gray
 Write-Host ""
 
@@ -38,7 +38,7 @@ try {
 
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $ProgressPreference = 'SilentlyContinue'
-$headers = @{ "User-Agent" = "Win11Cleaner-Bootstrap/14.2.0" }
+$headers = @{ "User-Agent" = "WinMax-Bootstrap/15.0.0" }
 
 function Invoke-WithRetry {
     param([scriptblock]$Action, [string]$Label, [int]$MaxAttempts = 10)
@@ -75,9 +75,9 @@ if ($choice -eq "1") {
         throw "Portable EXE was not found in release $($rel.tag_name)!"
     }
     $assetName  = $targetAsset.name
-    $InstallDir = Join-Path $env:USERPROFILE "Desktop\Win11_PostFormat_Suite"
+    $InstallDir = Join-Path $env:USERPROFILE "Desktop\WinMax"
     New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
-    $destExe    = Join-Path $InstallDir "Win11Cleaner.exe"
+    $destExe    = Join-Path $InstallDir "WinMax.exe"
 }
 $partExe = "$destExe.part"
 
@@ -110,7 +110,7 @@ for ($integrityTry = 1; $integrityTry -le 2; $integrityTry++) {
         $attempt = 0
         while ($true) {
             $attempt++
-            & $curlExe -L -C - --http1.1 --connect-timeout 30 --speed-limit 512 --speed-time 45 --progress-bar -A "Win11Cleaner-Bootstrap/14.2.0" -o $partExe $targetAsset.browser_download_url
+            & $curlExe -L -C - --http1.1 --connect-timeout 30 --speed-limit 512 --speed-time 45 --progress-bar -A "WinMax-Bootstrap/15.0.0" -o $partExe $targetAsset.browser_download_url
             $code = $LASTEXITCODE
             if ($code -eq 0) { break }
             if ($code -eq 33) {

@@ -3,7 +3,7 @@
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
 
     <!-- Sidebar & Shell -->
-    <sys:String x:Key="S_BrandTitle">منظّف ويندوز 11</sys:String>
+    <sys:String x:Key="S_BrandTitle">WinMax</sys:String>
     <sys:String x:Key="S_InsiderBadge">حماية Windows Insider مفعّلة</sys:String>
     <sys:String x:Key="S_BtnQuickUniGet">📦 مدير البرامج والتحديثات</sys:String>
     <sys:String x:Key="S_BtnFloatingHud">🎮 عرض شاشة مراقبة FPS</sys:String>
@@ -230,7 +230,7 @@
 
     <!-- v14: Page 5 — Auto Cloud & Local Dated Backup + Selective Restore -->
     <sys:String x:Key="S_CloudTitle">☁️ النسخ الاحتياطي السحابي والمحلي المؤرَّخ + الاستعادة الشاملة</sys:String>
-    <sys:String x:Key="S_CloudSubtitle">يحفظ إعدادات البرنامج والبروفايل وملف apps.ubundle بتاريخه محلياً وعلى Google Drive API أو GitHub Private Gist (مشفّر محلياً بـ Windows DPAPI — بدون Gmail).</sys:String>
+    <sys:String x:Key="S_CloudSubtitle">يحفظ إعدادات البرنامج والبروفايل وملف apps.ubundle بتاريخه وبشكل معزول لكل جهاز على حدة داخل نفس الحساب على Google Drive API أو GitHub Private Gist أو محلياً (مشفّر بـ Windows DPAPI — بدون Gmail).</sys:String>
     <sys:String x:Key="S_BtnCloudBackupNow">☁️ نسخ احتياطي الآن (محلي + سحابي)</sys:String>
     <sys:String x:Key="S_BtnCloudRestoreWizard">🪄 استعادة شاملة بعد الفرمتة...</sys:String>
     <sys:String x:Key="S_BtnCloudGuide">📖 دليل الإعداد خطوة بخطوة</sys:String>
@@ -284,4 +284,9 @@
     <sys:String x:Key="S_BtnResetLayout">↔️ استعادة أحجام القوائم</sys:String>
     <sys:String x:Key="S_BtnDrvVantageScan">💻 فحص Lenovo Vantage</sys:String>
     <sys:String x:Key="S_BtnLastRamReport">📋 آخر تقرير للرام</sys:String>
+    <!-- v15.0.0: WinMax Global FPS HUD Hotkey -->
+    <sys:String x:Key="S_HudHotkeyTitle">⌨️ اختصار لوحة المفاتيح العام لشاشة مراقبة FPS والحرارة</sys:String>
+    <sys:String x:Key="S_HudHotkeyDesc">اضغط على زر التخصيص ثم اضغط الاختصار المطلوب لإظهار أو إخفاء شاشة مراقبة FPS والموارد فوراً من أي مكان (حتى داخل الألعاب).</sys:String>
+    <sys:String x:Key="S_ChkHudHotkeyEnable">تفعيل اختصار الكيبورد العام</sys:String>
+    <sys:String x:Key="S_BtnHudHotkeyReset">إعادة الافتراضي (Ctrl+Alt+F)</sys:String>
 </ResourceDictionary>

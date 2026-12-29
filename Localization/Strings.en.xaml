@@ -3,7 +3,7 @@
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
 
     <!-- Sidebar & Shell -->
-    <sys:String x:Key="S_BrandTitle">Win11 Cleaner</sys:String>
+    <sys:String x:Key="S_BrandTitle">WinMax</sys:String>
     <sys:String x:Key="S_InsiderBadge">Windows Insider Guard Active</sys:String>
     <sys:String x:Key="S_BtnQuickUniGet">📦 Apps &amp; Updates Manager</sys:String>
     <sys:String x:Key="S_BtnFloatingHud">🎮 Show FPS Monitor HUD</sys:String>
@@ -230,7 +230,7 @@
 
     <!-- v14: Page 5 — Auto Cloud & Local Dated Backup + Selective Restore -->
     <sys:String x:Key="S_CloudTitle">☁️ Dated Local &amp; Cloud Backup + Post-Format Selective Restore</sys:String>
-    <sys:String x:Key="S_CloudSubtitle">Saves app settings, profile &amp; apps.ubundle with timestamps locally and to Google Drive API or GitHub Private Gist (DPAPI-encrypted, zero Gmail).</sys:String>
+    <sys:String x:Key="S_CloudSubtitle">Saves app settings, profile &amp; apps.ubundle with timestamps isolated per PC inside the same Google Drive API or GitHub Private Gist account (DPAPI-encrypted, zero Gmail).</sys:String>
     <sys:String x:Key="S_BtnCloudBackupNow">☁️ Backup Now (Local + Cloud)</sys:String>
     <sys:String x:Key="S_BtnCloudRestoreWizard">🪄 Full Post-Format Restore...</sys:String>
     <sys:String x:Key="S_BtnCloudGuide">📖 Step-by-Step Setup Guide</sys:String>
@@ -284,4 +284,9 @@
     <sys:String x:Key="S_BtnResetLayout">↔️ Reset Panel Sizes</sys:String>
     <sys:String x:Key="S_BtnDrvVantageScan">💻 Scan Lenovo Vantage</sys:String>
     <sys:String x:Key="S_BtnLastRamReport">📋 Last RAM Report</sys:String>
+    <!-- v15.0.0: WinMax Global FPS HUD Hotkey -->
+    <sys:String x:Key="S_HudHotkeyTitle">⌨️ Global Keyboard Shortcut for FPS &amp; Thermal HUD</sys:String>
+    <sys:String x:Key="S_HudHotkeyDesc">Click the shortcut button and press your desired key combo to show/hide the FPS &amp; hardware HUD anywhere in Windows (even while gaming).</sys:String>
+    <sys:String x:Key="S_ChkHudHotkeyEnable">Enable global hotkey</sys:String>
+    <sys:String x:Key="S_BtnHudHotkeyReset">Reset Default (Ctrl+Alt+F)</sys:String>
 </ResourceDictionary>

@@ -28,6 +28,7 @@ public sealed class RamCleanupReportDialog : Wpf.Ui.Controls.FluentWindow
         FlowDirection = owner.FlowDirection;
         FontFamily = owner.FontFamily;
         Title = L.T("تقرير تحرير الرام التفصيلي", "Detailed RAM Cleanup Report");
+        WindowBoundsHelper.AttachResponsiveDialogBounds(this, owner);
 
         var root = new Grid();
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });

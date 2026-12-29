@@ -50,6 +50,11 @@ public sealed class LayoutSizesSettings
     public double DrvOemColRatio { get; set; } = 1.35;
     public double DrvStoreTopHeight { get; set; } = 128;
     public double CleanupGpuColRatio { get; set; } = 1.35;
+    public double? WindowWidth { get; set; }
+    public double? WindowHeight { get; set; }
+    public double? WindowLeft { get; set; }
+    public double? WindowTop { get; set; }
+    public bool WindowMaximized { get; set; }
 }
 
 public sealed class HardwareOverlaySettings
@@ -59,6 +64,12 @@ public sealed class HardwareOverlaySettings
     public int OpacityPercent { get; set; } = 92;
     public double Left { get; set; } = -1;
     public double Top { get; set; } = -1;
+    /// <summary>تفعيل اختصار لوحة المفاتيح العام لإظهار/إخفاء شاشة مراقبة FPS (يعمل حتى داخل الألعاب).</summary>
+    public bool HotkeyEnabled { get; set; } = true;
+    /// <summary>Win32 modifiers: Alt=1, Ctrl=2, Shift=4, Win=8 (الافتراضي: Ctrl + Alt).</summary>
+    public uint HotkeyModifiers { get; set; } = 0x0003;
+    /// <summary>Win32 Virtual-Key code (الافتراضي: 0x46 = F -> Ctrl + Alt + F).</summary>
+    public int HotkeyVirtualKey { get; set; } = 0x46;
 }
 
 /// <summary>إعدادات التنظيف التلقائي المجدول (تُنفّذ عبر Windows Task Scheduler باسم \Win11Cleaner\ScheduledDeepClean).</summary>

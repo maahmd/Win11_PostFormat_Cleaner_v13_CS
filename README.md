@@ -1,9 +1,10 @@
-# Win11 Post-Format Cleaner & System Control Suite (`v14.2.0` — `win-x64`)
+# WinMax — Windows 11 All-in-One Suite (`v15.0.0` — `win-x64`)
 
-تطبيق سطح مكتب أصلي (**C# + .NET 8 + WPF-UI Fluent/Mica — `win-x64`**) ثنائي اللغة (**العربية / English**) لتهيئة وتنظيف وتحكّم ومراقبة **Windows 11** بعد الفرمتة — يجمع بدائل **Winhance + UniGetUI + Revo/BCUninstaller + Safe Driver Manager (WUA/Catalog/WHQL/Lenovo Vantage/SDIO) + Floating Game FPS & Thermal HUD + Smart RAM Booster (with Detailed Report) + النسخ الاحتياطي السحابي المؤرَّخ** في أداة واحدة آمنة وخالية تماماً من `WinRing0` أو أي حقن داخل الألعاب.
+*(المعروف سابقاً بـ Win11 Post-Format Cleaner — ترقية سلسة 100% تحفظ جميع الإعدادات والنسخ الاحتياطية والمهام المجدولة)*
 
+تطبيق سطح مكتب أصلي (**C# + .NET 8 + WPF-UI Fluent/Mica — `win-x64`**) ثنائي اللغة (**العربية / English**) لتهيئة وتنظيف وتحكّم ومراقبة **Windows 11** — يجمع بدائل **Winhance + UniGetUI + Revo/BCUninstaller + Safe Driver Manager (WUA/Catalog/WHQL/Lenovo Vantage/SDIO) + Floating Game FPS & Thermal HUD (Global Hotkey) + Smart RAM Booster (with Detailed Report) + النسخ الاحتياطي السحابي المؤرَّخ المعزول لكل جهاز** في أداة واحدة آمنة وخالية تماماً من `WinRing0` أو أي حقن داخل الألعاب.
 
-أداة أصلية متكاملة مبنية بلغة **C# + WPF-UI (.NET 8 Self-Contained Single-File EXE — `win-x64`)** لتنظيف وضبط ومراقبة عتاد وإطارات ألعاب وتعريفات نظام **Windows 11 (24H2 / 25H2 / 26H2 & Insider)** بعد الفرمتة مباشرةً، بواجهة **Windows 11 Fluent 2** احترافية منظّمة بالأيقونات مع مقابض سحب مرنة لتغيير أحجام جميع القوائم (`GridSplitters`)، قوائم زر الماوس الأيمن الشاملة، فحص متوازي لعدة تبويبات، تأثيرات إضاءة متتبّعة للماوس (`Reveal Spotlight & Luminous Rim`) وحركات ضغط نابضية (`Spring Motion`) ومخططات حية (`Live Sparklines`) وشاشة **مراقبة FPS والحرارة المنبثقة القابلة للتثبيت** ونظام **التحديد الذكي للميزات الجديدة فقط بعد كل تحديث + زر `⭐ المستحسن`**، ثنائية اللغة (**العربية RTL / English LTR** مع تبديل فوري بدون إعادة تشغيل ومظهر `Mica Dark & Light`) وأداء غير متزامن (`Async/Await`) مع قابلية تراجع كاملة `100%`.
+أداة أصلية متكاملة مبنية بلغة **C# + WPF-UI (.NET 8 Self-Contained Single-File EXE — `win-x64`)** لنظام **Windows 11 (24H2 / 25H2 / 26H2 & Insider)**، بواجهة **Windows 11 Fluent 2** احترافية متجاوبة تلقائياً مع جميع الشاشات ومقاييس الـ `DPI` (بما فيها `1366×768` و`125%/150%`) مع مقابض سحب مرنة (`GridSplitters`)، قوائم زر الماوس الأيمن الشاملة، فحص متوازي لعدة تبويبات، تأثيرات إضاءة متتبّعة للماوس، واختصار كيبورد عام مخصص لإظهار/إخفاء شاشة **مراقبة FPS والحرارة** من أي مكان حتى داخل الألعاب.
 
 - **تطوير:** **Mohamad Saad**
 - **التواصل:** [maahmd@gmail.com](mailto:maahmd@gmail.com)
@@ -12,24 +13,23 @@
 
 ## طرق التثبيت والتشغيل (`Windows 11 x64`)
 
-### 1. المثبّت الرسمي على ويندوز — `Windows 11 Cleaner Setup v14.2.0` *(موصى به للجهاز الأساسي)*
-نزّل **`Windows11_Cleaner_Setup_v14.2.0.exe`** من صفحة [آخر إصدار (GitHub Releases)](https://github.com/maahmd/Win11_PostFormat_Cleaner_v13_CS/releases/latest) وثبّته كأي برنامج عادي:
+### 1. المثبّت الرسمي على ويندوز — `WinMax Setup v15.0.0` *(موصى به للجهاز الأساسي)*
+نزّل **`WinMax_Setup_v15.0.0.exe`** من صفحة [آخر إصدار (GitHub Releases)](https://github.com/maahmd/Win11_PostFormat_Cleaner_v13_CS/releases/latest) وثبّته كأي برنامج عادي:
 - يعرض نافذة اختيار اللغة (**العربية / English**) عند بدء التثبيت، ويمرّر لغتك تلقائياً للبرنامج في أول تشغيل.
-- يثبّت البرنامج في مسار ثابت (`C:\Program Files\Win11Cleaner\Win11Cleaner.exe`) لضمان ثبات المهام المجدولة.
-- يضيف اختصاراً في قائمة ابدأ وعلى سطح المكتب، ويظهر في **«التطبيقات المثبّتة»**.
+- يرقّي أي نسخة سابقة من `Win11 Post-Format Cleaner` بسلاسة تامة في مسار ثابت (`C:\Program Files\Win11Cleaner\Win11Cleaner.exe`) وينظّف الاختصارات القديمة تلقائياً.
 - يحفظ الإعدادات والنسخ الاحتياطية والسجلات بأمان في **`C:\ProgramData\Win11Cleaner`** حتى لا تُمسح عند أي تحديث أو ترقية.
 - عند إلغاء التثبيت، يوقف المراقب الخلفي ويحذف تلقائياً جميع مهام `\Win11Cleaner\*` من `Task Scheduler` ويُبقي نسخك الاحتياطية محفوظة.
 
-### 2. النسخة المحمولة — `Windows 11 Cleaner Portable v14.2.0` أو التشغيل السريع بعد الفرمتة (One-Liner)
-يمكنك تنزيل **`Windows11_Cleaner_Portable_v14.2.0.exe`** مباشرةً (تعمل من أي مجلد أو فلاشة وتحفظ بياناتها بجانب الملف)، أو فتح **Windows PowerShell** كمسؤول (**Run as Administrator**) ولصق الأمر التالي:
+### 2. النسخة المحمولة — `WinMax Portable v15.0.0` أو التشغيل السريع بعد الفرمتة (One-Liner)
+يمكنك تنزيل **`WinMax_Portable_v15.0.0.exe`** مباشرةً (تعمل من أي مجلد أو فلاشة وتحفظ بياناتها بجانب الملف)، أو فتح **Windows PowerShell** كمسؤول (**Run as Administrator**) ولصق الأمر التالي:
 
 ```powershell
 irm "https://raw.githubusercontent.com/maahmd/Win11_PostFormat_Cleaner_v13_CS/main/Install_Online.ps1" | iex
 ```
 
 يقوم الأمر تلقائياً بجلب آخر إصدار رسمي من **GitHub Releases** ويخيّرك فور تشغيله بين:
-- **`[1]` المثبّت الرسمي (`Windows11_Cleaner_Setup_v14.2.0.exe`)** *(الخيار الافتراضي عند ضغط Enter — عربي/إنكليزي، يثبّت في `Program Files`)*
-- **`[2]` النسخة المحمولة (`Windows11_Cleaner_Portable_v14.2.0.exe`)** *(تُحفظ على سطح المكتب وتعمل فوراً دون تثبيت)*
+- **`[1]` المثبّت الرسمي (`WinMax_Setup_v15.0.0.exe`)** *(الخيار الافتراضي عند ضغط Enter — عربي/إنكليزي، يثبّت في `Program Files`)*
+- **`[2]` النسخة المحمولة (`WinMax_Portable_v15.0.0.exe`)** *(تُحفظ على سطح المكتب في مجلد `WinMax` وتعمل فوراً دون تثبيت)*
 
 مع التحقق الصارم من البصمة الأمنية **`SHA-256`** للملف المختار، وإزالة حظر SmartScreen (`Unblock-File`)، وتشغيله تلقائياً كمسؤول دون الحاجة لتثبيت `.NET` مسبقاً.
 

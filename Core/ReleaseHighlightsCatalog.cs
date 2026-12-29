@@ -58,6 +58,70 @@ public static class ReleaseHighlightsCatalog
     {
         new()
         {
+            Id = "feat_winmax_rebrand_15_0",
+            IntroducedInVersion = "15.0.0",
+            PageIndex = 5,
+            TargetTag = "whats_new_card",
+            Icon = SymbolRegular.Rocket24,
+            GlowHex = "#3B82F6",
+            TitleAr = "الهوية الجديدة: WinMax (ترقية سلسة من الإصدارات السابقة بدون فقدان أي إعدادات)",
+            TitleEn = "New Identity: WinMax (Seamless In-Place Upgrade Preserving All Settings & Backups)",
+            ShortChipAr = "🚀 الاسم الجديد: WinMax",
+            ShortChipEn = "🚀 Rebranded: WinMax",
+            DescAr = "تحوّل التطبيق رسمياً إلى WinMax — منظومة ويندوز 11 الشاملة للأداء والتحكم والمراقبة، مع ملفات إصدار واضحة (WinMax_Setup_v15.0.0.exe و WinMax_Portable_v15.0.0.exe) وترقية سلسة 100% تحفظ كل إعداداتك ومهامك المجدولة ونسخك.",
+            DescEn = "Officially rebranded to WinMax — the all-in-one Windows 11 performance, control & monitoring suite, with versioned artifacts (WinMax_Setup_v15.0.0.exe & WinMax_Portable_v15.0.0.exe) and seamless in-place upgrade.",
+            HighlightOnFreshUpgrade = true
+        },
+        new()
+        {
+            Id = "feat_per_device_cloud_backup_15_0",
+            IntroducedInVersion = "15.0.0",
+            PageIndex = 5,
+            TargetTag = "cloud_backup_card",
+            Icon = SymbolRegular.CloudArrowDown24,
+            GlowHex = "#8B5CF6",
+            TitleAr = "عزل كامل للنسخ الاحتياطية لكل جهاز على حدة داخل نفس الحساب السحابي",
+            TitleEn = "Full Per-Device Isolated Cloud & Local Backups on the Same Account",
+            ShortChipAr = "🖥️ عزل النسخ لكل جهاز",
+            ShortChipEn = "🖥️ Per-PC Backup Isolation",
+            DescAr = "لكل جهاز الآن مجلد فرعي مستقل على Google Drive والمجلد المحلي + ملفات وفهرس معزول على GitHub Gist، مع حد احتفاظ مستقل لكل جهاز (لا تحذف نسخ جهازٍ نسخَ جهازٍ آخر أبداً) وفلتر لاختيار الجهاز داخل معالج الاستعادة.",
+            DescEn = "Every PC gets its own isolated subfolder on Google Drive and local mirrors plus per-PC latest files & rotation on GitHub Private Gist, with a Device Filter dropdown and current-PC auto-selection in the Restore Wizard.",
+            HighlightOnFreshUpgrade = true
+        },
+        new()
+        {
+            Id = "feat_hud_global_hotkey_15_0",
+            IntroducedInVersion = "15.0.0",
+            PageIndex = 3,
+            TargetTag = "hud_hotkey_card",
+            Icon = SymbolRegular.Keyboard24,
+            GlowHex = "#06B6D4",
+            TitleAr = "اختصار كيبورد مخصص (Global Hotkey) لإظهار/إخفاء شاشة مراقبة FPS من أي مكان",
+            TitleEn = "Customizable Global Hotkey to Show/Hide the FPS Monitor HUD Anywhere",
+            ShortChipAr = "⌨️ اختصار FPS مخصص",
+            ShortChipEn = "⌨️ Custom FPS Hotkey",
+            DescAr = "اختر الاختصار الذي يناسبك (الافتراضي Ctrl + Alt + F) لإظهار أو إخفاء شاشة مراقبة FPS والحرارة فوراً بضغطة واحدة حتى وأنت داخل الألعاب، مع حفظ تلقائي وإمكانية التفعيل أو التعطيل.",
+            DescEn = "Record any custom system-wide shortcut (default Ctrl + Alt + F) to instantly show or hide the FPS & Thermal Monitor HUD from anywhere in Windows, including while gaming.",
+            HighlightOnFreshUpgrade = true
+        },
+        new()
+        {
+            Id = "feat_responsive_dpi_window_15_0",
+            IntroducedInVersion = "15.0.0",
+            PageIndex = 3,
+            TargetTag = "hud_hotkey_card",
+            Icon = SymbolRegular.FullScreenMaximize24,
+            GlowHex = "#10B981",
+            TitleAr = "ملاءمة ذكية تلقائية لحجم الشاشة والـ DPI (إصلاح قصّ الأزرار على 1366×768 و125%/150%)",
+            TitleEn = "Smart DPI-Aware Responsive Window & Dialog Bounds (Fixes Small Laptop Clipping)",
+            ShortChipAr = "📐 ملاءمة الشاشات والـ DPI",
+            ShortChipEn = "📐 Smart DPI Window Sizing",
+            DescAr = "تضبط WinMax نفسها وكل النوافذ المنبثقة تلقائياً داخل مساحة الشاشة الفعلية (WorkArea) دون خروج شريط العنوان أو أي زر للأعلى، مع تكبير تلقائي على الشاشات الصغيرة وحفظ حجم وموضع النافذة.",
+            DescEn = "Automatically clamps WinMax and every dialog inside the active monitor's DPI-scaled WorkArea so title bars and buttons never clip on 1366×768 or 125%/150% scaled laptops, persisting your window bounds.",
+            HighlightOnFreshUpgrade = true
+        },
+        new()
+        {
             Id = "feat_lenovo_vantage_fans_14_2",
             IntroducedInVersion = "14.2.0",
             PageIndex = 6,

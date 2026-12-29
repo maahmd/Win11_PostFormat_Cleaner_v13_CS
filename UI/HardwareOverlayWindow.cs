@@ -229,22 +229,20 @@ public sealed class HardwareOverlayWindow : Window
 
     private void RestorePositionSafely()
     {
-        double sw = SystemParameters.WorkArea.Width;
-        double sh = SystemParameters.WorkArea.Height;
+        var wa = WindowBoundsHelper.GetWorkAreaDip(this);
         double savedL = _settings.HardwareOverlay.Left;
         double savedT = _settings.HardwareOverlay.Top;
 
-        if (savedL >= 0 && savedT >= 0 && savedL < sw - 80 && savedT < sh - 60)
+        WindowStartupLocation = WindowStartupLocation.Manual;
+        if (savedL >= wa.Left - 20 && savedT >= wa.Top - 20 && savedL < wa.Right - 80 && savedT < wa.Bottom - 60)
         {
-            WindowStartupLocation = WindowStartupLocation.Manual;
-            Left = savedL;
-            Top = savedT;
+            Left = Math.Clamp(savedL, wa.Left, Math.Max(wa.Left, wa.Right - 360));
+            Top = Math.Clamp(savedT, wa.Top, Math.Max(wa.Top, wa.Bottom - 160));
         }
         else
         {
-            WindowStartupLocation = WindowStartupLocation.Manual;
-            Left = Math.Max(16, sw - 365);
-            Top = 24;
+            Left = Math.Max(wa.Left + 16, wa.Right - 390);
+            Top = wa.Top + 24;
         }
     }
 

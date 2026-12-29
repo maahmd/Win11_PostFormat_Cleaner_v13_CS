@@ -1,9 +1,9 @@
 ; Win11Cleaner.iss — Official Inno Setup 6 Installer Script (Arabic + English)
 ; Author: Mohamad Saad (maahmd@gmail.com)
-; Builds: Setup_Win11Cleaner.exe (Installs to Program Files, Start Menu, Desktop shortcut, Installed Apps entry)
+; Builds: WinMax_Setup_v{#AppVersion}.exe (Seamless in-place upgrade preserving ProgramData & AppId)
 
 #ifndef AppVersion
-  #define AppVersion "14.2.0"
+  #define AppVersion "15.0.0"
 #endif
 #ifndef PublishDir
   #define PublishDir "..\publish_out"
@@ -15,19 +15,19 @@
 [Setup]
 ; Fixed AppId so future installer versions upgrade in place cleanly
 AppId={{7E4A6F21-9B83-4C5E-A2D1-6F8B9C10D4E2}
-AppName=Win11 Post-Format Cleaner
+AppName=WinMax
 AppVersion={#AppVersion}
-AppVerName=Win11 Post-Format Cleaner v{#AppVersion}
+AppVerName=WinMax v{#AppVersion}
 AppPublisher=Mohamad Saad
 AppPublisherURL=https://github.com/maahmd/Win11_PostFormat_Cleaner_v13_CS
 AppSupportURL=https://github.com/maahmd/Win11_PostFormat_Cleaner_v13_CS/issues
 AppUpdatesURL=https://github.com/maahmd/Win11_PostFormat_Cleaner_v13_CS/releases/latest
 VersionInfoVersion={#AppVersion}.0
 VersionInfoCompany=Mohamad Saad
-VersionInfoDescription=Win11 Post-Format Cleaner Setup
+VersionInfoDescription=WinMax Setup
 VersionInfoCopyright=Copyright (C) 2026 Mohamad Saad (maahmd@gmail.com)
 DefaultDirName={autopf}\Win11Cleaner
-DefaultGroupName=Win11 Post-Format Cleaner
+DefaultGroupName=WinMax
 DisableProgramGroupPage=yes
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
@@ -37,9 +37,9 @@ WizardStyle=modern
 ShowLanguageDialog=yes
 SetupIconFile=..\Assets\app.ico
 UninstallDisplayIcon={app}\Win11Cleaner.exe
-UninstallDisplayName=Win11 Post-Format Cleaner
+UninstallDisplayName=WinMax
 OutputDir={#OutputDir}
-OutputBaseFilename=Windows11_Cleaner_Setup_v{#AppVersion}
+OutputBaseFilename=WinMax_Setup_v{#AppVersion}
 Compression=lzma2/fast
 SolidCompression=yes
 CloseApplications=force
@@ -54,6 +54,11 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
+[InstallDelete]
+; Remove legacy pre-WinMax shortcuts when upgrading in place so no duplicates remain
+Type: files; Name: "{autodesktop}\Win11 Post-Format Cleaner.lnk"
+Type: filesandordirs; Name: "{commonprograms}\Win11 Post-Format Cleaner"
+
 [Files]
 Source: "{#PublishDir}\Win11Cleaner.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "installed.flag"; DestDir: "{app}"; Flags: ignoreversion
@@ -61,12 +66,12 @@ Source: "..\Undo_All_Policies.reg"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{group}\Win11 Post-Format Cleaner"; Filename: "{app}\Win11Cleaner.exe"; IconFilename: "{app}\Win11Cleaner.exe"
-Name: "{group}\{cm:UninstallProgram,Win11 Post-Format Cleaner}"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\Win11 Post-Format Cleaner"; Filename: "{app}\Win11Cleaner.exe"; IconFilename: "{app}\Win11Cleaner.exe"; Tasks: desktopicon
+Name: "{group}\WinMax"; Filename: "{app}\Win11Cleaner.exe"; IconFilename: "{app}\Win11Cleaner.exe"
+Name: "{group}\{cm:UninstallProgram,WinMax}"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\WinMax"; Filename: "{app}\Win11Cleaner.exe"; IconFilename: "{app}\Win11Cleaner.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\Win11Cleaner.exe"; Description: "{cm:LaunchProgram,Win11 Post-Format Cleaner}"; Flags: nowait postinstall skipifsilent shellexec
+Filename: "{app}\Win11Cleaner.exe"; Description: "{cm:LaunchProgram,WinMax}"; Flags: nowait postinstall skipifsilent shellexec
 
 [UninstallRun]
 ; Stop & remove all Win11Cleaner scheduled tasks cleanly when uninstalling (ProgramData backups/logs stay untouched)

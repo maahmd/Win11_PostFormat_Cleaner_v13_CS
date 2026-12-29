@@ -84,6 +84,7 @@ public sealed class DeepUninstallDialog : FluentWindow
         Title = _isOrphanMode
             ? L.T("فحص مخلفات برنامج محذوف مسبقاً", "Scan Leftovers of Removed App")
             : L.T($"إلغاء تثبيت عميق — {targetApp!.Name}", $"Deep Uninstall — {targetApp!.Name}");
+        WindowBoundsHelper.AttachResponsiveDialogBounds(this, owner);
 
         Brush ResBrush(string key, string fallbackHex) =>
             owner.Resources[key] as Brush ?? (SolidColorBrush)new BrushConverter().ConvertFromString(fallbackHex)!;

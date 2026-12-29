@@ -43,7 +43,7 @@ public static class CloudBackupService
     static CloudBackupService()
     {
         Http.DefaultRequestHeaders.UserAgent.Clear();
-        Http.DefaultRequestHeaders.UserAgent.ParseAdd($"Win11Cleaner/{App.AppVersion}");
+        Http.DefaultRequestHeaders.UserAgent.ParseAdd($"WinMax/{App.AppVersion}");
     }
 
     // ==================== ARCHIVE CREATION & READING ====================
@@ -82,7 +82,7 @@ public static class CloudBackupService
         };
 
         string safePc = SanitizeFileName(Environment.MachineName);
-        string zipName = $"Win11Cleaner_Backup_{now:yyyy-MM-dd_HH-mm-ss}_{safePc}.zip";
+        string zipName = $"WinMax_Backup_{now:yyyy-MM-dd_HH-mm-ss}_{safePc}.zip";
         string zipPath = Path.Combine(RuntimePaths.SnapshotsDir, zipName);
 
         // Build clean portable settings snapshot (zero secrets exist in AppSettings; clear machine-local Drive folder cache ID)
@@ -109,20 +109,21 @@ public static class CloudBackupService
         }
 
         int maxKeep = Math.Clamp(settings.CloudBackup?.MaxBackupsToKeep ?? 10, 3, 50);
-        PruneLocalSnapshots(RuntimePaths.SnapshotsDir, maxKeep);
+        PruneLocalSnapshotsForMachine(RuntimePaths.SnapshotsDir, safePc, maxKeep);
 
-        // Mirror to custom local folder (secondary drive / USB / Drive Desktop) if enabled
+        // Mirror to per-device subfolder inside custom local folder (secondary drive / USB / Drive Desktop) if enabled
         if (settings.CloudBackup?.EnableCustomLocalMirror == true &&
             !string.IsNullOrWhiteSpace(settings.CloudBackup.CustomLocalMirrorDir))
         {
             try
             {
-                Directory.CreateDirectory(settings.CloudBackup.CustomLocalMirrorDir);
-                string mirrorZip = Path.Combine(settings.CloudBackup.CustomLocalMirrorDir, zipName);
+                string pcMirrorDir = Path.Combine(settings.CloudBackup.CustomLocalMirrorDir, safePc);
+                Directory.CreateDirectory(pcMirrorDir);
+                string mirrorZip = Path.Combine(pcMirrorDir, zipName);
                 File.Copy(zipPath, mirrorZip, overwrite: true);
-                File.Copy(RuntimePaths.LatestUbundlePath, Path.Combine(settings.CloudBackup.CustomLocalMirrorDir, "latest_apps.ubundle"), overwrite: true);
-                PruneLocalSnapshots(settings.CloudBackup.CustomLocalMirrorDir, maxKeep);
-                log?.Invoke(L.T($"[نسخة محلية مخصصة] تم الحفظ في: {mirrorZip}", $"[Custom Mirror] Saved to: {mirrorZip}"));
+                File.Copy(RuntimePaths.LatestUbundlePath, Path.Combine(pcMirrorDir, "latest_apps.ubundle"), overwrite: true);
+                PruneLocalSnapshotsForMachine(pcMirrorDir, safePc, maxKeep);
+                log?.Invoke(L.T($"[نسخة محلية مخصصة] تم الحفظ في مجلد الجهاز: {mirrorZip}", $"[Custom Mirror] Saved to device folder: {mirrorZip}"));
             }
             catch (Exception ex)
             {
@@ -203,12 +204,19 @@ public static class CloudBackupService
         return sr.ReadToEnd();
     }
 
-    private static void PruneLocalSnapshots(string dir, int maxKeep)
+    private static bool IsBackupZipName(string fileName) =>
+        fileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) &&
+        (fileName.StartsWith("WinMax_Backup_", StringComparison.OrdinalIgnoreCase) ||
+         fileName.StartsWith("Win11Cleaner_Backup_", StringComparison.OrdinalIgnoreCase));
+
+    private static void PruneLocalSnapshotsForMachine(string dir, string safePc, int maxKeep)
     {
         try
         {
-            var files = Directory.GetFiles(dir, "Win11Cleaner_Backup_*.zip")
+            string suffix = $"_{safePc}.zip";
+            var files = Directory.GetFiles(dir, "*.zip")
                 .Select(p => new FileInfo(p))
+                .Where(f => IsBackupZipName(f.Name) && f.Name.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
                 .OrderByDescending(f => f.LastWriteTimeUtc)
                 .Skip(maxKeep)
                 .ToList();
@@ -460,6 +468,39 @@ public static class CloudBackupService
         return newId;
     }
 
+    private static async Task<string?> EnsureDriveChildFolderAsync(string accessToken, string parentFolderId, string folderName)
+    {
+        string safeName = folderName.Replace("'", "\'");
+        string q = Uri.EscapeDataString($"mimeType='application/vnd.google-apps.folder' and name='{safeName}' and '{parentFolderId}' in parents and trashed=false");
+        using (var req = new HttpRequestMessage(HttpMethod.Get, $"https://www.googleapis.com/drive/v3/files?q={q}&fields=files(id,name)&pageSize=5"))
+        {
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+            using var resp = await Http.SendAsync(req);
+            if (resp.IsSuccessStatusCode)
+            {
+                var arr = JsonNode.Parse(await resp.Content.ReadAsStringAsync())?["files"] as JsonArray;
+                string? existingId = arr?.FirstOrDefault()?["id"]?.ToString();
+                if (!string.IsNullOrWhiteSpace(existingId))
+                    return existingId;
+            }
+        }
+
+        var meta = new JsonObject
+        {
+            ["name"] = folderName,
+            ["mimeType"] = "application/vnd.google-apps.folder",
+            ["parents"] = new JsonArray(parentFolderId)
+        };
+        using var createReq = new HttpRequestMessage(HttpMethod.Post, "https://www.googleapis.com/drive/v3/files")
+        {
+            Content = new StringContent(meta.ToJsonString(), Encoding.UTF8, "application/json")
+        };
+        createReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        using var createResp = await Http.SendAsync(createReq);
+        if (!createResp.IsSuccessStatusCode) return null;
+        return JsonNode.Parse(await createResp.Content.ReadAsStringAsync())?["id"]?.ToString();
+    }
+
     public static async Task<bool> UploadToGoogleDriveAsync(
         string zipPath,
         CloudBackupManifest manifest,
@@ -469,12 +510,15 @@ public static class CloudBackupService
         string? token = await GetGoogleAccessTokenAsync(log);
         if (string.IsNullOrWhiteSpace(token)) return false;
 
-        string? folderId = await EnsureDriveFolderAsync(token, settings);
-        if (string.IsNullOrWhiteSpace(folderId))
+        string? rootFolderId = await EnsureDriveFolderAsync(token, settings);
+        if (string.IsNullOrWhiteSpace(rootFolderId))
         {
             log?.Invoke(L.T("[Google Drive] تعذّر إنشاء/الوصول إلى مجلد النسخ الاحتياطي.", "[Google Drive] Could not access backup folder."));
             return false;
         }
+
+        string safePc = SanitizeFileName(manifest.MachineName);
+        string? deviceFolderId = await EnsureDriveChildFolderAsync(token, rootFolderId, safePc) ?? rootFolderId;
 
         string fileName = Path.GetFileName(zipPath);
         byte[] zipBytes = await File.ReadAllBytesAsync(zipPath);
@@ -482,7 +526,7 @@ public static class CloudBackupService
         var metadata = new JsonObject
         {
             ["name"] = fileName,
-            ["parents"] = new JsonArray(folderId),
+            ["parents"] = new JsonArray(deviceFolderId),
             ["appProperties"] = new JsonObject
             {
                 ["machineName"] = manifest.MachineName,
@@ -513,12 +557,17 @@ public static class CloudBackupService
             return false;
         }
 
-        // Rotate excess old snapshots
+        // Rotate excess old snapshots strictly for THIS device only (other PCs are never touched!)
         int maxKeep = Math.Clamp(settings.MaxBackupsToKeep, 3, 50);
         try
         {
-            var list = await ListGoogleDriveBackupsAsync(settings, null);
-            foreach (var old in list.Skip(maxKeep))
+            var deviceFiles = await ListGoogleDriveFolderFilesAsync(token, deviceFolderId, manifest.MachineName);
+            var thisMachineFiles = deviceFiles
+                .Where(x => x.MachineName.Equals(manifest.MachineName, StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(x => x.CreatedAtSortKey)
+                .Skip(maxKeep)
+                .ToList();
+            foreach (var old in thisMachineFiles)
             {
                 using var delReq = new HttpRequestMessage(HttpMethod.Delete, $"https://www.googleapis.com/drive/v3/files/{old.Id}");
                 delReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
@@ -527,24 +576,19 @@ public static class CloudBackupService
         }
         catch { }
 
-        log?.Invoke(L.T($"[Google Drive] تم رفع النسخة المؤرّخة بنجاح إلى مجلد {DriveBackupFolderName}: {fileName}",
-                        $"[Google Drive] Uploaded dated backup to {DriveBackupFolderName}: {fileName}"));
+        log?.Invoke(L.T($"[Google Drive] تم رفع النسخة المؤرّخة داخل مجلد الجهاز ({DriveBackupFolderName}/{safePc}): {fileName}",
+                        $"[Google Drive] Uploaded dated backup to device folder ({DriveBackupFolderName}/{safePc}): {fileName}"));
         return true;
     }
 
-    public static async Task<List<CloudSnapshotEntry>> ListGoogleDriveBackupsAsync(
-        CloudBackupSettings settings,
-        Action<string>? log)
+    private static async Task<List<CloudSnapshotEntry>> ListGoogleDriveFolderFilesAsync(
+        string token,
+        string folderId,
+        string fallbackMachineName)
     {
         var list = new List<CloudSnapshotEntry>();
-        string? token = await GetGoogleAccessTokenAsync(log);
-        if (string.IsNullOrWhiteSpace(token)) return list;
-
-        string? folderId = await EnsureDriveFolderAsync(token, settings);
-        if (string.IsNullOrWhiteSpace(folderId)) return list;
-
-        string q = Uri.EscapeDataString($"'{folderId}' in parents and trashed=false and name contains 'Win11Cleaner_Backup_'");
-        string url = $"https://www.googleapis.com/drive/v3/files?q={q}&orderBy=createdTime%20desc&pageSize=50&fields=files(id,name,size,createdTime,appProperties)";
+        string q = Uri.EscapeDataString($"'{folderId}' in parents and trashed=false and mimeType!='application/vnd.google-apps.folder'");
+        string url = $"https://www.googleapis.com/drive/v3/files?q={q}&orderBy=createdTime%20desc&pageSize=100&fields=files(id,name,size,createdTime,appProperties)";
         using var req = new HttpRequestMessage(HttpMethod.Get, url);
         req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
@@ -558,7 +602,7 @@ public static class CloudBackupService
         {
             string id = f?["id"]?.ToString() ?? "";
             string name = f?["name"]?.ToString() ?? "";
-            if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(name)) continue;
+            if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(name) || !IsBackupZipName(name)) continue;
 
             var props = f?["appProperties"] as JsonObject;
             DateTimeOffset.TryParse(f?["createdTime"]?.ToString(), out var createdDto);
@@ -573,13 +617,66 @@ public static class CloudBackupService
                 FileName = name,
                 CreatedAtLocal = props?["createdAtLocal"]?.ToString() ?? createdDto.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss"),
                 CreatedAtSortKey = createdDto == default ? DateTimeOffset.MinValue : createdDto,
-                MachineName = props?["machineName"]?.ToString() ?? "PC",
+                MachineName = props?["machineName"]?.ToString() ?? fallbackMachineName,
                 PackagesCount = pkgCnt,
                 TweaksCount = twCnt,
                 SizeBytes = sz
             });
         }
         return list;
+    }
+
+    public static async Task<List<CloudSnapshotEntry>> ListGoogleDriveBackupsAsync(
+        CloudBackupSettings settings,
+        Action<string>? log)
+    {
+        var all = new List<CloudSnapshotEntry>();
+        var seenIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        string? token = await GetGoogleAccessTokenAsync(log);
+        if (string.IsNullOrWhiteSpace(token)) return all;
+
+        string? rootFolderId = await EnsureDriveFolderAsync(token, settings);
+        if (string.IsNullOrWhiteSpace(rootFolderId)) return all;
+
+        // 1. Scan all per-device subfolders inside Win11Cleaner_Backups
+        try
+        {
+            string fq = Uri.EscapeDataString($"'{rootFolderId}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false");
+            string fUrl = $"https://www.googleapis.com/drive/v3/files?q={fq}&pageSize=50&fields=files(id,name)";
+            using var fReq = new HttpRequestMessage(HttpMethod.Get, fUrl);
+            fReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            using var fResp = await Http.SendAsync(fReq);
+            if (fResp.IsSuccessStatusCode)
+            {
+                var subFolders = JsonNode.Parse(await fResp.Content.ReadAsStringAsync())?["files"] as JsonArray;
+                if (subFolders != null)
+                {
+                    foreach (var sf in subFolders)
+                    {
+                        string sfId = sf?["id"]?.ToString() ?? "";
+                        string sfName = sf?["name"]?.ToString() ?? "PC";
+                        if (string.IsNullOrWhiteSpace(sfId)) continue;
+                        foreach (var item in await ListGoogleDriveFolderFilesAsync(token, sfId, sfName))
+                        {
+                            if (seenIds.Add(item.Id)) all.Add(item);
+                        }
+                    }
+                }
+            }
+        }
+        catch { }
+
+        // 2. Also include any legacy root-level backup ZIPs saved by older versions
+        try
+        {
+            foreach (var item in await ListGoogleDriveFolderFilesAsync(token, rootFolderId, "PC"))
+            {
+                if (seenIds.Add(item.Id)) all.Add(item);
+            }
+        }
+        catch { }
+
+        return all.OrderByDescending(x => x.CreatedAtSortKey).ToList();
     }
 
     public static async Task<bool> DownloadGoogleDriveBackupAsync(string fileId, string destZipPath, Action<string>? log)
@@ -666,9 +763,12 @@ public static class CloudBackupService
         string pat = DpapiSecretStore.GetSecret(DpapiSecretStore.KeyGitHubGistPat);
         if (string.IsNullOrWhiteSpace(pat)) return false;
 
-        int maxKeep = Math.Clamp(settings.MaxBackupsToKeep, 3, 20);
+        int maxKeep = Math.Clamp(settings.MaxBackupsToKeep, 3, 15);
+        string safePc = SanitizeFileName(manifest.MachineName);
         string zipName = Path.GetFileName(zipPath);
         string b64Name = zipName + ".b64";
+        string pcLatestUbundle = $"latest_apps_{safePc}.ubundle";
+        string pcLatestProfile = $"latest_profile_{safePc}.json";
         string b64Content = Convert.ToBase64String(await File.ReadAllBytesAsync(zipPath));
 
         var indexList = await ListGitHubGistBackupsAsync(settings, null);
@@ -686,14 +786,32 @@ public static class CloudBackupService
             SizeBytes = new FileInfo(zipPath).Length
         });
 
-        var toDelete = indexList.Skip(maxKeep).Select(x => x.Id).ToList();
-        indexList = indexList.Take(maxKeep).ToList();
+        // Per-device rotation: prune ONLY excess snapshots belonging to THIS machine so other PCs stay completely intact!
+        var toDelete = new List<string>();
+        var keptIndex = new List<CloudSnapshotEntry>();
+        foreach (var group in indexList.GroupBy(e => string.IsNullOrWhiteSpace(e.MachineName) ? "PC" : e.MachineName, StringComparer.OrdinalIgnoreCase))
+        {
+            var ordered = group.OrderByDescending(e => e.CreatedAtSortKey).ToList();
+            bool isCurrentPc = group.Key.Equals(manifest.MachineName, StringComparison.OrdinalIgnoreCase);
+            if (isCurrentPc)
+            {
+                keptIndex.AddRange(ordered.Take(maxKeep));
+                toDelete.AddRange(ordered.Skip(maxKeep).Select(x => x.Id));
+            }
+            else
+            {
+                keptIndex.AddRange(ordered);
+            }
+        }
+        indexList = keptIndex.OrderByDescending(e => e.CreatedAtSortKey).ToList();
 
         var filesObj = new JsonObject
         {
             [GistIndexFileName] = new JsonObject { ["content"] = JsonSerializer.Serialize(indexList, JsonOpts) },
-            [GistLatestUbundleName] = new JsonObject { ["content"] = JsonSerializer.Serialize(ubundle, JsonOpts) },
-            [GistLatestProfileName] = new JsonObject { ["content"] = JsonSerializer.Serialize(profile, JsonOpts) },
+            [pcLatestUbundle] = new JsonObject { ["content"] = JsonSerializer.Serialize(ubundle, JsonOpts) },
+            [pcLatestProfile] = new JsonObject { ["content"] = JsonSerializer.Serialize(profile, JsonOpts) },
+            [GistLatestUbundleName] = null,
+            [GistLatestProfileName] = null,
             [b64Name] = new JsonObject { ["content"] = b64Content }
         };
 
@@ -704,7 +822,7 @@ public static class CloudBackupService
         bool isUpdate = !string.IsNullOrWhiteSpace(settings.GitHubVaultGistId);
         var bodyObj = new JsonObject
         {
-            ["description"] = "Win11 Post-Format Cleaner — Private Cloud Backup Vault (DPAPI-safe, zero secrets)",
+            ["description"] = "WinMax — Private Multi-PC Cloud Backup Vault (DPAPI-safe, zero secrets)",
             ["files"] = filesObj
         };
         if (!isUpdate) bodyObj["public"] = false;
@@ -729,13 +847,13 @@ public static class CloudBackupService
                 var cleanFiles = new JsonObject
                 {
                     [GistIndexFileName] = new JsonObject { ["content"] = JsonSerializer.Serialize(indexList, JsonOpts) },
-                    [GistLatestUbundleName] = new JsonObject { ["content"] = JsonSerializer.Serialize(ubundle, JsonOpts) },
-                    [GistLatestProfileName] = new JsonObject { ["content"] = JsonSerializer.Serialize(profile, JsonOpts) },
+                    [pcLatestUbundle] = new JsonObject { ["content"] = JsonSerializer.Serialize(ubundle, JsonOpts) },
+                    [pcLatestProfile] = new JsonObject { ["content"] = JsonSerializer.Serialize(profile, JsonOpts) },
                     [b64Name] = new JsonObject { ["content"] = b64Content }
                 };
                 var recreateObj = new JsonObject
                 {
-                    ["description"] = "Win11 Post-Format Cleaner — Private Cloud Backup Vault (DPAPI-safe, zero secrets)",
+                    ["description"] = "WinMax — Private Multi-PC Cloud Backup Vault (DPAPI-safe, zero secrets)",
                     ["public"] = false,
                     ["files"] = cleanFiles
                 };
@@ -935,11 +1053,20 @@ public static class CloudBackupService
             localDirs.Add(settings.CloudBackup.CustomLocalMirrorDir);
 
         var seenPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (string dir in localDirs.Distinct(StringComparer.OrdinalIgnoreCase))
+        var searchDirs = new List<string>();
+        foreach (string baseDir in localDirs.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (!Directory.Exists(baseDir)) continue;
+            searchDirs.Add(baseDir);
+            try { searchDirs.AddRange(Directory.GetDirectories(baseDir)); } catch { }
+        }
+
+        foreach (string dir in searchDirs.Distinct(StringComparer.OrdinalIgnoreCase))
         {
             if (!Directory.Exists(dir)) continue;
-            foreach (string file in Directory.GetFiles(dir, "Win11Cleaner_Backup_*.zip"))
+            foreach (string file in Directory.GetFiles(dir, "*.zip"))
             {
+                if (!IsBackupZipName(Path.GetFileName(file))) continue;
                 if (!seenPaths.Add(file)) continue;
                 try
                 {
@@ -1086,7 +1213,7 @@ public static class CloudBackupService
 
     public static async Task RunScheduledBackupCliAsync(Action<string> log)
     {
-        log("=== Win11Cleaner Scheduled Dated Local & Cloud Backup ===");
+        log("=== WinMax Scheduled Dated Local & Cloud Backup ===");
         var settings = BackupAndProfileService.LoadSettings(RuntimePaths.SettingsPath);
         var profile = BackupAndProfileService.ImportProfile(RuntimePaths.DefaultProfilePath) ?? new UserProfileModel();
         await RunFullBackupNowAsync(settings, profile, null, log);

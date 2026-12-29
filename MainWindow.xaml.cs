@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using Microsoft.Win32;
 using Wpf.Ui.Appearance;
@@ -46,6 +47,10 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     private bool _schedTaskExists;
     private HardwareOverlayWindow? _hwOverlayWindow;
     private CancellationTokenSource? _updateDownloadCts;
+    private HwndSource? _hwndSource;
+    private bool _isRecordingHudHotkey;
+    private bool _suppressHotkeyToggle;
+    private bool _hudHotkeyRegistered;
 
     public MainWindow()
     {
@@ -80,6 +85,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         InitV14Features();
         InitDriverManagerUi();
         InitContextMenus();
+        LoadHudHotkeyIntoUi();
     }
 
     private void InitSchedulePickers()
@@ -107,11 +113,11 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         FlowDirection = L.IsEn ? FlowDirection.LeftToRight : FlowDirection.RightToLeft;
 
         Title = L.IsEn
-            ? $"Win11 Post-Format Cleaner & System Control — v{App.AppVersion} | {App.AuthorName}"
-            : $"منظّف ومتحكّم ويندوز 11 بعد الفرمتة — v{App.AppVersion} | {App.AuthorName}";
+            ? $"WinMax — Windows 11 Suite v{App.AppVersion} | {App.AuthorName}"
+            : $"WinMax — منظومة ويندوز 11 الشاملة v{App.AppVersion} | {App.AuthorName}";
         mainTitleBar.Title = L.IsEn
-            ? $"Win11 Post-Format Cleaner — v{App.AppVersion} | {App.AuthorName}"
-            : $"منظّف ويندوز 11 الشامل — v{App.AppVersion} | {App.AuthorName}";
+            ? $"WinMax — v{App.AppVersion} | {App.AuthorName}"
+            : $"WinMax — v{App.AppVersion} | {App.AuthorName}";
         txtSidebarVer.Text = $"v{App.AppVersion}  •  {(RuntimePaths.IsInstalledMode ? L.T("مثبّت (Installed)", "Installed") : L.T("محمول (Portable)", "Portable"))}";
 
         btnToggleLang.Content = L.IsEn ? "العربية" : "English";
@@ -187,6 +193,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         UpdateV14LanguageHeaders();
         UpdateDriverLanguageHeaders();
         _hwOverlayWindow?.RefreshLocalization();
+        LoadHudHotkeyIntoUi();
         if (IsLoaded)
             RefreshNewFeatureExperience(animateBanner: false);
     }
@@ -519,10 +526,15 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     private void LoadLayoutSizesIntoUi()
     {
         var ls = _settings.LayoutSizes ?? new LayoutSizesSettings();
-        colSidebar.Width = new GridLength(Math.Clamp(ls.SidebarWidth, 210, 420));
-        rowLogDrawer.MinHeight = _logExpanded ? 64 : 0;
-        rowLogDrawer.Height = new GridLength(_logExpanded ? Math.Clamp(ls.LogDrawerHeight, 64, 440) : 0);
-        rowPoliciesTop.Height = new GridLength(Math.Clamp(ls.PoliciesTopHeight, 110, 520));
+        var wa = WindowBoundsHelper.GetWorkAreaDip(this);
+        bool compact = wa.Height < 740;
+
+        colSidebar.Width = new GridLength(Math.Clamp(ls.SidebarWidth, 200, 420));
+        double logH = compact ? Math.Min(ls.LogDrawerHeight, 96) : ls.LogDrawerHeight;
+        double polH = compact ? Math.Min(ls.PoliciesTopHeight, 210) : ls.PoliciesTopHeight;
+        rowLogDrawer.MinHeight = _logExpanded ? 60 : 0;
+        rowLogDrawer.Height = new GridLength(_logExpanded ? Math.Clamp(logH, 60, 440) : 0);
+        rowPoliciesTop.Height = new GridLength(Math.Clamp(polH, 100, 520));
         rowAppsTop.Height = new GridLength(Math.Clamp(ls.AppsTopHeight, 50, 240));
         rowTweaksTop.Height = new GridLength(Math.Clamp(ls.TweaksTopHeight, 64, 320));
         rowSoftTop.Height = new GridLength(Math.Clamp(ls.SoftTopHeight, 62, 320));
@@ -573,8 +585,53 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     }
 
     // ==================== STARTUP & SHUTDOWN ====================
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        WindowBoundsHelper.ApplyResponsiveMainWindowBounds(this, _settings.LayoutSizes);
+        LoadLayoutSizesIntoUi();
+
+        try
+        {
+            var hwnd = new WindowInteropHelper(this).Handle;
+            _hwndSource = HwndSource.FromHwnd(hwnd);
+            _hwndSource?.AddHook(WndProc);
+            RegisterHudGlobalHotkey(logResult: false);
+        }
+        catch { }
+    }
+
+    private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg == GlobalHotkeyHelper.WM_HOTKEY &&
+            wParam.ToInt32() == GlobalHotkeyHelper.HotkeyIdHudToggle &&
+            !_isRecordingHudHotkey)
+        {
+            handled = true;
+            Dispatcher.InvokeAsync(() => BtnToggleHwOverlay_Click(this, new RoutedEventArgs()));
+        }
+        return IntPtr.Zero;
+    }
+
     private void Window_Closed(object? sender, EventArgs e)
     {
+        try
+        {
+            var hwnd = new WindowInteropHelper(this).Handle;
+            GlobalHotkeyHelper.Unregister(hwnd);
+            _hwndSource?.RemoveHook(WndProc);
+            _hwndSource = null;
+        }
+        catch { }
+
+        try
+        {
+            _settings.LayoutSizes ??= new LayoutSizesSettings();
+            WindowBoundsHelper.SaveMainWindowBounds(this, _settings.LayoutSizes);
+            BackupAndProfileService.SaveSettings(RuntimePaths.SettingsPath, _settings);
+        }
+        catch { }
+
         try { _updateDownloadCts?.Cancel(); _updateDownloadCts?.Dispose(); } catch { }
         try { _hwOverlayWindow?.Close(); } catch { }
         try { GameFpsMonitorService.Stop(); } catch { }
@@ -598,8 +655,8 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         FluentMotion.UpdateStatusPulse(dotStatusPulse, true, scanCol);
 
         AppendLog(L.T(
-            $"مرحباً بك في منظّف ومتحكّم ويندوز 11 الشامل v{App.AppVersion} — تطوير {App.AuthorName} ({App.AuthorEmail}).",
-            $"Welcome to Win11 Post-Format Cleaner Suite v{App.AppVersion} — by {App.AuthorName} ({App.AuthorEmail})."));
+            $"مرحباً بك في WinMax — منظومة ويندوز 11 الشاملة v{App.AppVersion} — تطوير {App.AuthorName} ({App.AuthorEmail}).",
+            $"Welcome to WinMax — Windows 11 All-in-One Suite v{App.AppVersion} — by {App.AuthorName} ({App.AuthorEmail})."));
         AppendLog(L.T(
             $"[الوضع] {(RuntimePaths.IsInstalledMode ? "نسخة مثبّتة على النظام" : "نسخة محمولة (Portable)")} | مجلد البيانات والنسخ: {RuntimePaths.BaseDir}",
             $"[Mode] {(RuntimePaths.IsInstalledMode ? "Installed" : "Portable")} | Data & backups folder: {RuntimePaths.BaseDir}"));
@@ -918,6 +975,9 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         FluentMotion.SetNewBadgePulse(brdNewPillRamBooster, ramBoostNew);
         FluentMotion.SetFeatureHighlightGlow(cardRamBooster, ramBoostNew, Color.FromRgb(16, 185, 129));
 
+        bool hotkeyNew = currentHighlights.Any(h => h.TargetTag == "hud_hotkey_card");
+        FluentMotion.SetFeatureHighlightGlow(cardHudHotkey, hotkeyNew, Color.FromRgb(6, 182, 212));
+
         bool cloudBackupNew = currentHighlights.Any(h => h.TargetTag == "cloud_backup_card");
         brdNewPillCloudBackup.Visibility = cloudBackupNew ? Visibility.Visible : Visibility.Collapsed;
         FluentMotion.SetNewBadgePulse(brdNewPillCloudBackup, cloudBackupNew);
@@ -964,6 +1024,8 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
                     dgDrift.BringIntoView();
                 else if (focusHighlight.TargetTag == "drives_card")
                     cardDrivesStorage.BringIntoView();
+                else if (focusHighlight.TargetTag == "hud_hotkey_card")
+                    cardHudHotkey.BringIntoView();
                 else if (focusHighlight.TargetTag == "ram_booster_card")
                     cardRamBooster.BringIntoView();
                 else if (focusHighlight.TargetTag == "cloud_backup_card")
@@ -1058,6 +1120,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             FontFamily = FontFamily,
             Title = L.T($"✨ ما الجديد في الإصدار v{App.AppVersion}", $"✨ What's New in v{App.AppVersion}")
         };
+        WindowBoundsHelper.AttachResponsiveDialogBounds(dlg, this);
 
         var root = new Grid();
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -2062,6 +2125,168 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         }
     }
 
+    private void LoadHudHotkeyIntoUi()
+    {
+        if (chkHudHotkeyEnabled == null || btnRecordHudHotkey == null || txtHudHotkeyStatus == null) return;
+        _settings.HardwareOverlay ??= new HardwareOverlaySettings();
+        var ov = _settings.HardwareOverlay;
+        if (ov.HotkeyVirtualKey <= 0)
+        {
+            ov.HotkeyModifiers = GlobalHotkeyHelper.DefaultModifiers;
+            ov.HotkeyVirtualKey = GlobalHotkeyHelper.DefaultVirtualKey;
+        }
+
+        _suppressHotkeyToggle = true;
+        chkHudHotkeyEnabled.IsChecked = ov.HotkeyEnabled;
+        _suppressHotkeyToggle = false;
+
+        string combo = GlobalHotkeyHelper.FormatHotkey(ov.HotkeyModifiers, ov.HotkeyVirtualKey);
+        if (!_isRecordingHudHotkey)
+            btnRecordHudHotkey.Content = combo;
+
+        UpdateHudHotkeyStatusBadge();
+    }
+
+    private void UpdateHudHotkeyStatusBadge()
+    {
+        if (txtHudHotkeyStatus == null || brdHudHotkeyStatus == null || cardSidebarLiveHealth == null) return;
+        var ov = _settings.HardwareOverlay ?? new HardwareOverlaySettings();
+        string combo = GlobalHotkeyHelper.FormatHotkey(ov.HotkeyModifiers, ov.HotkeyVirtualKey);
+
+        if (!ov.HotkeyEnabled)
+        {
+            brdHudHotkeyStatus.SetResourceReference(Border.BackgroundProperty, "RowUnknownBg");
+            txtHudHotkeyStatus.SetResourceReference(TextBlock.ForegroundProperty, "FgSecondary");
+            txtHudHotkeyStatus.Text = L.T("معطّل", "Disabled");
+            cardSidebarLiveHealth.ToolTip = L.T("اضغط لفتح/إغلاق عرض شاشة مراقبة FPS", "Click to toggle FPS Monitor HUD");
+        }
+        else if (_hudHotkeyRegistered)
+        {
+            brdHudHotkeyStatus.SetResourceReference(Border.BackgroundProperty, "SuccessSoft");
+            txtHudHotkeyStatus.SetResourceReference(TextBlock.ForegroundProperty, "SuccessBrush");
+            txtHudHotkeyStatus.Text = L.T($"● مفعّل ({combo})", $"● Active ({combo})");
+            cardSidebarLiveHealth.ToolTip = L.T($"اضغط أو اضغط ({combo}) لإظهار/إخفاء شاشة مراقبة FPS", $"Click or press ({combo}) to toggle FPS Monitor HUD");
+        }
+        else
+        {
+            brdHudHotkeyStatus.SetResourceReference(Border.BackgroundProperty, "WarningBg");
+            txtHudHotkeyStatus.SetResourceReference(TextBlock.ForegroundProperty, "WarningFg");
+            txtHudHotkeyStatus.Text = L.T("⚠️ محجوز — اختر غيره", "⚠️ In use — pick another");
+            cardSidebarLiveHealth.ToolTip = L.T("اضغط لفتح/إغلاق عرض شاشة مراقبة FPS", "Click to toggle FPS Monitor HUD");
+        }
+    }
+
+    private void RegisterHudGlobalHotkey(bool logResult)
+    {
+        var ov = _settings.HardwareOverlay ??= new HardwareOverlaySettings();
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd == IntPtr.Zero) return;
+
+        if (!ov.HotkeyEnabled)
+        {
+            GlobalHotkeyHelper.Unregister(hwnd);
+            _hudHotkeyRegistered = false;
+            UpdateHudHotkeyStatusBadge();
+            if (logResult)
+                AppendLog(L.T("[اختصار FPS] تم تعطيل اختصار الكيبورد العام.", "[FPS Hotkey] Global hotkey disabled."));
+            return;
+        }
+
+        if (ov.HotkeyVirtualKey <= 0)
+        {
+            ov.HotkeyModifiers = GlobalHotkeyHelper.DefaultModifiers;
+            ov.HotkeyVirtualKey = GlobalHotkeyHelper.DefaultVirtualKey;
+        }
+
+        bool ok = GlobalHotkeyHelper.Register(hwnd, ov.HotkeyModifiers, ov.HotkeyVirtualKey);
+        _hudHotkeyRegistered = ok;
+        UpdateHudHotkeyStatusBadge();
+
+        string combo = GlobalHotkeyHelper.FormatHotkey(ov.HotkeyModifiers, ov.HotkeyVirtualKey);
+        if (logResult)
+        {
+            AppendLog(ok
+                ? L.T($"[اختصار FPS] تم تفعيل الاختصار العام ({combo}) لإظهار/إخفاء شاشة مراقبة FPS من أي مكان.",
+                      $"[FPS Hotkey] Global hotkey ({combo}) registered to toggle the FPS Monitor HUD anywhere.")
+                : L.T($"[تنبيه اختصار FPS] الاختصار ({combo}) مستخدم من برنامج آخر على النظام — اختر اختصاراً مختلفاً.",
+                      $"[FPS Hotkey Warning] Shortcut ({combo}) is already in use by another app — choose a different combo."));
+        }
+    }
+
+    private void ChkHudHotkeyEnabled_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_suppressHotkeyToggle || !IsLoaded) return;
+        _settings.HardwareOverlay ??= new HardwareOverlaySettings();
+        _settings.HardwareOverlay.HotkeyEnabled = chkHudHotkeyEnabled.IsChecked == true;
+        BackupAndProfileService.SaveSettings(RuntimePaths.SettingsPath, _settings);
+        RegisterHudGlobalHotkey(logResult: true);
+    }
+
+    private void BtnRecordHudHotkey_Click(object sender, RoutedEventArgs e)
+    {
+        _isRecordingHudHotkey = true;
+        btnRecordHudHotkey.Content = L.T("اضغط الاختصار... (Esc إلغاء)", "Press keys... (Esc cancel)");
+        btnRecordHudHotkey.Appearance = Wpf.Ui.Controls.ControlAppearance.Caution;
+        btnRecordHudHotkey.Focus();
+    }
+
+    private void BtnRecordHudHotkey_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (!_isRecordingHudHotkey) return;
+        e.Handled = true;
+
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        if (key == Key.Escape)
+        {
+            StopRecordingHudHotkey();
+            return;
+        }
+        if (GlobalHotkeyHelper.IsModifierKey(key)) return;
+
+        uint mods = GlobalHotkeyHelper.GetModifiersFromKeyboard(Keyboard.Modifiers);
+        if (!GlobalHotkeyHelper.IsValidCombo(mods, key))
+        {
+            txtHudHotkeyStatus.Text = L.T("⚠️ أضف Ctrl/Alt/Shift أو اختر F1-F12", "⚠️ Add Ctrl/Alt/Shift or pick F1-F12");
+            return;
+        }
+
+        int vk = KeyInterop.VirtualKeyFromKey(key);
+        _settings.HardwareOverlay ??= new HardwareOverlaySettings();
+        _settings.HardwareOverlay.HotkeyModifiers = mods;
+        _settings.HardwareOverlay.HotkeyVirtualKey = vk;
+        _settings.HardwareOverlay.HotkeyEnabled = true;
+        BackupAndProfileService.SaveSettings(RuntimePaths.SettingsPath, _settings);
+
+        StopRecordingHudHotkey();
+        RegisterHudGlobalHotkey(logResult: true);
+    }
+
+    private void BtnRecordHudHotkey_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        if (_isRecordingHudHotkey)
+            StopRecordingHudHotkey();
+    }
+
+    private void StopRecordingHudHotkey()
+    {
+        _isRecordingHudHotkey = false;
+        btnRecordHudHotkey.Appearance = Wpf.Ui.Controls.ControlAppearance.Primary;
+        LoadHudHotkeyIntoUi();
+    }
+
+    private void BtnResetHudHotkey_Click(object sender, RoutedEventArgs e)
+    {
+        _isRecordingHudHotkey = false;
+        _settings.HardwareOverlay ??= new HardwareOverlaySettings();
+        _settings.HardwareOverlay.HotkeyModifiers = GlobalHotkeyHelper.DefaultModifiers;
+        _settings.HardwareOverlay.HotkeyVirtualKey = GlobalHotkeyHelper.DefaultVirtualKey;
+        _settings.HardwareOverlay.HotkeyEnabled = true;
+        btnRecordHudHotkey.Appearance = Wpf.Ui.Controls.ControlAppearance.Primary;
+        BackupAndProfileService.SaveSettings(RuntimePaths.SettingsPath, _settings);
+        LoadHudHotkeyIntoUi();
+        RegisterHudGlobalHotkey(logResult: true);
+    }
+
     private void CardSidebarLiveHealth_Click(object sender, MouseButtonEventArgs e)
     {
         BtnToggleHwOverlay_Click(sender, e);
@@ -2386,6 +2611,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             FontFamily = FontFamily,
             Title = apply ? L.T("تأكيد تطبيق التعديلات", "Confirm Apply Tweaks") : L.T("تأكيد التراجع عن التعديلات", "Confirm Revert Tweaks")
         };
+        WindowBoundsHelper.AttachResponsiveDialogBounds(dlg, this);
 
         var root = new StackPanel();
         root.Children.Add(new Wpf.Ui.Controls.TitleBar
@@ -2884,6 +3110,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             FontFamily = FontFamily,
             Title = L.T($"ما الجديد في الإصدار v{_pendingUpdate.RemoteVersion}", $"What's New in v{_pendingUpdate.RemoteVersion}")
         };
+        WindowBoundsHelper.AttachResponsiveDialogBounds(dlg, this);
 
         var root = new Grid();
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });

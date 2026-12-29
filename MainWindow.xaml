@@ -3,9 +3,9 @@
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  xmlns:localui="clr-namespace:Win11Cleaner.UI"
-                 Title="Win11 Post-Format Cleaner — v14.2.0 | Mohamad Saad"
+                 Title="WinMax — v15.0.0 | Mohamad Saad"
                  Icon="Assets/app.ico"
-                 Height="900" Width="1260" MinHeight="740" MinWidth="1060"
+                 Height="780" Width="1180" MinHeight="520" MinWidth="820"
                  WindowStartupLocation="CenterScreen"
                  FlowDirection="RightToLeft"
                  FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13.5"
@@ -337,7 +337,7 @@
 
         <!-- Native Windows 11 Mica TitleBar with Custom App Shield Icon -->
         <ui:TitleBar x:Name="mainTitleBar" Grid.Row="0"
-                     Title="Win11 Post-Format Cleaner — v14.2.0 | Mohamad Saad"
+                     Title="WinMax — v15.0.0 | Mohamad Saad"
                      ShowMinimize="True" ShowMaximize="True" ShowClose="True"
                      Height="38">
             <ui:TitleBar.Icon>
@@ -367,7 +367,7 @@
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="{DynamicResource S_BrandTitle}" FontSize="16.5" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}"/>
                                 <Border Background="{DynamicResource BadgeBg}" CornerRadius="5" Padding="6,2" Margin="0,3,0,0" HorizontalAlignment="Left">
-                                    <TextBlock x:Name="txtSidebarVer" Text="v14.2.0" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BadgeFg}"/>
+                                    <TextBlock x:Name="txtSidebarVer" Text="v15.0.0" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BadgeFg}"/>
                                 </Border>
                             </StackPanel>
                         </StackPanel>
@@ -1189,6 +1189,48 @@
                                         </StackPanel>
                                     </WrapPanel>
                                 </Border>
+
+                                <!-- Global Keyboard Shortcut (Hotkey) Card for FPS Monitor HUD -->
+                                <localui:FluentCard x:Name="cardHudHotkey" Padding="13,10" Margin="0,0,0,12" AccentGlowColor="#06B6D4">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.Column="0" Style="{StaticResource SmallIconMedallion}" Background="{DynamicResource CyanSoft}">
+                                            <ui:SymbolIcon Symbol="Keyboard24" FontSize="16" Foreground="{DynamicResource CyanFg}"/>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                            <TextBlock Text="{DynamicResource S_HudHotkeyTitle}" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}" TextWrapping="Wrap"/>
+                                            <TextBlock Text="{DynamicResource S_HudHotkeyDesc}" FontSize="11.5" Foreground="{DynamicResource FgSecondary}" TextWrapping="Wrap" Margin="0,1,0,0"/>
+                                        </StackPanel>
+                                        <WrapPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <ui:ToggleSwitch x:Name="chkHudHotkeyEnabled" IsChecked="True" Margin="0,0,10,2" VerticalAlignment="Center"
+                                                             Content="{DynamicResource S_ChkHudHotkeyEnable}"
+                                                             Checked="ChkHudHotkeyEnabled_Changed" Unchecked="ChkHudHotkeyEnabled_Changed"/>
+                                            <ui:Button x:Name="btnRecordHudHotkey"
+                                                       Content="Ctrl + Alt + F"
+                                                       Appearance="Primary"
+                                                       FlowDirection="LeftToRight"
+                                                       MinWidth="148"
+                                                       Margin="0,0,8,2"
+                                                       Padding="12,6"
+                                                       Click="BtnRecordHudHotkey_Click"
+                                                       PreviewKeyDown="BtnRecordHudHotkey_PreviewKeyDown"
+                                                       LostKeyboardFocus="BtnRecordHudHotkey_LostKeyboardFocus"/>
+                                            <ui:Button x:Name="btnResetHudHotkey"
+                                                       Content="{DynamicResource S_BtnHudHotkeyReset}"
+                                                       Appearance="Secondary"
+                                                       Margin="0,0,8,2"
+                                                       Padding="10,6"
+                                                       Click="BtnResetHudHotkey_Click"/>
+                                            <Border x:Name="brdHudHotkeyStatus" Background="{DynamicResource SuccessSoft}" CornerRadius="6" Padding="8,3" Margin="0,0,0,2" VerticalAlignment="Center">
+                                                <TextBlock x:Name="txtHudHotkeyStatus" Text="●" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource SuccessBrush}"/>
+                                            </Border>
+                                        </WrapPanel>
+                                    </Grid>
+                                </localui:FluentCard>
 
                                 <!-- Optional Signed PawnIO Driver Hint Banner (Shown ONLY if CPU Package Temp / MB Fans need signed PawnIO) -->
                                 <localui:FluentCard x:Name="brdPawnIoBanner" Visibility="Collapsed" Padding="13,10" Margin="0,0,0,12"

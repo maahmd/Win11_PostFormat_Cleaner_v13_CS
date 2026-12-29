@@ -1,4 +1,4 @@
-name: Build & Release Win11Cleaner (.NET 8 Self-Contained EXE)
+name: Build & Release WinMax (.NET 8 Self-Contained EXE)
 
 on:
   push:
@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'رقم الإصدار للنشر (اختياري، مثال: v14.2.0 — اتركه فارغاً للبناء الاختباري فقط)'
+        description: 'رقم الإصدار للنشر (اختياري، مثال: v15.0.0 — اتركه فارغاً للبناء الاختباري فقط)'
         required: false
         default: ''
 
@@ -88,7 +88,7 @@ jobs:
 
           [xml]$proj = Get-Content "Win11Cleaner.csproj"
           $appVer = ($proj.Project.PropertyGroup.Version | Select-Object -First 1)
-          if (-not $appVer) { $appVer = "14.2.0" }
+          if (-not $appVer) { $appVer = "15.0.0" }
 
           $isccDir = Split-Path $iscc -Parent
           $arabicCandidates = @(
@@ -110,8 +110,8 @@ jobs:
           & $iscc @isccArgs
           if ($LASTEXITCODE -ne 0) { throw "ISCC.exe failed with exit code $LASTEXITCODE" }
 
-          $setupName = "Windows11_Cleaner_Setup_v$appVer.exe"
-          $portableName = "Windows11_Cleaner_Portable_v$appVer.exe"
+          $setupName = "WinMax_Setup_v$appVer.exe"
+          $portableName = "WinMax_Portable_v$appVer.exe"
           $builtSetup = "installer_out\$setupName"
           if (-not (Test-Path $builtSetup)) { throw "$setupName was not generated." }
           Copy-Item -LiteralPath $builtSetup -Destination "publish_out\$setupName" -Force
@@ -126,10 +126,10 @@ jobs:
         run: |
           [xml]$proj = Get-Content "Win11Cleaner.csproj"
           $appVer = ($proj.Project.PropertyGroup.Version | Select-Object -First 1)
-          if (-not $appVer) { $appVer = "14.2.0" }
-          $files = @("Windows11_Cleaner_Setup_v$appVer.exe", "Windows11_Cleaner_Portable_v$appVer.exe")
+          if (-not $appVer) { $appVer = "15.0.0" }
+          $files = @("WinMax_Setup_v$appVer.exe", "WinMax_Portable_v$appVer.exe")
           $lines = @()
-          $summary = @("### Win11Cleaner Build Artifacts (v$appVer)")
+          $summary = @("### WinMax Build Artifacts (v$appVer)")
           foreach ($f in $files) {
             $p = Join-Path "publish_out" $f
             $hash = (Get-FileHash -Path $p -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -144,11 +144,11 @@ jobs:
       - name: Upload Build Artifact (available on every push)
         uses: actions/upload-artifact@v7
         with:
-          name: Win11Cleaner-win-x64
+          name: WinMax-win-x64
           retention-days: 30
           path: |
-            publish_out/Windows11_Cleaner_Setup_v*.exe
-            publish_out/Windows11_Cleaner_Portable_v*.exe
+            publish_out/WinMax_Setup_v*.exe
+            publish_out/WinMax_Portable_v*.exe
             publish_out/SHA256SUMS.txt
 
       - name: Attest build provenance (signed origin proof)
@@ -162,7 +162,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ inputs.release_tag || github.ref_name }}
-          name: Win11 Post-Format Cleaner ${{ inputs.release_tag || github.ref_name }}
+          name: WinMax ${{ inputs.release_tag || github.ref_name }}
           # السطر الأول من هذا الملف يظهر داخل شريط التحديث في البرنامج، لذا يبقى جملة عربية عادية بدون #
           body_path: .github/RELEASE_NOTES.md
           generate_release_notes: true
@@ -170,6 +170,6 @@ jobs:
           preserve_order: true
           fail_on_unmatched_files: true
           files: |
-            publish_out/Windows11_Cleaner_Setup_v*.exe
+            publish_out/WinMax_Setup_v*.exe
             publish_out/SHA256SUMS.txt
-            publish_out/Windows11_Cleaner_Portable_v*.exe
+            publish_out/WinMax_Portable_v*.exe

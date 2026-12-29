@@ -132,9 +132,7 @@ public partial class MainWindow
             var cb = _settings.CloudBackup ?? new CloudBackupSettings();
             if (_latestKnownSnapshots.Count > 0)
             {
-                txtLatestCloudSnap.Text = L.T(
-                    $"🌟 أحدث نسخة مكتشفة: {_latestKnownSnapshots[0].DisplayLabel}",
-                    $"🌟 Latest detected backup: {_latestKnownSnapshots[0].DisplayLabel}");
+                txtLatestCloudSnap.Text = FormatLatestSnapshotsSummary(_latestKnownSnapshots);
             }
             else
             {
@@ -231,9 +229,8 @@ public partial class MainWindow
             _latestKnownSnapshots = snaps;
             if (snaps.Count > 0)
             {
-                var newest = snaps[0];
                 _ = Dispatcher.InvokeAsync(() =>
-                    txtLatestCloudSnap.Text = L.T($"🌟 أحدث نسخة مكتشفة: {newest.DisplayLabel}", $"🌟 Latest detected backup: {newest.DisplayLabel}"));
+                    txtLatestCloudSnap.Text = FormatLatestSnapshotsSummary(snaps));
             }
         }
         catch { }
@@ -359,6 +356,7 @@ public partial class MainWindow
             FlowDirection = FlowDirection,
             Title = L.T("اختيار برنامج يعمل حالياً", "Pick Running Process")
         };
+        WindowBoundsHelper.AttachResponsiveDialogBounds(pickWin, this);
         var root = new Grid();
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
@@ -943,8 +941,8 @@ public partial class MainWindow
         _latestKnownSnapshots = snaps;
         if (snaps.Count == 0) return;
 
-        var newest = snaps[0];
-        txtLatestCloudSnap.Text = L.T($"🌟 أحدث نسخة مكتشفة: {newest.DisplayLabel}", $"🌟 Latest detected backup: {newest.DisplayLabel}");
+        var newest = snaps.FirstOrDefault(s => s.MachineName.Equals(Environment.MachineName, StringComparison.OrdinalIgnoreCase)) ?? snaps[0];
+        txtLatestCloudSnap.Text = FormatLatestSnapshotsSummary(snaps);
 
         if (System.Windows.MessageBox.Show(
                 L.T($"تم العثور تلقائياً على نسخة احتياطية سحابية/محلية مؤرّخة!\n\n{newest.DisplayLabel}\n\nهل تريد فتح معالج الاستعادة التفاعلي الآن لمراجعة واختيار ما يُستعاد؟",
@@ -956,6 +954,30 @@ public partial class MainWindow
         }
     }
 
+    private static string FormatLatestSnapshotsSummary(List<CloudSnapshotEntry> snaps)
+    {
+        if (snaps.Count == 0)
+            return L.T("لم يُعثر على أي نسخ محفوظة حتى الآن.", "No snapshots found yet.");
+
+        string thisPc = Environment.MachineName;
+        var thisPcSnap = snaps.FirstOrDefault(s => s.MachineName.Equals(thisPc, StringComparison.OrdinalIgnoreCase));
+        var chosen = thisPcSnap ?? snaps[0];
+        int pcCount = snaps
+            .Select(s => string.IsNullOrWhiteSpace(s.MachineName) ? "PC" : s.MachineName)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Count();
+
+        string scopeNote = pcCount > 1
+            ? L.T($" • ({pcCount} أجهزة / {snaps.Count} نسخة)", $" • ({pcCount} PCs / {snaps.Count} snapshots)")
+            : L.T($" • (إجمالي {snaps.Count} نسخة)", $" • ({snaps.Count} snapshot(s))");
+
+        return thisPcSnap != null
+            ? L.T($"🌟 أحدث نسخة لهذا الجهاز: {chosen.DisplayLabel}{scopeNote}",
+                  $"🌟 Latest for this PC: {chosen.DisplayLabel}{scopeNote}")
+            : L.T($"🌟 أحدث نسخة مكتشفة: {chosen.DisplayLabel}{scopeNote}",
+                  $"🌟 Latest detected backup: {chosen.DisplayLabel}{scopeNote}");
+    }
+
     private async void BtnCloudFetchLatest_Click(object sender, RoutedEventArgs e)
     {
         await RunBusyAsync(L.T("جارٍ البحث عن أحدث نسخة احتياطية سحابية ومحلية...", "Fetching latest cloud & local snapshots..."), async () =>
@@ -963,8 +985,7 @@ public partial class MainWindow
             var snaps = await Task.Run(() => CloudBackupService.FetchAvailableCloudAndLocalSnapshotsAsync(_settings, AppendLog));
             _latestKnownSnapshots = snaps;
             txtLatestCloudSnap.Text = snaps.Count > 0
-                ? L.T($"🌟 أحدث نسخة مكتشفة: {snaps[0].DisplayLabel}  (إجمالي النسخ: {snaps.Count})",
-                      $"🌟 Latest detected backup: {snaps[0].DisplayLabel}  (Total snapshots: {snaps.Count})")
+                ? FormatLatestSnapshotsSummary(snaps)
                 : L.T("لم يُعثر على أي نسخ محفوظة حتى الآن.", "No snapshots found yet.");
         });
     }
@@ -1028,9 +1049,17 @@ public partial class MainWindow
                 _settings.ScheduledCleanup = ps.ScheduledCleanup ?? _settings.ScheduledCleanup;
                 _settings.ScheduledUpdates = ps.ScheduledUpdates ?? _settings.ScheduledUpdates;
                 _settings.RamBooster = ps.RamBooster ?? _settings.RamBooster;
+                if (ps.HardwareOverlay != null)
+                {
+                    _settings.HardwareOverlay.HotkeyEnabled = ps.HardwareOverlay.HotkeyEnabled;
+                    _settings.HardwareOverlay.HotkeyModifiers = ps.HardwareOverlay.HotkeyModifiers;
+                    _settings.HardwareOverlay.HotkeyVirtualKey = ps.HardwareOverlay.HotkeyVirtualKey;
+                }
                 BackupAndProfileService.SaveSettings(RuntimePaths.SettingsPath, _settings);
                 LoadSettingsIntoUi();
                 LoadV14SettingsIntoUi();
+                LoadHudHotkeyIntoUi();
+                RegisterHudGlobalHotkey(logResult: false);
                 ApplyTheme(_settings.Theme != "Light");
                 ApplyLanguage(_settings.Language, save: false, refreshCollections: true);
                 AppendLog(L.T("[استعادة] تمت استعادة إعدادات وضبط البرنامج بنجاح.", "[Restore] Restored app settings successfully."));

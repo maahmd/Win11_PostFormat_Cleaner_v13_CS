@@ -55,7 +55,11 @@ public sealed class CloudRestoreWizardDialog : FluentWindow
     private readonly Action<string>? _log;
     private readonly List<CloudSnapshotEntry> _snapshots;
 
+    private readonly ComboBox _cmbDeviceFilter;
     private readonly ComboBox _cmbSnapshots;
+    private readonly List<string> _deviceFilterKeys = new();
+    private List<CloudSnapshotEntry> _visibleSnapshots = new();
+    private bool _suppressSnapEvents;
     private readonly TextBlock _txtSummary;
     private readonly CheckBox _chkRestoreSettings;
     private readonly CheckBox _chkRestoreProfile;
@@ -95,6 +99,7 @@ public sealed class CloudRestoreWizardDialog : FluentWindow
         FlowDirection = owner.FlowDirection;
         FontFamily = owner.FontFamily;
         Title = L.T("معالج الاستعادة الشاملة بعد الفرمتة (اختياري وتفاعلي)", "Interactive Post-Format Selective Restore Wizard");
+        WindowBoundsHelper.AttachResponsiveDialogBounds(this, owner);
 
         Brush ResBrush(string key, string fallbackHex) =>
             owner.Resources[key] as Brush ?? (SolidColorBrush)new BrushConverter().ConvertFromString(fallbackHex)!;
@@ -133,29 +138,56 @@ public sealed class CloudRestoreWizardDialog : FluentWindow
         var snapStack = new StackPanel();
         snapStack.Children.Add(new TextBlock
         {
-            Text = L.T("اختر النسخة الاحتياطية المؤرّخة (تم اختيار الأحدث تلقائياً 🌟):", "Select a dated backup snapshot (newest auto-selected 🌟):"),
+            Text = L.T("اختر الجهاز والنسخة الاحتياطية المؤرّخة (معزولة لكل جهاز على حدة داخل نفس الحساب 🖥️):",
+                       "Filter by PC and select a dated snapshot (isolated per device on the same account 🖥️):"),
             Foreground = ResBrush("FgPrimary", "#F4F6FB"),
             FontWeight = FontWeights.Bold,
             FontSize = 12.5,
-            Margin = new Thickness(0, 0, 0, 6)
+            Margin = new Thickness(0, 0, 0, 6),
+            TextWrapping = TextWrapping.Wrap
         });
-        var snapRow = new Grid();
-        snapRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        snapRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-        _cmbSnapshots = new ComboBox { Margin = new Thickness(0, 0, 8, 0) };
-        for (int i = 0; i < _snapshots.Count; i++)
+        var filterRow = new Grid { Margin = new Thickness(0, 0, 0, 6) };
+        filterRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        filterRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        filterRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        var lblFilter = new TextBlock
         {
-            string prefix = i == 0 ? L.T("🌟 الأحدث: ", "🌟 Latest: ") : "";
-            _cmbSnapshots.Items.Add(prefix + _snapshots[i].DisplayLabel);
-        }
-        _cmbSnapshots.SelectionChanged += async (_, _) =>
-        {
-            if (_cmbSnapshots.SelectedIndex >= 0 && _cmbSnapshots.SelectedIndex < _snapshots.Count)
-                await LoadSnapshotAsync(_snapshots[_cmbSnapshots.SelectedIndex]);
+            Text = L.T("الجهاز:", "Device:"),
+            Foreground = ResBrush("FgSecondary", "#9CA6BA"),
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 8, 0),
+            FontWeight = FontWeights.SemiBold
         };
-        Grid.SetColumn(_cmbSnapshots, 0);
-        snapRow.Children.Add(_cmbSnapshots);
+        Grid.SetColumn(lblFilter, 0);
+        filterRow.Children.Add(lblFilter);
+
+        _cmbDeviceFilter = new ComboBox { Margin = new Thickness(0, 0, 8, 0) };
+        _deviceFilterKeys.Add("");
+        _cmbDeviceFilter.Items.Add(L.T($"🌐 كل الأجهزة ({_snapshots.Count})", $"🌐 All PCs ({_snapshots.Count})"));
+
+        string thisPc = Environment.MachineName;
+        var distinctPcs = _snapshots
+            .GroupBy(s => string.IsNullOrWhiteSpace(s.MachineName) ? "PC" : s.MachineName, StringComparer.OrdinalIgnoreCase)
+            .OrderByDescending(g => g.Key.Equals(thisPc, StringComparison.OrdinalIgnoreCase))
+            .ThenByDescending(g => g.Max(x => x.CreatedAtSortKey))
+            .ToList();
+
+        int thisPcFilterIndex = 0;
+        foreach (var grp in distinctPcs)
+        {
+            bool isThis = grp.Key.Equals(thisPc, StringComparison.OrdinalIgnoreCase);
+            _deviceFilterKeys.Add(grp.Key);
+            string label = isThis
+                ? L.T($"🖥️ هذا الجهاز — {grp.Key} ({grp.Count()})", $"🖥️ This PC — {grp.Key} ({grp.Count()})")
+                : $"💻 {grp.Key} ({grp.Count()})";
+            _cmbDeviceFilter.Items.Add(label);
+            if (isThis) thisPcFilterIndex = _deviceFilterKeys.Count - 1;
+        }
+        _cmbDeviceFilter.SelectionChanged += (_, _) => PopulateFilteredSnapshots(autoLoadFirst: true);
+        Grid.SetColumn(_cmbDeviceFilter, 1);
+        filterRow.Children.Add(_cmbDeviceFilter);
 
         var btnPickLocal = new Button
         {
@@ -166,14 +198,23 @@ public sealed class CloudRestoreWizardDialog : FluentWindow
         {
             var dlg = new OpenFileDialog
             {
-                Filter = "Win11Cleaner Backup / UniGetUI Bundle (*.zip;*.ubundle)|*.zip;*.ubundle|All Files (*.*)|*.*",
+                Filter = "WinMax Backup / UniGetUI Bundle (*.zip;*.ubundle)|*.zip;*.ubundle|All Files (*.*)|*.*",
                 InitialDirectory = Directory.Exists(RuntimePaths.SnapshotsDir) ? RuntimePaths.SnapshotsDir : RuntimePaths.BaseDir
             };
             if (dlg.ShowDialog() == true) LoadFromLocalFile(dlg.FileName);
         };
-        Grid.SetColumn(btnPickLocal, 1);
-        snapRow.Children.Add(btnPickLocal);
-        snapStack.Children.Add(snapRow);
+        Grid.SetColumn(btnPickLocal, 2);
+        filterRow.Children.Add(btnPickLocal);
+        snapStack.Children.Add(filterRow);
+
+        _cmbSnapshots = new ComboBox();
+        _cmbSnapshots.SelectionChanged += async (_, _) =>
+        {
+            if (_suppressSnapEvents) return;
+            if (_cmbSnapshots.SelectedIndex >= 0 && _cmbSnapshots.SelectedIndex < _visibleSnapshots.Count)
+                await LoadSnapshotAsync(_visibleSnapshots[_cmbSnapshots.SelectedIndex]);
+        };
+        snapStack.Children.Add(_cmbSnapshots);
 
         _txtSummary = new TextBlock
         {
@@ -327,11 +368,44 @@ public sealed class CloudRestoreWizardDialog : FluentWindow
         Loaded += (_, _) =>
         {
             if (_snapshots.Count > 0)
-                _cmbSnapshots.SelectedIndex = 0;
+            {
+                _cmbDeviceFilter.SelectedIndex = thisPcFilterIndex;
+                if (thisPcFilterIndex == 0)
+                    PopulateFilteredSnapshots(autoLoadFirst: true);
+            }
             else
+            {
+                _cmbDeviceFilter.SelectedIndex = 0;
                 _txtSummary.Text = L.T("لم يُعثر على نسخ محفوظة بعد — يمكنك فتح ملف .zip أو .ubundle محلي من الزر بالأعلى.",
                                        "No cloud/local snapshots found yet — open a local .zip or .ubundle file above.");
+            }
         };
+    }
+
+    private void PopulateFilteredSnapshots(bool autoLoadFirst)
+    {
+        int idx = _cmbDeviceFilter.SelectedIndex;
+        string pcKey = (idx >= 0 && idx < _deviceFilterKeys.Count) ? _deviceFilterKeys[idx] : "";
+
+        _visibleSnapshots = string.IsNullOrEmpty(pcKey)
+            ? _snapshots.ToList()
+            : _snapshots.Where(s => (string.IsNullOrWhiteSpace(s.MachineName) ? "PC" : s.MachineName)
+                .Equals(pcKey, StringComparison.OrdinalIgnoreCase)).ToList();
+
+        _suppressSnapEvents = true;
+        _cmbSnapshots.Items.Clear();
+        bool isCurrentPcFilter = !string.IsNullOrEmpty(pcKey) && pcKey.Equals(Environment.MachineName, StringComparison.OrdinalIgnoreCase);
+        for (int i = 0; i < _visibleSnapshots.Count; i++)
+        {
+            string prefix = i == 0
+                ? (isCurrentPcFilter ? L.T("🌟 الأحدث لهذا الجهاز: ", "🌟 Latest for this PC: ") : L.T("🌟 الأحدث: ", "🌟 Latest: "))
+                : "";
+            _cmbSnapshots.Items.Add(prefix + _visibleSnapshots[i].DisplayLabel);
+        }
+        _suppressSnapEvents = false;
+
+        if (autoLoadFirst && _visibleSnapshots.Count > 0)
+            _cmbSnapshots.SelectedIndex = 0;
     }
 
     private DataTemplate BuildAppRowTemplate(Func<string, string, Brush> resBrush)
