@@ -465,6 +465,29 @@ public static class EdgeAndPoliciesService
         }
     }
 
+    public static async Task<bool> RepairSingleDriftItemAsync(string id, Action<string>? log)
+    {
+        switch (id)
+        {
+            case "CleanOldIfeo": CleanOldIfeoHooks(log); return true;
+            case "RemoveEdge": await UninstallEdgeCompletelyAsync(log); return true;
+            case "BlockEdge": ApplyEdgeReinstallLock(log); return true;
+            case "WidgetsLock": await ApplyWidgetsRemovalAndLockAsync(log); return true;
+            case "CopilotLock": await ApplyCopilotRemovalAndLockAsync(log); return true;
+            case "OneDriveLock": await ApplyOneDriveRemovalAndLockAsync(log); return true;
+            case "RecallLock": await ApplyRecallLockAsync(log); return true;
+            case "AISvcLock": await ApplyAiSvcManualLockAsync(log); return true;
+            case "ClickToDoLock": ApplyClickToDoLock(log); return true;
+            case "StartupDelay":
+                RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize", "WaitForIdleState", 0, log);
+                RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize", "StartupDelayInMSec", 0, log);
+                log?.Invoke("[تم] أُعيد تثبيت قيم إلغاء تأخير بدء التشغيل (Serialize).");
+                return true;
+            default:
+                return false;
+        }
+    }
+
     public static async Task<int> RepairDriftedPoliciesAsync(Action<string>? log)
     {
         var driftedIds = GetPolicyDriftStatus()
@@ -479,26 +502,12 @@ public static class EdgeAndPoliciesService
             return 0;
         }
 
+        int fixedCount = 0;
         foreach (string id in driftedIds)
         {
-            switch (id)
-            {
-                case "CleanOldIfeo": CleanOldIfeoHooks(log); break;
-                case "RemoveEdge": await UninstallEdgeCompletelyAsync(log); break;
-                case "BlockEdge": ApplyEdgeReinstallLock(log); break;
-                case "WidgetsLock": await ApplyWidgetsRemovalAndLockAsync(log); break;
-                case "CopilotLock": await ApplyCopilotRemovalAndLockAsync(log); break;
-                case "OneDriveLock": await ApplyOneDriveRemovalAndLockAsync(log); break;
-                case "RecallLock": await ApplyRecallLockAsync(log); break;
-                case "AISvcLock": await ApplyAiSvcManualLockAsync(log); break;
-                case "ClickToDoLock": ApplyClickToDoLock(log); break;
-                case "StartupDelay":
-                    RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize", "WaitForIdleState", 0, log);
-                    RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize", "StartupDelayInMSec", 0, log);
-                    log?.Invoke("[تم] أُعيد تثبيت قيم إلغاء تأخير بدء التشغيل (Serialize).");
-                    break;
-            }
+            if (await RepairSingleDriftItemAsync(id, log))
+                fixedCount++;
         }
-        return driftedIds.Count;
+        return fixedCount;
     }
 }

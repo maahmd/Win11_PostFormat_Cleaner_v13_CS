@@ -167,21 +167,69 @@ public static class RamOptimizerService
 
         int myPid = Environment.ProcessId;
         int trimmed = 0;
+        var trimmedSamples = new List<(string Name, int Pid, long BeforeBytes)>();
+        var protectedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var p in Process.GetProcesses())
         {
             try
             {
-                if (p.Id == myPid || p.Id == fgPid || excluded.Contains(p.ProcessName))
+                string pName = p.ProcessName;
+                if (p.Id == myPid || p.Id == fgPid || excluded.Contains(pName))
+                {
+                    if (p.Id == fgPid ||
+                        pName.Equals("explorer", StringComparison.OrdinalIgnoreCase) ||
+                        pName.Equals("Win11Cleaner", StringComparison.OrdinalIgnoreCase) ||
+                        pName.Equals("nvcontainer", StringComparison.OrdinalIgnoreCase) ||
+                        pName.Equals("amdrsserv", StringComparison.OrdinalIgnoreCase) ||
+                        pName.Equals("audiodg", StringComparison.OrdinalIgnoreCase) ||
+                        (extraExcludedExeNames != null && extraExcludedExeNames.Any(x =>
+                            string.Equals(Path.GetFileNameWithoutExtension(x?.Trim() ?? ""), pName, StringComparison.OrdinalIgnoreCase))))
+                    {
+                        protectedNames.Add(p.Id == fgPid ? $"{pName} ({L.T("نشط بالأمام", "Active")})" : pName);
+                    }
                     continue;
+                }
+
+                long beforeBytes = 0;
+                try { beforeBytes = p.WorkingSet64; } catch { }
                 if (EmptyWorkingSet(p.Handle))
+                {
                     trimmed++;
+                    if (beforeBytes > 0)
+                        trimmedSamples.Add((pName, p.Id, beforeBytes));
+                }
             }
             catch { }
             finally
             {
                 p.Dispose();
             }
+        }
+
+        // Measure post-trim working sets per process (grouped by name)
+        var groupedDeltas = new Dictionary<string, (int Count, long BeforeBytes, long AfterBytes)>(StringComparer.OrdinalIgnoreCase);
+        long totalWsFreedBytes = 0;
+        foreach (var sample in trimmedSamples)
+        {
+            long afterBytes = sample.BeforeBytes;
+            try
+            {
+                using var proc = Process.GetProcessById(sample.Pid);
+                afterBytes = proc.WorkingSet64;
+            }
+            catch
+            {
+                afterBytes = sample.BeforeBytes;
+            }
+
+            long delta = Math.Max(0, sample.BeforeBytes - afterBytes);
+            totalWsFreedBytes += delta;
+
+            if (groupedDeltas.TryGetValue(sample.Name, out var acc))
+                groupedDeltas[sample.Name] = (acc.Count + 1, acc.BeforeBytes + sample.BeforeBytes, acc.AfterBytes + afterBytes);
+            else
+                groupedDeltas[sample.Name] = (1, sample.BeforeBytes, afterBytes);
         }
 
         bool standbyPurged = false;
@@ -200,6 +248,22 @@ public static class RamOptimizerService
         await Task.Delay(300);
         var (afterUsed, _) = ReadPhysicalMemory();
         double freedMb = Math.Max(0, Math.Round((beforeUsed - afterUsed) * 1024.0, 0));
+        double wsFreedMb = Math.Round(totalWsFreedBytes / 1048576.0, 1);
+        double standbyEstMb = Math.Max(0, Math.Round(freedMb - wsFreedMb, 1));
+
+        var topEntries = groupedDeltas
+            .Select(kv => new RamProcessTrimEntry
+            {
+                Name = kv.Key,
+                InstanceCount = kv.Value.Count,
+                BeforeMB = Math.Round(kv.Value.BeforeBytes / 1048576.0, 1),
+                AfterMB = Math.Round(kv.Value.AfterBytes / 1048576.0, 1),
+                FreedMB = Math.Round(Math.Max(0, kv.Value.BeforeBytes - kv.Value.AfterBytes) / 1048576.0, 1)
+            })
+            .Where(e => e.FreedMB >= 0.5)
+            .OrderByDescending(e => e.FreedMB)
+            .Take(25)
+            .ToList();
 
         var res = new RamOptimizeResult
         {
@@ -207,15 +271,23 @@ public static class RamOptimizerService
             AfterUsedGB = Math.Round(afterUsed, 2),
             TotalGB = Math.Round(total, 1),
             FreedMB = freedMb,
+            WorkingSetFreedMB = wsFreedMb,
+            StandbyEstimatedFreedMB = standbyEstMb,
             TrimmedProcesses = trimmed,
+            ClosedProcessesCount = 0,
             StandbyPurged = standbyPurged,
-            TriggerSource = triggerSource
+            TriggerSource = triggerSource,
+            TopTrimmedProcesses = topEntries,
+            ProtectedProcessNames = protectedNames.OrderBy(n => n, StringComparer.OrdinalIgnoreCase).Take(20).ToList()
         };
 
         string freedText = freedMb >= 1024.0 ? $"{freedMb / 1024.0:F2} GB" : $"{freedMb:F0} MB";
+        string topSummary = topEntries.Count > 0
+            ? string.Join("، ", topEntries.Take(6).Select(t => $"{t.DisplaySummary}: -{t.FreedMB:F0} MB"))
+            : L.T("لا توجد برامج ثقيلة", "None significant");
         log?.Invoke(L.T(
-            $"[تحرير الرام — {triggerSource}] تم تحرير {freedText} ({res.BeforeUsedGB:F2} GB ← {res.AfterUsedGB:F2} GB من أصل {res.TotalGB:F1} GB) | عمليات: {trimmed}.",
-            $"[RAM Boost — {triggerSource}] Freed {freedText} ({res.BeforeUsedGB:F2} GB -> {res.AfterUsedGB:F2} GB of {res.TotalGB:F1} GB) | Processes: {trimmed}."));
+            $"[تحرير الرام — {triggerSource}] تم تحرير {freedText} ({res.BeforeUsedGB:F2} GB ← {res.AfterUsedGB:F2} GB من {res.TotalGB:F1} GB) | مقلّصة: {trimmed} | مغلقة قسراً: 0 | Standby: {(standbyPurged ? $"نعم (~{standbyEstMb:F0} MB)" : "لا")}\n    ↳ أبرز البرامج المقلّصة: {topSummary}",
+            $"[RAM Boost — {triggerSource}] Freed {freedText} ({res.BeforeUsedGB:F2} GB -> {res.AfterUsedGB:F2} GB of {res.TotalGB:F1} GB) | Trimmed: {trimmed} | Force-closed: 0 | Standby: {(standbyPurged ? $"Yes (~{standbyEstMb:F0} MB)" : "No")}\n    ↳ Top trimmed: {topSummary}"));
         return res;
     }
 

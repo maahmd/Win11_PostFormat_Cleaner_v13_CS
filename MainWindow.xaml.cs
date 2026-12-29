@@ -40,6 +40,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     private bool _hwPollInFlight;
     private bool _pawnIoBannerDismissed;
     private bool _isBusy;
+    private readonly Dictionary<string, (string Title, FrameworkElement? Button)> _activeScans = new(StringComparer.OrdinalIgnoreCase);
     private bool _logExpanded = true;
     private bool _suppressDangerCheck;
     private bool _schedTaskExists;
@@ -58,6 +59,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         _settings.SeenFeatureIds ??= new List<string>();
         _settings.AutoCheckedNewTweakIds ??= new List<string>();
         _settings.HardwareOverlay ??= new HardwareOverlaySettings();
+        _settings.LayoutSizes ??= new LayoutSizesSettings();
         _settings.Language = L.ResolveInitialLanguage(_settings.Language);
         _logFile = Path.Combine(RuntimePaths.LogsDir, $"Run_{DateTime.Now:yyyyMMdd_HHmmss}.log");
         _isInsider = EdgeAndPoliciesService.TestWindowsInsiderEnrolled();
@@ -74,8 +76,10 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         ApplyTheme(_settings.Theme != "Light");
         ApplyLanguage(_settings.Language, save: false, refreshCollections: false);
         LoadSettingsIntoUi();
+        LoadLayoutSizesIntoUi();
         InitV14Features();
         InitDriverManagerUi();
+        InitContextMenus();
     }
 
     private void InitSchedulePickers()
@@ -390,7 +394,12 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             btnRunCloudBackupNow, btnOpenCloudRestoreWizard, btnCloudFetchLatest, btnGoogleDriveConnect, btnGitHubGistConnect,
             btnDrvScanTop, btnDrvCatalogSearch, btnDrvInstallSelected, btnDrvSearchHwid, btnDrvLaunchSdio, btnDrvBackupAll, btnDrvBackupCustom, btnDrvRestore, btnDrvScanStore, btnDrvCleanStore
         };
-        foreach (var b in buttons) b.IsEnabled = !busy;
+        var activeButtons = new HashSet<FrameworkElement>();
+        foreach (var entry in _activeScans.Values)
+        {
+            if (entry.Button != null) activeButtons.Add(entry.Button);
+        }
+        foreach (var b in buttons) b.IsEnabled = !busy && !activeButtons.Contains(b);
         btnSchedRunNow.IsEnabled = !busy && _schedTaskExists;
         btnSchedRemove.IsEnabled = !busy && _schedTaskExists;
 
@@ -406,14 +415,21 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         }
         else
         {
-            var okCol = Color.FromRgb(16, 185, 129);
-            dotStatus.Fill = new SolidColorBrush(okCol);
-            FluentMotion.UpdateStatusPulse(dotStatusPulse, false, okCol);
-            pbMain.IsIndeterminate = false;
-            pbMain.Value = 0;
-            brdStatusPct.Visibility = Visibility.Collapsed;
-            brdStatusSpeed.Visibility = Visibility.Collapsed;
-            txtAsyncStatus.Text = status ?? L.T("جاهز — تطبيق C# أصلي غير متزامن (Async/Await)", "Ready — Native async C# app (Async/Await)");
+            if (_activeScans.Count > 0)
+            {
+                RefreshGlobalStatusIndicator();
+            }
+            else
+            {
+                var okCol = Color.FromRgb(16, 185, 129);
+                dotStatus.Fill = new SolidColorBrush(okCol);
+                FluentMotion.UpdateStatusPulse(dotStatusPulse, false, okCol);
+                pbMain.IsIndeterminate = false;
+                pbMain.Value = 0;
+                brdStatusPct.Visibility = Visibility.Collapsed;
+                brdStatusSpeed.Visibility = Visibility.Collapsed;
+                txtAsyncStatus.Text = status ?? L.T("جاهز — تطبيق C# أصلي غير متزامن (Async/Await)", "Ready — Native async C# app (Async/Await)");
+            }
         }
     }
 
@@ -441,6 +457,119 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             AppendLog(L.T($"[خطأ] {ex.Message}", $"[Error] {ex.Message}"));
             SetBusy(false, L.T("انتهت العملية مع تنبيه (راجع السجل)", "Completed with notice (check log)"));
         }
+        finally
+        {
+            RefreshGlobalStatusIndicator();
+        }
+    }
+
+    private void RefreshGlobalStatusIndicator()
+    {
+        if (_isBusy) return;
+        if (_activeScans.Count > 0)
+        {
+            var scanCol = Color.FromRgb(6, 182, 212);
+            dotStatus.Fill = new SolidColorBrush(scanCol);
+            FluentMotion.UpdateStatusPulse(dotStatusPulse, true, scanCol);
+            pbMain.IsIndeterminate = true;
+            txtAsyncStatus.Text = _activeScans.Count == 1
+                ? _activeScans.Values.First().Title
+                : L.T($"جارٍ تشغيل {_activeScans.Count} عمليات فحص بالتوازي: {string.Join(" • ", _activeScans.Values.Select(v => v.Title).Take(2))}",
+                      $"Running {_activeScans.Count} scans in parallel: {string.Join(" • ", _activeScans.Values.Select(v => v.Title).Take(2))}");
+        }
+        else
+        {
+            var okCol = Color.FromRgb(16, 185, 129);
+            dotStatus.Fill = new SolidColorBrush(okCol);
+            FluentMotion.UpdateStatusPulse(dotStatusPulse, false, okCol);
+            pbMain.IsIndeterminate = false;
+            pbMain.Value = 0;
+            brdStatusPct.Visibility = Visibility.Collapsed;
+            brdStatusSpeed.Visibility = Visibility.Collapsed;
+            txtAsyncStatus.Text = L.T("جاهز — تطبيق C# أصلي غير متزامن (Async/Await)", "Ready — Native async C# app (Async/Await)");
+        }
+    }
+
+    private async Task RunConcurrentScanAsync(string scanKey, string title, Func<Task> work, FrameworkElement? sourceButton = null)
+    {
+        if (_activeScans.ContainsKey(scanKey))
+        {
+            AppendLog(L.T($"[تنبيه] الفحص قيد التشغيل بالفعل: {title}", $"[Notice] Scan already running: {title}"));
+            return;
+        }
+        _activeScans[scanKey] = (title, sourceButton);
+        if (sourceButton != null) sourceButton.IsEnabled = false;
+        RefreshGlobalStatusIndicator();
+        try
+        {
+            await work();
+        }
+        catch (Exception ex)
+        {
+            AppendLog(L.T($"[خطأ فحص] {ex.Message}", $"[Scan Error] {ex.Message}"));
+        }
+        finally
+        {
+            _activeScans.Remove(scanKey);
+            if (sourceButton != null && !_isBusy) sourceButton.IsEnabled = true;
+            RefreshGlobalStatusIndicator();
+        }
+    }
+
+    private void LoadLayoutSizesIntoUi()
+    {
+        var ls = _settings.LayoutSizes ?? new LayoutSizesSettings();
+        colSidebar.Width = new GridLength(Math.Clamp(ls.SidebarWidth, 210, 420));
+        rowLogDrawer.MinHeight = _logExpanded ? 64 : 0;
+        rowLogDrawer.Height = new GridLength(_logExpanded ? Math.Clamp(ls.LogDrawerHeight, 64, 440) : 0);
+        rowPoliciesTop.Height = new GridLength(Math.Clamp(ls.PoliciesTopHeight, 110, 520));
+        rowAppsTop.Height = new GridLength(Math.Clamp(ls.AppsTopHeight, 50, 240));
+        rowTweaksTop.Height = new GridLength(Math.Clamp(ls.TweaksTopHeight, 64, 320));
+        rowSoftTop.Height = new GridLength(Math.Clamp(ls.SoftTopHeight, 62, 320));
+        rowDrvUpdatesTop.Height = new GridLength(Math.Clamp(ls.DrvUpdatesTopHeight, 62, 280));
+        rowDrvDevicesTop.Height = new GridLength(Math.Clamp(ls.DrvDevicesTopHeight, 96, 440));
+        rowDrvStoreTop.Height = new GridLength(Math.Clamp(ls.DrvStoreTopHeight, 70, 360));
+
+        double oemRatio = Math.Clamp(ls.DrvOemColRatio, 0.35, 3.5);
+        colDrvOem.Width = new GridLength(oemRatio, GridUnitType.Star);
+        colDrvSdio.Width = new GridLength(1, GridUnitType.Star);
+
+        double gpuRatio = Math.Clamp(ls.CleanupGpuColRatio, 0.35, 3.5);
+        colCleanupGpu.Width = new GridLength(gpuRatio, GridUnitType.Star);
+        colCleanupFans.Width = new GridLength(1, GridUnitType.Star);
+    }
+
+    private void LayoutSplitter_DragCompleted(object sender, System.Windows.Controls.Primitives.DragCompletedEventArgs e)
+    {
+        var ls = _settings.LayoutSizes ??= new LayoutSizesSettings();
+        if (colSidebar.ActualWidth > 0) ls.SidebarWidth = Math.Round(colSidebar.ActualWidth, 0);
+        if (_logExpanded && rowLogDrawer.ActualHeight > 0) ls.LogDrawerHeight = Math.Round(rowLogDrawer.ActualHeight, 0);
+        if (rowPoliciesTop.ActualHeight > 0) ls.PoliciesTopHeight = Math.Round(rowPoliciesTop.ActualHeight, 0);
+        if (rowAppsTop.ActualHeight > 0) ls.AppsTopHeight = Math.Round(rowAppsTop.ActualHeight, 0);
+        if (rowTweaksTop.ActualHeight > 0) ls.TweaksTopHeight = Math.Round(rowTweaksTop.ActualHeight, 0);
+        if (rowSoftTop.ActualHeight > 0) ls.SoftTopHeight = Math.Round(rowSoftTop.ActualHeight, 0);
+        if (rowDrvUpdatesTop.ActualHeight > 0) ls.DrvUpdatesTopHeight = Math.Round(rowDrvUpdatesTop.ActualHeight, 0);
+        if (rowDrvDevicesTop.ActualHeight > 0) ls.DrvDevicesTopHeight = Math.Round(rowDrvDevicesTop.ActualHeight, 0);
+        if (rowDrvStoreTop.ActualHeight > 0) ls.DrvStoreTopHeight = Math.Round(rowDrvStoreTop.ActualHeight, 0);
+        if (colDrvOem.ActualWidth > 0 && colDrvSdio.ActualWidth > 0)
+            ls.DrvOemColRatio = Math.Round(colDrvOem.ActualWidth / colDrvSdio.ActualWidth, 2);
+        if (colCleanupGpu.ActualWidth > 0 && colCleanupFans.ActualWidth > 0)
+            ls.CleanupGpuColRatio = Math.Round(colCleanupGpu.ActualWidth / colCleanupFans.ActualWidth, 2);
+
+        BackupAndProfileService.SaveSettings(RuntimePaths.SettingsPath, _settings);
+    }
+
+    private void BtnResetLayoutSizes_Click(object sender, RoutedEventArgs e)
+    {
+        _settings.LayoutSizes = new LayoutSizesSettings();
+        _logExpanded = true;
+        brdLogContainer.Visibility = Visibility.Visible;
+        splitLogDrawer.Visibility = Visibility.Visible;
+        LoadLayoutSizesIntoUi();
+        txtToggleLog.Text = L.T("إخفاء السجل", "Hide Log");
+        iconToggleLog.Symbol = Wpf.Ui.Controls.SymbolRegular.ChevronDown20;
+        BackupAndProfileService.SaveSettings(RuntimePaths.SettingsPath, _settings);
+        AppendLog(L.T("[الواجهة] تمت استعادة الأحجام الافتراضية لجميع القوائم والصناديق.", "[Layout] Reset all panel and splitter sizes to defaults."));
     }
 
     // ==================== STARTUP & SHUTDOWN ====================
@@ -831,7 +960,9 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         {
             try
             {
-                if (focusHighlight.TargetTag == "drives_card")
+                if (focusHighlight.TargetTag == "drift_header")
+                    dgDrift.BringIntoView();
+                else if (focusHighlight.TargetTag == "drives_card")
                     cardDrivesStorage.BringIntoView();
                 else if (focusHighlight.TargetTag == "ram_booster_card")
                     cardRamBooster.BringIntoView();
@@ -1170,7 +1301,26 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     private void BtnToggleLog_Click(object sender, RoutedEventArgs e)
     {
         _logExpanded = !_logExpanded;
-        FluentMotion.AnimateConsoleDrawer(brdLogContainer, _logExpanded, 132.0);
+        if (_logExpanded)
+        {
+            double targetH = Math.Clamp(_settings.LayoutSizes?.LogDrawerHeight ?? 132.0, 64.0, 440.0);
+            brdLogContainer.Visibility = Visibility.Visible;
+            splitLogDrawer.Visibility = Visibility.Visible;
+            rowLogDrawer.MinHeight = 64;
+            rowLogDrawer.Height = new GridLength(targetH);
+        }
+        else
+        {
+            if (rowLogDrawer.ActualHeight >= 64)
+            {
+                _settings.LayoutSizes ??= new LayoutSizesSettings();
+                _settings.LayoutSizes.LogDrawerHeight = Math.Round(rowLogDrawer.ActualHeight, 0);
+            }
+            rowLogDrawer.MinHeight = 0;
+            rowLogDrawer.Height = new GridLength(0);
+            splitLogDrawer.Visibility = Visibility.Collapsed;
+            brdLogContainer.Visibility = Visibility.Collapsed;
+        }
         txtToggleLog.Text = _logExpanded
             ? L.T("إخفاء السجل", "Hide Log")
             : L.T("إظهار السجل", "Show Log");
@@ -1912,6 +2062,11 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         }
     }
 
+    private void CardSidebarLiveHealth_Click(object sender, MouseButtonEventArgs e)
+    {
+        BtnToggleHwOverlay_Click(sender, e);
+    }
+
     private void BtnToggleHwOverlay_Click(object sender, RoutedEventArgs e)
     {
         if (_hwOverlayWindow != null && _hwOverlayWindow.IsLoaded)
@@ -1926,8 +2081,8 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         _hwOverlayWindow.Show();
         _hwOverlayWindow.Activate();
         AppendLog(L.T(
-            "[مراقب FPS والعتاد] تم فتح النافذة المنبثقة — يمكنك تثبيتها بالأعلى (📌) أو تركها حرّة (📍) وسحبها لأي زاوية.",
-            "[FPS & Thermal HUD] Opened floating HUD — use 📌 to pin Always-on-Top or 📍 to unpin, and drag anywhere."));
+            "[عرض شاشة مراقبة FPS] تم فتح نافذة مراقبة الـ FPS والحرارة — يمكنك تثبيتها بالأعلى (📌) أو تركها حرّة (📍) وسحبها لأي زاوية.",
+            "[FPS Monitor HUD] Opened FPS & Thermal HUD — use 📌 to pin Always-on-Top or 📍 to unpin, and drag anywhere."));
     }
 
     // ==================== PAGE 0: POLICIES ====================
@@ -1960,11 +2115,11 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
     private async void BtnCheckDrift_Click(object sender, RoutedEventArgs e)
     {
-        await RunBusyAsync(L.T("جارٍ فحص حالة الأقفال الـ 12...", "Auditing all 12 policy locks..."), async () =>
+        await RunConcurrentScanAsync("drift", L.T("جارٍ فحص حالة الأقفال الـ 12...", "Auditing all 12 policy locks..."), async () =>
         {
             var drift = await Task.Run(EdgeAndPoliciesService.GetPolicyDriftStatus);
             PopulateDrift(drift);
-        });
+        }, btnCheckDrift);
     }
 
     private async void BtnRepairDrift_Click(object sender, RoutedEventArgs e)
@@ -2065,11 +2220,11 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
     private async void BtnRescanApps_Click(object sender, RoutedEventArgs e)
     {
-        await RunBusyAsync(L.T("جارٍ إعادة فحص التطبيقات المثبّتة...", "Rescanning installed apps..."), async () =>
+        await RunConcurrentScanAsync("apps_rescan", L.T("جارٍ إعادة فحص التطبيقات المثبّتة...", "Rescanning installed apps..."), async () =>
         {
             var scan = await Task.Run(() => AppxScannerService.ScanInstalledAppsAsync(RuntimePaths.AppsDbPath, AppendLog));
             PopulateApps(scan, autoSelectSafe: false);
-        });
+        }, btnRescanApps);
     }
 
     private void BtnSelectAllSafe_Click(object sender, RoutedEventArgs e)
@@ -2157,12 +2312,12 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
     private async void BtnDetectTweaks_Click(object sender, RoutedEventArgs e)
     {
-        await RunBusyAsync(L.T("جارٍ فحص التعديلات المطبّقة...", "Scanning applied tweaks..."), async () =>
+        await RunConcurrentScanAsync("tweaks_detect", L.T("جارٍ فحص التعديلات المطبّقة...", "Scanning applied tweaks..."), async () =>
         {
             var prev = new HashSet<string>(_tweaks.Where(t => t.Selected).Select(t => t.Id));
             var list = await Task.Run(() => SystemTweaksService.DetectAllTweaksAsync(false, prev));
             PopulateTweaks(list);
-        });
+        }, btnDetectTweaks);
     }
 
     private void BtnSelectRecommendedTweaks_Click(object sender, RoutedEventArgs e)
@@ -2431,7 +2586,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
     private async void BtnHealthSnapshot_Click(object sender, RoutedEventArgs e)
     {
-        await RunBusyAsync(L.T("جارٍ قراءة حساسات العتاد والأقراص الحية...", "Reading live hardware sensors & drives..."), async () =>
+        await RunConcurrentScanAsync("hw_snapshot", L.T("جارٍ قراءة حساسات العتاد والأقراص الحية...", "Reading live hardware sensors & drives..."), async () =>
         {
             var hw = await Task.Run(HardwareTelemetryService.CaptureSnapshot);
             UpdateHardwareDashboard(hw, pushSparklines: true);
@@ -2441,7 +2596,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             AppendLog(L.T(
                 $"[حساسات العتاد] CPU: {hw.CpuLoadPercent:F0}% ({cpuT}) | GPU: {gpuT} | الرام: {hw.UsedRamGB}/{hw.TotalRamGB} GB ({hw.RamPercent}%) | المراوح: {fans}",
                 $"[Hardware] CPU: {hw.CpuLoadPercent:F0}% ({cpuT}) | GPU: {gpuT} | RAM: {hw.UsedRamGB}/{hw.TotalRamGB} GB ({hw.RamPercent}%) | Fans: {fans}"));
-        });
+        }, btnRefreshHwNow);
     }
 
     private async void BtnSleepStudy_Click(object sender, RoutedEventArgs e)
@@ -2689,7 +2844,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     private async void BtnCheckUpdatesNow_Click(object sender, RoutedEventArgs e)
     {
         SaveUiSettingsToDisk();
-        await RunBusyAsync(L.T("جارٍ فحص التحديثات وقاعدة التطبيقات من GitHub...", "Checking GitHub for updates and Apps DB..."), async () =>
+        await RunConcurrentScanAsync("check_updates", L.T("جارٍ فحص التحديثات وقاعدة التطبيقات من GitHub...", "Checking GitHub for updates and Apps DB..."), async () =>
         {
             var upd = await UpdaterService.CheckUpdatesAsync(
                 App.AppVersion, _settings.GitHubRepo, _settings.GitHubBranch,
@@ -2697,7 +2852,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             if (upd.DbUpdated)
                 PopulateApps(await Task.Run(() => AppxScannerService.ScanInstalledAppsAsync(RuntimePaths.AppsDbPath, AppendLog)), autoSelectSafe: false);
             ShowUpdateBannerIfAvailable(upd);
-        });
+        }, btnCheckUpdatesNow);
     }
 
     private void BtnDismissUpdateBanner_Click(object sender, RoutedEventArgs e)

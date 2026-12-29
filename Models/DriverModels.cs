@@ -9,7 +9,9 @@ public enum DriverSourceType
     WuaOfficial,
     WuaOptional,
     MicrosoftCatalog,
-    NvidiaOfficial
+    NvidiaOfficial,
+    LenovoVantage,
+    LenovoSupport
 }
 
 public sealed class DriverUpdateItem : INotifyPropertyChanged
@@ -30,9 +32,12 @@ public sealed class DriverUpdateItem : INotifyPropertyChanged
     public string HardwareId { get; init; } = "";
     public string CatalogUpdateId { get; init; } = "";
     public string DownloadUrl { get; init; } = "";
+    public string ExpectedSha256 { get; init; } = "";
+    public string ReadmeUrl { get; init; } = "";
     public DriverSourceType Source { get; init; } = DriverSourceType.WuaOfficial;
     public bool IsMandatory { get; init; }
     public bool IsWhql { get; init; } = true;
+    public bool IsBiosOrFirmware { get; init; }
     public object? WuaUpdateObject { get; init; }
 
     public string SourceBadgeText => Source switch
@@ -41,12 +46,21 @@ public sealed class DriverUpdateItem : INotifyPropertyChanged
         DriverSourceType.WuaOptional => L.T("Windows Update (اختياري)", "Windows Update (Optional)"),
         DriverSourceType.MicrosoftCatalog => L.T("Microsoft Catalog (WHQL)", "Microsoft Catalog (WHQL)"),
         DriverSourceType.NvidiaOfficial => L.T("NVIDIA (رسمي)", "NVIDIA (Official)"),
+        DriverSourceType.LenovoVantage => L.T("Lenovo Vantage (رسمي)", "Lenovo Vantage (Official)"),
+        DriverSourceType.LenovoSupport => L.T("Lenovo PC Support (رسمي)", "Lenovo PC Support (Official)"),
         _ => Source.ToString()
     };
 
-    public string TypeBadgeText => IsWhql
-        ? L.T("موقّع WHQL", "WHQL Signed")
-        : L.T("مراجعة", "Check");
+    public string TypeBadgeText
+    {
+        get
+        {
+            if (IsBiosOrFirmware) return L.T("⚠️ BIOS/Firmware", "⚠️ BIOS/Firmware");
+            return IsWhql
+                ? L.T("موقّع WHQL / رسمي", "WHQL / Official")
+                : L.T("مراجعة", "Check");
+        }
+    }
 
     public void NotifyLanguageChanged()
     {
@@ -155,6 +169,7 @@ public sealed class GpuOemProfile
     public string Model { get; init; } = "";
     public string BaseBoardManufacturer { get; init; } = "";
     public string BaseBoardProduct { get; init; } = "";
+    public string LenovoMachineType { get; init; } = "";
     public string OemSupportUrl { get; init; } = "";
     public string ChipsetUrl { get; init; } = "";
     public List<DetectedGpuDriverInfo> Gpus { get; init; } = new();

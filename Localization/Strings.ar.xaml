@@ -6,8 +6,9 @@
     <sys:String x:Key="S_BrandTitle">منظّف ويندوز 11</sys:String>
     <sys:String x:Key="S_InsiderBadge">حماية Windows Insider مفعّلة</sys:String>
     <sys:String x:Key="S_BtnQuickUniGet">📦 مدير البرامج والتحديثات</sys:String>
-    <sys:String x:Key="S_BtnFloatingHud">🎮 نافذة FPS والحرارة المنبثقة</sys:String>
-    <sys:String x:Key="S_BtnFloatingHudShort">🎮 شاشة FPS عالوش</sys:String>
+    <sys:String x:Key="S_BtnFloatingHud">🎮 عرض شاشة مراقبة FPS</sys:String>
+    <sys:String x:Key="S_BtnFloatingHudShort">🎮 عرض شاشة مراقبة FPS</sys:String>
+    <sys:String x:Key="S_SidebarHealthHudHint">اضغط لفتح/إغلاق عرض شاشة مراقبة FPS</sys:String>
     <sys:String x:Key="S_NavSecCore">🛡️ التنظيف وضبط النظام</sys:String>
     <sys:String x:Key="S_NavSecTools">⚡ العتاد، البرامج والسحابة</sys:String>
     <sys:String x:Key="S_BtnToggleTheme">المظهر</sys:String>
@@ -279,4 +280,8 @@
     <sys:String x:Key="S_DrvBackupDesc">يصدّر كل تعريفات النظام الحالية إلى مجلد مرتّب (مع backup_info.json) لتستعيدها بضغطة واحدة بعد الفرمتة حتى لو لم يتوفر تعريف الشبكة أو الإنترنت!</sys:String>
     <sys:String x:Key="S_DrvStoreTitle">🧹 تنظيف حزم DriverStore القديمة بأمان تام</sys:String>
     <sys:String x:Key="S_DrvStoreDesc">يحمي تلقائياً جميع التعريفات المستخدمة حالياً وBootCritical بالإضافة لأحدث نسختين (للقدرة على التراجع Rollback). يحذف فقط النسخ الأقدم الثالثة وما بعد بدون /force.</sys:String>
+    <!-- v14.2.0: Splitters, RAM Report & Lenovo Vantage -->
+    <sys:String x:Key="S_BtnResetLayout">↔️ استعادة أحجام القوائم</sys:String>
+    <sys:String x:Key="S_BtnDrvVantageScan">💻 فحص Lenovo Vantage</sys:String>
+    <sys:String x:Key="S_BtnLastRamReport">📋 آخر تقرير للرام</sys:String>
 </ResourceDictionary>

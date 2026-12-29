@@ -1,4 +1,4 @@
-# Install_Online.ps1 - Online Launcher for Win11Cleaner v14.1.0 (C# Self-Contained EXE)
+# Install_Online.ps1 - Online Launcher for Win11Cleaner v14.2.0 (C# Self-Contained EXE)
 # Author: Mohamad Saad (maahmd@gmail.com)
 # Usage after fresh Windows install:
 #   irm "https://raw.githubusercontent.com/maahmd/Win11_PostFormat_Cleaner_v13_CS/main/Install_Online.ps1" | iex
@@ -9,9 +9,9 @@ Write-Host ""
 Write-Host "==============================================================" -ForegroundColor Cyan
 Write-Host "  Win11 Post-Format Cleaner - Online Launcher (by Mohamad Saad)" -ForegroundColor Cyan
 Write-Host "==============================================================" -ForegroundColor Cyan
-Write-Host "  [1] Official Installer (Setup_Win11Cleaner.exe)" -ForegroundColor Green
+Write-Host "  [1] Official Setup (Windows11_Cleaner_Setup_v*.exe)" -ForegroundColor Green
 Write-Host "      Recommended - Arabic / English, installs to Program Files" -ForegroundColor Gray
-Write-Host "  [2] Portable Mode (Win11Cleaner.exe)" -ForegroundColor Yellow
+Write-Host "  [2] Portable Edition (Windows11_Cleaner_Portable_v*.exe)" -ForegroundColor Yellow
 Write-Host "      Desktop folder, no install required" -ForegroundColor Gray
 Write-Host ""
 
@@ -38,7 +38,7 @@ try {
 
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $ProgressPreference = 'SilentlyContinue'
-$headers = @{ "User-Agent" = "Win11Cleaner-Bootstrap/14.1.0" }
+$headers = @{ "User-Agent" = "Win11Cleaner-Bootstrap/14.2.0" }
 
 function Invoke-WithRetry {
     param([scriptblock]$Action, [string]$Label, [int]$MaxAttempts = 10)
@@ -60,21 +60,28 @@ $rel = Invoke-WithRetry -Label "fetching release metadata" -Action {
 }
 
 if ($choice -eq "1") {
-    $assetName = "Setup_Win11Cleaner.exe"
-    $destExe   = Join-Path $env:TEMP "Setup_Win11Cleaner_$($rel.tag_name).exe"
+    $targetAsset = $rel.assets | Where-Object { $_.name -like "*Setup*.exe" } | Select-Object -First 1
+    if (-not $targetAsset) {
+        throw "Setup installer EXE was not found in release $($rel.tag_name)!"
+    }
+    $assetName = $targetAsset.name
+    $destExe   = Join-Path $env:TEMP $assetName
 } else {
-    $assetName  = "Win11Cleaner.exe"
+    $targetAsset = $rel.assets | Where-Object { $_.name -like "*Portable*.exe" } | Select-Object -First 1
+    if (-not $targetAsset) {
+        $targetAsset = $rel.assets | Where-Object { $_.name -like "*.exe" -and $_.name -notlike "*Setup*" } | Select-Object -First 1
+    }
+    if (-not $targetAsset) {
+        throw "Portable EXE was not found in release $($rel.tag_name)!"
+    }
+    $assetName  = $targetAsset.name
     $InstallDir = Join-Path $env:USERPROFILE "Desktop\Win11_PostFormat_Suite"
     New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
     $destExe    = Join-Path $InstallDir "Win11Cleaner.exe"
 }
 $partExe = "$destExe.part"
 
-$targetAsset = $rel.assets | Where-Object { $_.name -eq $assetName } | Select-Object -First 1
-$shaAsset    = $rel.assets | Where-Object { $_.name -eq "SHA256SUMS.txt" } | Select-Object -First 1
-if (-not $targetAsset) {
-    throw "$assetName was not found in release $($rel.tag_name)!"
-}
+$shaAsset = $rel.assets | Where-Object { $_.name -eq "SHA256SUMS.txt" } | Select-Object -First 1
 
 $curlExe = Join-Path $env:SystemRoot "System32\curl.exe"
 if (-not (Test-Path $curlExe)) {
@@ -103,7 +110,7 @@ for ($integrityTry = 1; $integrityTry -le 2; $integrityTry++) {
         $attempt = 0
         while ($true) {
             $attempt++
-            & $curlExe -L -C - --http1.1 --connect-timeout 30 --speed-limit 512 --speed-time 45 --progress-bar -A "Win11Cleaner-Bootstrap/14.1.0" -o $partExe $targetAsset.browser_download_url
+            & $curlExe -L -C - --http1.1 --connect-timeout 30 --speed-limit 512 --speed-time 45 --progress-bar -A "Win11Cleaner-Bootstrap/14.2.0" -o $partExe $targetAsset.browser_download_url
             $code = $LASTEXITCODE
             if ($code -eq 0) { break }
             if ($code -eq 33) {

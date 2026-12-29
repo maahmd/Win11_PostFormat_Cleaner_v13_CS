@@ -58,6 +58,70 @@ public static class ReleaseHighlightsCatalog
     {
         new()
         {
+            Id = "feat_lenovo_vantage_fans_14_2",
+            IntroducedInVersion = "14.2.0",
+            PageIndex = 6,
+            TargetTag = "drivers_oem_card",
+            Icon = SymbolRegular.Toolbox24,
+            GlowHex = "#06B6D4",
+            TitleAr = "كتالوج Lenovo Vantage الرسمي + قراءة مراوح اللابتوب (Lenovo Legion / ASUS) عبر WMI",
+            TitleEn = "Official Lenovo Vantage OEM Catalog + Laptop WMI Fan Telemetry (Lenovo Legion / ASUS)",
+            ShortChipAr = "💻 Lenovo Vantage والمراوح",
+            ShortChipEn = "💻 Lenovo Vantage & Fans",
+            DescAr = "يكتشف رمز MTM للابتوب Lenovo ويجلب تحديثات Lenovo Vantage / PC Support الرسمية مع تحقق SHA-256 والتوقيع الرقمي وحماية BIOS، ويقرأ سرعة مراوح المعالج وكرت الشاشة مباشرةً من WMI EC حتى في وضع السكون (0 RPM).",
+            DescEn = "Detects Lenovo MTM codes to fetch official Vantage / PC Support driver packages with SHA-256 & Authenticode verification and BIOS safeguards, plus direct WMI EC fan RPM reads (including 0 RPM quiet mode) for Lenovo Legion & ASUS.",
+            HighlightOnFreshUpgrade = true
+        },
+        new()
+        {
+            Id = "feat_context_menus_concurrent_14_2",
+            IntroducedInVersion = "14.2.0",
+            PageIndex = 4,
+            TargetTag = "software_manager_hero",
+            Icon = SymbolRegular.CursorHover24,
+            GlowHex = "#3B82F6",
+            TitleAr = "قوائم زر الماوس الأيمن الشاملة + الفحص المتوازي لعدة تبويبات معاً",
+            TitleEn = "Global Right-Click Context Menus + Concurrent Multi-Tab Scanning",
+            ShortChipAr = "🖱️ زر اليمين + فحص متوازي",
+            ShortChipEn = "🖱️ Context Menus + Parallel",
+            DescAr = "انقر بزر الماوس الأيمن على أي سطر في جميع جداول البرنامج الـ 9 لتنفيذ أوامر فورية (تحديث، إزالة عميقة، بحث Catalog بمعرّف القطعة، نسخ المعرّف...)، وافحص البرامج والتعريفات والتعديلات بالتوازي في نفس اللحظة دون تجميد.",
+            DescEn = "Right-click any row across all 9 DataGrids for instant single-item actions (update, deep uninstall, Catalog HWID search, copy ID, etc.), and run Apps, Drivers, Catalog & Drift scans concurrently without blocking other tabs.",
+            HighlightOnFreshUpgrade = true
+        },
+        new()
+        {
+            Id = "feat_resizable_splitters_14_2",
+            IntroducedInVersion = "14.2.0",
+            PageIndex = 0,
+            TargetTag = "drift_header",
+            Icon = SymbolRegular.PanelLeftExpand24,
+            GlowHex = "#8B5CF6",
+            TitleAr = "مقابض سحب مرنة لتغيير أحجام جميع القوائم والصناديق مع حفظ تلقائي",
+            TitleEn = "Resizable Splitters Across All Panels & Lists with Auto-Save",
+            ShortChipAr = "↕️ تحكم مرن بالأحجام",
+            ShortChipEn = "↕️ Resizable Panels",
+            DescAr = "اسحب الفواصل بين الشريط الجانبي والصفحات وسجل العمليات وداخل كل تبويب (كاشف التراجع، التطبيقات، التعديلات، العتاد، البرامج، والتعريفات) لتوسيع أي قائمة كما تحب، مع حفظ المقاسات تلقائياً وزر استعادة المقاسات الافتراضية.",
+            DescEn = "Drag splitters on the sidebar, log drawer, and inside every page (Drift, Apps, Tweaks, Hardware, Software, Drivers) to resize lists freely — persisted automatically with a 1-click Reset Layout button.",
+            HighlightOnFreshUpgrade = true
+        },
+        new()
+        {
+            Id = "feat_ram_detailed_report_14_2",
+            IntroducedInVersion = "14.2.0",
+            PageIndex = 3,
+            TargetTag = "ram_booster_card",
+            Icon = SymbolRegular.Ram20,
+            GlowHex = "#10B981",
+            TitleAr = "تقرير تحرير الرام التفصيلي + فتح شاشة مراقبة FPS من بطاقة الشريط الجانبي مباشرةً",
+            TitleEn = "Detailed RAM Cleanup Report + Clickable Sidebar Health Card for FPS HUD",
+            ShortChipAr = "⚡ تقرير الرام + شاشة FPS",
+            ShortChipEn = "⚡ RAM Report + FPS Card",
+            DescAr = "يعرض بعد كل تحرير رام نافذة تفصيلية توضّح ما تم تحريره لكل برنامج (قبل ← بعد) والذاكرة المحرّرة من Standby وعدد البرامج المغلقة قسرياً (0 دائماً!) والتطبيقات المحمية — مع تحويل بطاقة «مراقبة النظام الحية» الجانبية إلى زر مباشر لفتح شاشة مراقبة FPS.",
+            DescEn = "Displays a full breakdown dialog after every RAM boost (per-process before → after MB freed, Standby estimate, 0 force-closed apps, protected apps), and turns the sidebar Live System Telemetry card into a 1-click FPS HUD toggle.",
+            HighlightOnFreshUpgrade = true
+        },
+        new()
+        {
             Id = "feat_safe_driver_manager_14_1",
             IntroducedInVersion = "14.1.0",
             PageIndex = 6,
@@ -176,7 +240,7 @@ public static class ReleaseHighlightsCatalog
             TargetTag = "hw_hero",
             Icon = SymbolRegular.Games24,
             GlowHex = "#06B6D4",
-            TitleAr = "نافذة مراقبة الـ FPS والحرارة المنبثقة عالوش (قابلة للتثبيت 📌 وآمنة 100% مع أنظمة Anti-Cheat)",
+            TitleAr = "نافذة مراقبة الـ FPS والحرارة المنبثقة (قابلة للتثبيت 📌 وآمنة 100% مع أنظمة Anti-Cheat)",
             TitleEn = "Pinnable Floating Game FPS & Thermal Overlay HUD (100% Anti-Cheat Safe via Windows ETW)",
             ShortChipAr = "🎮 شاشة FPS والحرارة المنبثقة",
             ShortChipEn = "🎮 Floating FPS & Thermal HUD",

@@ -13,7 +13,7 @@ namespace Win11Cleaner.UI;
 
 /// <summary>
 /// Floating Glassmorphic Hardware &amp; Game FPS Mini-HUD Popup Window ("نافذة مراقبة العتاد والـ FPS المنبثقة").
-/// - Pinnable / Unpinnable Always-on-Top toggle (📌 مثبّت عالوش &lt;-&gt; 📍 حرّ)
+/// - Pinnable / Unpinnable Always-on-Top toggle (📌 مثبّت بالأعلى &lt;-&gt; 📍 حرّ)
 /// - Compact 1-line Gaming Pill mode vs. Detailed 2x2 Thermal &amp; FPS HUD mode
 /// - Translucent opacity toggle (92% / 78% / 62%)
 /// - 1-click Quick Free RAM button
@@ -281,7 +281,7 @@ public sealed class HardwareOverlayWindow : Window
         _btnPin.Foreground = Topmost ? BrushHex("#BAE6FD") : BrushHex("#CBD5E1");
         _btnPin.ToolTip = Topmost
             ? L.T("مثبّت دائماً فوق النوافذ والألعاب (اضغط لإلغاء التثبيت)", "Pinned Always-on-Top (click to unpin)")
-            : L.T("غير مثبّت (اضغط لتثبيته فوق كل النوافذ عالوش)", "Unpinned (click to pin Always-on-Top)");
+            : L.T("غير مثبّت (اضغط لتثبيته فوق كل النوافذ)", "Unpinned (click to pin Always-on-Top)");
         _outerShell.BorderBrush = Topmost ? BrushHex("#8838BDF8") : BrushHex("#38FFFFFF");
     }
 

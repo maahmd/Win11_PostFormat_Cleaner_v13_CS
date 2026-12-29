@@ -3,7 +3,7 @@
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  xmlns:localui="clr-namespace:Win11Cleaner.UI"
-                 Title="Win11 Post-Format Cleaner — v14.1.0 | Mohamad Saad"
+                 Title="Win11 Post-Format Cleaner — v14.2.0 | Mohamad Saad"
                  Icon="Assets/app.ico"
                  Height="900" Width="1260" MinHeight="740" MinWidth="1060"
                  WindowStartupLocation="CenterScreen"
@@ -265,6 +265,68 @@
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtle}"/>
         </Style>
+        <!-- ==================== FLUENT RESIZABLE GRIDSPLITTER STYLES ==================== -->
+        <Style x:Key="FluentGridSplitterH" TargetType="GridSplitter">
+            <Setter Property="Height" Value="8"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="ResizeDirection" Value="Rows"/>
+            <Setter Property="ResizeBehavior" Value="PreviousAndNext"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Cursor" Value="SizeNS"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="GridSplitter">
+                        <Border Background="{TemplateBinding Background}" Padding="0,2">
+                            <Border x:Name="grip" Height="3" Width="56" CornerRadius="1.5"
+                                    Background="{DynamicResource BorderCard}"
+                                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="grip" Property="Background" Value="{DynamicResource AccentBright}"/>
+                                <Setter TargetName="grip" Property="Width" Value="96"/>
+                            </Trigger>
+                            <Trigger Property="IsDragging" Value="True">
+                                <Setter TargetName="grip" Property="Background" Value="{DynamicResource AccentBrush}"/>
+                                <Setter TargetName="grip" Property="Width" Value="132"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="FluentGridSplitterV" TargetType="GridSplitter">
+            <Setter Property="Width" Value="10"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="VerticalAlignment" Value="Stretch"/>
+            <Setter Property="ResizeDirection" Value="Columns"/>
+            <Setter Property="ResizeBehavior" Value="PreviousAndNext"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Cursor" Value="SizeWE"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="GridSplitter">
+                        <Border Background="{TemplateBinding Background}" Padding="3,0">
+                            <Border x:Name="grip" Width="3" Height="48" CornerRadius="1.5"
+                                    Background="{DynamicResource BorderCard}"
+                                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="grip" Property="Background" Value="{DynamicResource AccentBright}"/>
+                                <Setter TargetName="grip" Property="Height" Value="88"/>
+                            </Trigger>
+                            <Trigger Property="IsDragging" Value="True">
+                                <Setter TargetName="grip" Property="Background" Value="{DynamicResource AccentBrush}"/>
+                                <Setter TargetName="grip" Property="Height" Value="120"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
     <Grid>
@@ -275,7 +337,7 @@
 
         <!-- Native Windows 11 Mica TitleBar with Custom App Shield Icon -->
         <ui:TitleBar x:Name="mainTitleBar" Grid.Row="0"
-                     Title="Win11 Post-Format Cleaner — v14.1.0 | Mohamad Saad"
+                     Title="Win11 Post-Format Cleaner — v14.2.0 | Mohamad Saad"
                      ShowMinimize="True" ShowMaximize="True" ShowClose="True"
                      Height="38">
             <ui:TitleBar.Icon>
@@ -285,8 +347,9 @@
 
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="268"/>
-                <ColumnDefinition Width="*"/>
+                <ColumnDefinition x:Name="colSidebar" Width="268" MinWidth="210" MaxWidth="420"/>
+                <ColumnDefinition Width="8"/>
+                <ColumnDefinition Width="*" MinWidth="620"/>
             </Grid.ColumnDefinitions>
 
             <!-- ==================== NAVIGATION RAIL ==================== -->
@@ -304,7 +367,7 @@
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="{DynamicResource S_BrandTitle}" FontSize="16.5" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}"/>
                                 <Border Background="{DynamicResource BadgeBg}" CornerRadius="5" Padding="6,2" Margin="0,3,0,0" HorizontalAlignment="Left">
-                                    <TextBlock x:Name="txtSidebarVer" Text="v14.1.0" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BadgeFg}"/>
+                                    <TextBlock x:Name="txtSidebarVer" Text="v14.2.0" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BadgeFg}"/>
                                 </Border>
                             </StackPanel>
                         </StackPanel>
@@ -320,8 +383,15 @@
 
                     <!-- Bottom Telemetry, Controls & Developer Signature -->
                     <StackPanel DockPanel.Dock="Bottom" Margin="12,8,12,12">
-                        <!-- Mini Live System Telemetry Spotlight Card -->
-                        <localui:FluentCard Padding="11,9" Margin="0,0,0,8" CornerRadius="10" AccentGlowColor="#3B82F6">
+                        <!-- Clickable Live System Telemetry Spotlight Card (Toggles FPS Monitor HUD) -->
+                        <localui:FluentCard x:Name="cardSidebarLiveHealth"
+                                            Padding="11,9" Margin="0,0,0,8" CornerRadius="10"
+                                            AccentGlowColor="#3B82F6"
+                                            Cursor="Hand"
+                                            EnableHoverLift="True"
+                                            EnableClickRipple="True"
+                                            ToolTip="{DynamicResource S_SidebarHealthHudHint}"
+                                            MouseLeftButtonUp="CardSidebarLiveHealth_Click">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,5">
                                     <ui:SymbolIcon Symbol="Gauge24" FontSize="14" Foreground="{DynamicResource AccentBright}" DockPanel.Dock="Left" Margin="0,0,6,0" VerticalAlignment="Center"/>
@@ -331,17 +401,15 @@
                                 <TextBlock x:Name="txtRamMiniHeader" Text="—" FontSize="11" Foreground="{DynamicResource FgSecondary}" Margin="0,3,0,2" TextWrapping="Wrap"/>
                                 <TextBlock x:Name="txtThermalMiniHeader" Text="..." FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentBright}" Margin="0,0,0,5" TextWrapping="Wrap" FlowDirection="LeftToRight" HorizontalAlignment="Left"/>
                                 <ProgressBar x:Name="pbMiniRam" Height="5" Minimum="0" Maximum="100" Value="0"/>
+                                <Border Background="{DynamicResource BadgeBg}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="0.6"
+                                        CornerRadius="6" Padding="7,3" Margin="0,7,0,0" HorizontalAlignment="Stretch">
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                        <ui:SymbolIcon Symbol="Games24" FontSize="12" Foreground="{DynamicResource AccentBright}" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{DynamicResource S_BtnFloatingHudShort}" FontSize="10.8" FontWeight="Bold" Foreground="{DynamicResource BadgeFg}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </Border>
                             </StackPanel>
                         </localui:FluentCard>
-
-                        <!-- Floating Game FPS & Thermal HUD Quick Toggle -->
-                        <ui:Button x:Name="btnToggleHwOverlaySidebar"
-                                   Icon="{ui:SymbolIcon Games24}"
-                                   Content="{DynamicResource S_BtnFloatingHudShort}"
-                                   Appearance="Primary"
-                                   HorizontalAlignment="Stretch"
-                                   Margin="0,0,0,7"
-                                   Click="BtnToggleHwOverlay_Click"/>
 
                         <!-- Preserved hidden reference for SetBusy compatibility -->
                         <ui:Button x:Name="btnQuickUniGetHeader"
@@ -530,13 +598,15 @@
                 </DockPanel>
             </Border>
 
+            <GridSplitter x:Name="splitSidebar" Grid.Column="1" Style="{StaticResource FluentGridSplitterV}" Width="8" DragCompleted="LayoutSplitter_DragCompleted"/>
+
             <!-- ==================== MAIN CONTENT AREA ==================== -->
-            <Grid Grid.Column="1" Margin="20,14,20,14">
+            <Grid Grid.Column="2" Margin="14,14,20,14">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="*" MinHeight="220"/>
                     <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
+                    <RowDefinition x:Name="rowLogDrawer" Height="132" MinHeight="64" MaxHeight="440"/>
                 </Grid.RowDefinitions>
 
                 <!-- Dynamic Top Notification Stack: Update Available + Post-Update What's New + First-Visit Tab Spotlight -->
@@ -670,16 +740,22 @@
                     </localui:FluentCard>
                 </StackPanel>
 
-                <!-- 5 Native Animated Pages -->
+                <!-- Pages Host + Live Status Bar (Above Log Console Splitter) -->
                 <Grid Grid.Row="1">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <!-- 7 Native Animated Pages -->
+                    <Grid Grid.Row="0">
 
                     <!-- ==================== PAGE 0: Edge, Core Locks & Drift Detection ==================== -->
                     <Grid x:Name="pagePolicies" Visibility="Visible">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
+                            <RowDefinition x:Name="rowPoliciesTop" Height="285" MinHeight="110" MaxHeight="520"/>
                             <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="*" MinHeight="130"/>
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
 
@@ -704,8 +780,9 @@
                                        Click="BtnApplyPoliciesOnly_Click"/>
                         </Grid>
 
-                        <!-- Policies Spotlight Card -->
-                        <localui:FluentCard Grid.Row="1" Padding="16,13" Margin="0,0,0,13" AccentGlowColor="#EF4444">
+                        <!-- Policies Spotlight Card (Resizable via splitter below) -->
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <localui:FluentCard Padding="16,13" Margin="0,0,2,2" AccentGlowColor="#EF4444">
                             <StackPanel>
                                 <Border Background="{DynamicResource BgCardInset}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1"
                                         CornerRadius="8" Padding="10,6" Margin="0,0,0,10">
@@ -762,9 +839,17 @@
                                 </Grid>
                             </StackPanel>
                         </localui:FluentCard>
+                        </ScrollViewer>
 
+                        <GridSplitter x:Name="splitPolicies" Grid.Row="2" Style="{StaticResource FluentGridSplitterH}" DragCompleted="LayoutSplitter_DragCompleted"/>
+
+                        <Grid Grid.Row="3">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
                         <!-- Drift Section Bar -->
-                        <Grid Grid.Row="2" Margin="0,0,0,8">
+                        <Grid Grid.Row="0" Margin="0,2,0,8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
@@ -784,11 +869,12 @@
                         </Grid>
 
                         <!-- Drift Table -->
-                        <Border Grid.Row="3" Background="{DynamicResource BgCard}" CornerRadius="11" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" ClipToBounds="True">
+                        <Border Grid.Row="1" Background="{DynamicResource BgCard}" CornerRadius="11" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" ClipToBounds="True">
                             <DataGrid x:Name="dgDrift" Style="{StaticResource FluentDataGridBase}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False">
                                 <DataGrid.RowStyle>
                                     <Style TargetType="DataGridRow">
                                         <Setter Property="Cursor" Value="Arrow"/>
+                                        <EventSetter Event="PreviewMouseRightButtonDown" Handler="DgRow_PreviewMouseRightButtonDown"/>
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding StatusCode}" Value="OK">
                                                 <Setter Property="Background" Value="{DynamicResource RowOkBg}"/>
@@ -817,6 +903,8 @@
                             </DataGrid>
                         </Border>
 
+                        </Grid>
+
                         <TextBlock Grid.Row="4" Text="{DynamicResource S_PolFooterNote}" Foreground="{DynamicResource FgSecondary}" FontSize="11.5" Margin="2,8,2,0" TextWrapping="Wrap"/>
                     </Grid>
 
@@ -824,8 +912,9 @@
                     <Grid x:Name="pageApps" Visibility="Collapsed">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
+                            <RowDefinition x:Name="rowAppsTop" Height="76" MinHeight="50" MaxHeight="240"/>
                             <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="*" MinHeight="140"/>
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
 
@@ -849,7 +938,8 @@
                                        Click="BtnUninstallAppsOnly_Click"/>
                         </Grid>
 
-                        <localui:FluentCard Grid.Row="1" Padding="12,10,12,4" CornerRadius="10" Margin="0,0,0,10" AccentGlowColor="#3B82F6">
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <localui:FluentCard Padding="12,10,12,4" CornerRadius="10" Margin="0,0,2,2" AccentGlowColor="#3B82F6">
                             <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <ui:TextBox x:Name="txtAppSearch"
                                             Icon="{ui:SymbolIcon SearchSquare20}"
@@ -869,13 +959,17 @@
                                 <ui:Button x:Name="btnClearApps" Icon="{ui:SymbolIcon DismissCircle20}" Content="{DynamicResource S_BtnClearApps}" Margin="0,0,0,6" Click="BtnClearApps_Click"/>
                             </WrapPanel>
                         </localui:FluentCard>
+                        </ScrollViewer>
 
-                        <Border Grid.Row="2" Background="{DynamicResource BgCard}" CornerRadius="11" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" ClipToBounds="True">
+                        <GridSplitter x:Name="splitApps" Grid.Row="2" Style="{StaticResource FluentGridSplitterH}" DragCompleted="LayoutSplitter_DragCompleted"/>
+
+                        <Border Grid.Row="3" Background="{DynamicResource BgCard}" CornerRadius="11" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" ClipToBounds="True">
                             <DataGrid x:Name="dgApps" Style="{StaticResource FluentDataGridBase}" AutoGenerateColumns="False" CanUserAddRows="False">
                                 <DataGrid.RowStyle>
                                     <Style TargetType="DataGridRow">
                                         <Setter Property="Cursor" Value="Hand"/>
                                         <EventSetter Event="PreviewMouseLeftButtonDown" Handler="DgSelectableRow_PreviewMouseLeftButtonDown"/>
+                                        <EventSetter Event="PreviewMouseRightButtonDown" Handler="DgRow_PreviewMouseRightButtonDown"/>
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding RiskCode}" Value="SAFE">
                                                 <Setter Property="Background" Value="{DynamicResource RowOkBg}"/>
@@ -917,7 +1011,7 @@
                             </DataGrid>
                         </Border>
 
-                        <Border Grid.Row="3" Background="{DynamicResource BgCardInset}" CornerRadius="8" Padding="12,6" Margin="0,8,0,0" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1">
+                        <Border Grid.Row="4" Background="{DynamicResource BgCardInset}" CornerRadius="8" Padding="12,6" Margin="0,8,0,0" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1">
                             <TextBlock x:Name="txtAppsStats" Text="..." Foreground="{DynamicResource FgSecondary}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"/>
                         </Border>
                     </Grid>
@@ -926,8 +1020,9 @@
                     <Grid x:Name="pageTweaks" Visibility="Collapsed">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
+                            <RowDefinition x:Name="rowTweaksTop" Height="118" MinHeight="64" MaxHeight="320"/>
                             <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="*" MinHeight="140"/>
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
 
@@ -951,7 +1046,8 @@
                                        Click="BtnApplyTweaksOnly_Click"/>
                         </Grid>
 
-                        <localui:FluentCard x:Name="cardTweaksToolbar" Grid.Row="1" Padding="12,10,12,8" CornerRadius="10" Margin="0,0,0,10" AccentGlowColor="#10B981">
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <localui:FluentCard x:Name="cardTweaksToolbar" Padding="12,10,12,8" CornerRadius="10" Margin="0,0,2,2" AccentGlowColor="#10B981">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,2">
                                     <Border x:Name="brdNewPillTweaksBar" DockPanel.Dock="Right" Visibility="Collapsed"
@@ -995,13 +1091,17 @@
                                 </Border>
                             </StackPanel>
                         </localui:FluentCard>
+                        </ScrollViewer>
 
-                        <Border Grid.Row="2" Background="{DynamicResource BgCard}" CornerRadius="11" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" ClipToBounds="True">
+                        <GridSplitter x:Name="splitTweaks" Grid.Row="2" Style="{StaticResource FluentGridSplitterH}" DragCompleted="LayoutSplitter_DragCompleted"/>
+
+                        <Border Grid.Row="3" Background="{DynamicResource BgCard}" CornerRadius="11" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" ClipToBounds="True">
                             <DataGrid x:Name="dgTweaks" Style="{StaticResource FluentDataGridBase}" AutoGenerateColumns="False" CanUserAddRows="False">
                                 <DataGrid.RowStyle>
                                     <Style TargetType="DataGridRow">
                                         <Setter Property="Cursor" Value="Hand"/>
                                         <EventSetter Event="PreviewMouseLeftButtonDown" Handler="DgSelectableRow_PreviewMouseLeftButtonDown"/>
+                                        <EventSetter Event="PreviewMouseRightButtonDown" Handler="DgRow_PreviewMouseRightButtonDown"/>
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsApplied}" Value="True">
                                                 <Setter Property="Background" Value="{DynamicResource RowOkBg}"/>
@@ -1035,7 +1135,7 @@
                             </DataGrid>
                         </Border>
 
-                        <Border Grid.Row="3" Background="{DynamicResource BgCardInset}" CornerRadius="8" Padding="12,6" Margin="0,8,0,0" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1">
+                        <Border Grid.Row="4" Background="{DynamicResource BgCardInset}" CornerRadius="8" Padding="12,6" Margin="0,8,0,0" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1">
                             <TextBlock x:Name="txtTweaksStats" Text="..." Foreground="{DynamicResource FgSecondary}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"/>
                         </Border>
                     </Grid>
@@ -1059,12 +1159,6 @@
                                         <TextBlock Text="{DynamicResource S_CleanSubtitle}" Foreground="{DynamicResource FgSecondary}" FontSize="12.5" Margin="0,2,0,0" TextWrapping="Wrap"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <ui:Button x:Name="btnToggleHwOverlayPage"
-                                                   Icon="{ui:SymbolIcon Games24}"
-                                                   Content="{DynamicResource S_BtnFloatingHud}"
-                                                   Appearance="Primary"
-                                                   Margin="0,0,8,0"
-                                                   Click="BtnToggleHwOverlay_Click"/>
                                         <ui:ToggleSwitch x:Name="chkLiveHwPolling" IsChecked="True" Margin="0,0,10,0" VerticalAlignment="Center"
                                                          Content="{DynamicResource S_HwLivePolling}"
                                                          Checked="ChkLiveHwPolling_Changed" Unchecked="ChkLiveHwPolling_Changed"/>
@@ -1203,13 +1297,14 @@
                                     </localui:FluentCard>
                                 </UniformGrid>
 
-                                <!-- Detailed GPUs + Cooling Fans Strip -->
+                                <!-- Detailed GPUs + Cooling Fans Strip (Resizable via vertical splitter) -->
                                 <Grid x:Name="grdGpusAndFans" Margin="0,0,0,12">
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition x:Name="colCleanupGpu" Width="1.35*" MinWidth="220"/>
                                         <ColumnDefinition Width="12"/>
-                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition x:Name="colCleanupFans" Width="*" MinWidth="180"/>
                                     </Grid.ColumnDefinitions>
+                                    <GridSplitter x:Name="splitCleanupGpuFans" Grid.Column="1" Style="{StaticResource FluentGridSplitterV}" DragCompleted="LayoutSplitter_DragCompleted"/>
 
                                     <!-- All Detected GPUs Card -->
                                     <localui:FluentCard x:Name="cardGpusDetail" Grid.Column="0" Padding="14,12" AccentGlowColor="#8B5CF6">
@@ -1306,9 +1401,14 @@
                                                     CornerRadius="8" Padding="8,3" Margin="0,0,8,0" VerticalAlignment="Center">
                                                 <TextBlock Text="{DynamicResource S_BadgeNewShort}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource PurpleFg}"/>
                                             </Border>
-                                            <ui:Button x:Name="btnFreeRamNow" Grid.Column="3" Icon="{ui:SymbolIcon Flash24}"
-                                                       Content="{DynamicResource S_BtnFreeRamNow}" Appearance="Success"
-                                                       VerticalAlignment="Center" Click="BtnFreeRamNow_Click"/>
+                                            <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <ui:Button x:Name="btnRamLastReport" Icon="{ui:SymbolIcon DocumentText20}"
+                                                           Content="{DynamicResource S_BtnLastRamReport}" Appearance="Secondary"
+                                                           Margin="0,0,7,0" IsEnabled="False" Click="BtnRamLastReport_Click"/>
+                                                <ui:Button x:Name="btnFreeRamNow" Icon="{ui:SymbolIcon Flash24}"
+                                                           Content="{DynamicResource S_BtnFreeRamNow}" Appearance="Success"
+                                                           Click="BtnFreeRamNow_Click"/>
+                                            </StackPanel>
                                         </Grid>
 
                                         <ui:ToggleSwitch x:Name="chkRamPurgeStandby" Margin="0,4" IsChecked="True" Content="{DynamicResource S_ChkRamStandby}" Click="RamOptionToggle_Changed"/>
@@ -1513,11 +1613,13 @@
                             <!-- Sub-View 1: Installed Apps, Updates & Deep Uninstaller -->
                             <Grid x:Name="pnlSoftInstalled" Visibility="Visible">
                                 <Grid.RowDefinitions>
+                                    <RowDefinition x:Name="rowSoftTop" Height="108" MinHeight="62" MaxHeight="320"/>
                                     <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="*" MinHeight="140"/>
                                 </Grid.RowDefinitions>
 
-                                <localui:FluentCard x:Name="cardDeepUninstallerBar" Grid.Row="0" Padding="12,10" Margin="0,0,0,10" AccentGlowColor="#EF4444">
+                                <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <localui:FluentCard x:Name="cardDeepUninstallerBar" Padding="12,10" Margin="0,0,2,2" AccentGlowColor="#EF4444">
                                     <StackPanel>
                                         <Grid Margin="0,0,0,8">
                                             <Grid.ColumnDefinitions>
@@ -1551,13 +1653,17 @@
                                         </WrapPanel>
                                     </StackPanel>
                                 </localui:FluentCard>
+                                </ScrollViewer>
 
-                                <Border Grid.Row="1" Background="{DynamicResource BgCard}" CornerRadius="11" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" ClipToBounds="True">
+                                <GridSplitter x:Name="splitSoftInstalled" Grid.Row="1" Style="{StaticResource FluentGridSplitterH}" DragCompleted="LayoutSplitter_DragCompleted"/>
+
+                                <Border Grid.Row="2" Background="{DynamicResource BgCard}" CornerRadius="11" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" ClipToBounds="True">
                                     <DataGrid x:Name="dgSoftware" Style="{StaticResource FluentDataGridBase}" AutoGenerateColumns="False" CanUserAddRows="False">
                                         <DataGrid.RowStyle>
                                             <Style TargetType="DataGridRow">
                                                 <Setter Property="Cursor" Value="Hand"/>
                                                 <EventSetter Event="PreviewMouseLeftButtonDown" Handler="DgSelectableRow_PreviewMouseLeftButtonDown"/>
+                                                <EventSetter Event="PreviewMouseRightButtonDown" Handler="DgRow_PreviewMouseRightButtonDown"/>
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding HasUpdate}" Value="True">
                                                         <Setter Property="Background" Value="{DynamicResource AccentSoft}"/>
@@ -1613,6 +1719,7 @@
                                             <Style TargetType="DataGridRow">
                                                 <Setter Property="Cursor" Value="Hand"/>
                                                 <EventSetter Event="PreviewMouseLeftButtonDown" Handler="DgSelectableRow_PreviewMouseLeftButtonDown"/>
+                                                <EventSetter Event="PreviewMouseRightButtonDown" Handler="DgRow_PreviewMouseRightButtonDown"/>
                                                 <Style.Triggers>
                                                     <Trigger Property="IsMouseOver" Value="True">
                                                         <Setter Property="Background" Value="{DynamicResource RowHoverTint}"/>
@@ -1656,6 +1763,7 @@
                                             <Style TargetType="DataGridRow">
                                                 <Setter Property="Cursor" Value="Hand"/>
                                                 <EventSetter Event="PreviewMouseLeftButtonDown" Handler="DgSelectableRow_PreviewMouseLeftButtonDown"/>
+                                                <EventSetter Event="PreviewMouseRightButtonDown" Handler="DgRow_PreviewMouseRightButtonDown"/>
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding IsAlreadyInstalled}" Value="True">
                                                         <Setter Property="Background" Value="{DynamicResource RowOkBg}"/>
@@ -1789,11 +1897,13 @@
                             <!-- Sub-View 1: Driver Updates (WUA + Microsoft Update Catalog) -->
                             <Grid x:Name="pnlDrvUpdates" Visibility="Visible">
                                 <Grid.RowDefinitions>
+                                    <RowDefinition x:Name="rowDrvUpdatesTop" Height="108" MinHeight="62" MaxHeight="280"/>
                                     <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="*" MinHeight="140"/>
                                 </Grid.RowDefinitions>
 
-                                <localui:FluentCard Grid.Row="0" Padding="12,10" Margin="0,0,0,10" AccentGlowColor="#06B6D4">
+                                <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <localui:FluentCard Padding="12,10" Margin="0,0,2,2" AccentGlowColor="#06B6D4">
                                     <StackPanel>
                                         <Grid Margin="0,0,0,8">
                                             <Grid.ColumnDefinitions>
@@ -1816,13 +1926,17 @@
                                         </WrapPanel>
                                     </StackPanel>
                                 </localui:FluentCard>
+                                </ScrollViewer>
 
-                                <Border Grid.Row="1" Background="{DynamicResource BgCard}" CornerRadius="11" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" ClipToBounds="True">
+                                <GridSplitter x:Name="splitDrvUpdates" Grid.Row="1" Style="{StaticResource FluentGridSplitterH}" DragCompleted="LayoutSplitter_DragCompleted"/>
+
+                                <Border Grid.Row="2" Background="{DynamicResource BgCard}" CornerRadius="11" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" ClipToBounds="True">
                                     <DataGrid x:Name="dgDriverUpdates" Style="{StaticResource FluentDataGridBase}" AutoGenerateColumns="False" CanUserAddRows="False">
                                         <DataGrid.RowStyle>
                                             <Style TargetType="DataGridRow">
                                                 <Setter Property="Cursor" Value="Hand"/>
                                                 <EventSetter Event="PreviewMouseLeftButtonDown" Handler="DgSelectableRow_PreviewMouseLeftButtonDown"/>
+                                                <EventSetter Event="PreviewMouseRightButtonDown" Handler="DgRow_PreviewMouseRightButtonDown"/>
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding IsMandatory}" Value="True">
                                                         <Setter Property="Background" Value="{DynamicResource AccentSoft}"/>
@@ -1857,17 +1971,19 @@
                             <!-- Sub-View 2: Local Devices + GPU/Chipset/OEM Hub + Clean SDIO Bridge -->
                             <Grid x:Name="pnlDrvDevices" Visibility="Collapsed">
                                 <Grid.RowDefinitions>
+                                    <RowDefinition x:Name="rowDrvDevicesTop" Height="190" MinHeight="96" MaxHeight="440"/>
                                     <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="*" MinHeight="140"/>
                                 </Grid.RowDefinitions>
 
-                                <Grid Grid.Row="0" Margin="0,0,0,10">
+                                <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <Grid x:Name="grdDrvOemSdio" Margin="0,0,2,2">
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="1.35*"/>
-                                        <ColumnDefinition Width="10"/>
-                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition x:Name="colDrvOem" Width="1.35*" MinWidth="220"/>
+                                        <ColumnDefinition Width="12"/>
+                                        <ColumnDefinition x:Name="colDrvSdio" Width="*" MinWidth="180"/>
                                     </Grid.ColumnDefinitions>
+                                    <GridSplitter x:Name="splitDrvOemSdio" Grid.Column="1" Style="{StaticResource FluentGridSplitterV}" DragCompleted="LayoutSplitter_DragCompleted"/>
 
                                     <localui:FluentCard x:Name="cardDrvOemHub" Grid.Column="0" Padding="13" AccentGlowColor="#3B82F6">
                                         <StackPanel>
@@ -1884,16 +2000,25 @@
                                         </StackPanel>
                                     </localui:FluentCard>
                                 </Grid>
+                                </ScrollViewer>
 
-                                <WrapPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,8">
+                                <GridSplitter x:Name="splitDrvDevices" Grid.Row="1" Style="{StaticResource FluentGridSplitterH}" DragCompleted="LayoutSplitter_DragCompleted"/>
+
+                                <Grid Grid.Row="2">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="*"/>
+                                    </Grid.RowDefinitions>
+                                <WrapPanel Grid.Row="0" Orientation="Horizontal" Margin="0,2,0,8">
                                     <ui:Button x:Name="btnDrvSearchHwid" Icon="{ui:SymbolIcon Search24}" Content="{DynamicResource S_BtnDrvSearchHwid}" Appearance="Primary" Margin="0,0,8,4" Click="BtnDrvSearchHwid_Click"/>
                                     <ui:Button Icon="{ui:SymbolIcon WrenchScrewdriver24}" Content="{DynamicResource S_BtnDrvOpenDevMgmt}" Appearance="Secondary" Margin="0,0,0,4" Click="BtnOpenDeviceManager_Click"/>
                                 </WrapPanel>
 
-                                <Border Grid.Row="2" Background="{DynamicResource BgCard}" CornerRadius="11" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" ClipToBounds="True">
+                                <Border Grid.Row="1" Background="{DynamicResource BgCard}" CornerRadius="11" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" ClipToBounds="True">
                                     <DataGrid x:Name="dgLocalDevices" Style="{StaticResource FluentDataGridBase}" AutoGenerateColumns="False" CanUserAddRows="False">
                                         <DataGrid.RowStyle>
                                             <Style TargetType="DataGridRow">
+                                                <EventSetter Event="PreviewMouseRightButtonDown" Handler="DgRow_PreviewMouseRightButtonDown"/>
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding StatusCode}" Value="MISSING">
                                                         <Setter Property="Background" Value="{DynamicResource RowDangerBg}"/>
@@ -1919,6 +2044,7 @@
                                         </DataGrid.Columns>
                                     </DataGrid>
                                 </Border>
+                                </Grid>
                             </Grid>
 
                             <!-- Sub-View 3: 1-Click All-Drivers Backup & Offline Restore -->
@@ -1944,11 +2070,13 @@
                             <!-- Sub-View 4: Safe DriverStore Old Package Cleanup -->
                             <Grid x:Name="pnlDrvStore" Visibility="Collapsed">
                                 <Grid.RowDefinitions>
+                                    <RowDefinition x:Name="rowDrvStoreTop" Height="128" MinHeight="70" MaxHeight="360"/>
                                     <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="*" MinHeight="140"/>
                                 </Grid.RowDefinitions>
 
-                                <localui:FluentCard x:Name="cardDrvStore" Grid.Row="0" Padding="13,11" Margin="0,0,0,10" AccentGlowColor="#F59E0B">
+                                <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <localui:FluentCard x:Name="cardDrvStore" Padding="13,11" Margin="0,0,2,2" AccentGlowColor="#F59E0B">
                                     <StackPanel>
                                         <TextBlock Text="{DynamicResource S_DrvStoreTitle}" FontSize="14.5" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}" TextWrapping="Wrap"/>
                                         <TextBlock Text="{DynamicResource S_DrvStoreDesc}" FontSize="12" Foreground="{DynamicResource FgSecondary}" Margin="0,2,0,10" TextWrapping="Wrap"/>
@@ -1960,13 +2088,17 @@
                                         <TextBlock x:Name="txtDrvStoreSummary" Text="..." FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource FgPrimary}" TextWrapping="Wrap"/>
                                     </StackPanel>
                                 </localui:FluentCard>
+                                </ScrollViewer>
 
-                                <Border Grid.Row="1" Background="{DynamicResource BgCard}" CornerRadius="11" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" ClipToBounds="True">
+                                <GridSplitter x:Name="splitDrvStore" Grid.Row="1" Style="{StaticResource FluentGridSplitterH}" DragCompleted="LayoutSplitter_DragCompleted"/>
+
+                                <Border Grid.Row="2" Background="{DynamicResource BgCard}" CornerRadius="11" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" ClipToBounds="True">
                                     <DataGrid x:Name="dgDriverStore" Style="{StaticResource FluentDataGridBase}" AutoGenerateColumns="False" CanUserAddRows="False">
                                         <DataGrid.RowStyle>
                                             <Style TargetType="DataGridRow">
                                                 <Setter Property="Cursor" Value="Hand"/>
                                                 <EventSetter Event="PreviewMouseLeftButtonDown" Handler="DgSelectableRow_PreviewMouseLeftButtonDown"/>
+                                                <EventSetter Event="PreviewMouseRightButtonDown" Handler="DgRow_PreviewMouseRightButtonDown"/>
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding IsSafeToDelete}" Value="True">
                                                         <Setter Property="Background" Value="{DynamicResource RowOkBg}"/>
@@ -2296,6 +2428,7 @@
                                         <WrapPanel Orientation="Horizontal" Margin="0,10,0,0">
                                             <ui:Button x:Name="btnOpenWhatsNew" Icon="{ui:SymbolIcon Sparkle20}" Content="{DynamicResource S_BtnWhatsNewModal}" Appearance="Primary" Margin="0,0,8,4" Click="BtnOpenWhatsNew_Click"/>
                                             <ui:Button x:Name="btnReplayNewTour" Icon="{ui:SymbolIcon FlashSparkle20}" Content="{DynamicResource S_BtnReplayNewTour}" Appearance="Secondary" Margin="0,0,8,4" Click="BtnReplayNewTour_Click"/>
+                                            <ui:Button x:Name="btnResetLayoutSizes" Icon="{ui:SymbolIcon Resize24}" Content="{DynamicResource S_BtnResetLayout}" Appearance="Secondary" Margin="0,0,8,4" Click="BtnResetLayoutSizes_Click"/>
                                             <ui:Button Icon="{ui:SymbolIcon CopyArrowRight20}" Content="{DynamicResource S_BtnCopyEmail}" Margin="0,0,8,4" Click="BtnCopyAuthorEmail_Click"/>
                                             <ui:Button Icon="{ui:SymbolIcon MailAllRead20}" Content="{DynamicResource S_BtnMailAuthor}" Margin="0,0,8,4" Click="BtnMailAuthor_Click"/>
                                             <ui:Button Icon="{ui:SymbolIcon GlobeArrowUp20}" Content="{DynamicResource S_BtnOpenGithub}" Margin="0,0,0,4" Click="BtnOpenGithubRepo_Click"/>
@@ -2307,8 +2440,8 @@
                     </Grid>
                 </Grid>
 
-                <!-- ==================== LIVE ASYNC STATUS BAR WITH PULSING LED, SPEED & % ==================== -->
-                <localui:FluentCard Grid.Row="2" CornerRadius="10" Padding="12,8" Margin="0,10,0,6" AccentGlowColor="#3B82F6">
+                    <!-- ==================== LIVE ASYNC STATUS BAR WITH PULSING LED, SPEED & % ==================== -->
+                    <localui:FluentCard Grid.Row="1" CornerRadius="10" Padding="12,8" Margin="0,10,0,2" AccentGlowColor="#3B82F6">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>
@@ -2359,8 +2492,12 @@
                     </Grid>
                 </localui:FluentCard>
 
+                </Grid>
+
+                <GridSplitter x:Name="splitLogDrawer" Grid.Row="2" Style="{StaticResource FluentGridSplitterH}" DragCompleted="LayoutSplitter_DragCompleted"/>
+
                 <!-- ==================== SMOOTH COLLAPSIBLE LIVE TERMINAL CONSOLE ==================== -->
-                <Border x:Name="brdLogContainer" Grid.Row="3" Height="132"
+                <Border x:Name="brdLogContainer" Grid.Row="3"
                         Background="{DynamicResource BgConsole}"
                         BorderBrush="{DynamicResource BorderCard}"
                         BorderThickness="1" CornerRadius="10" ClipToBounds="True">

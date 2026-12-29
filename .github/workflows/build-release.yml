@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'رقم الإصدار للنشر (اختياري، مثال: v14.1.0 — اتركه فارغاً للبناء الاختباري فقط)'
+        description: 'رقم الإصدار للنشر (اختياري، مثال: v14.2.0 — اتركه فارغاً للبناء الاختباري فقط)'
         required: false
         default: ''
 
@@ -88,7 +88,7 @@ jobs:
 
           [xml]$proj = Get-Content "Win11Cleaner.csproj"
           $appVer = ($proj.Project.PropertyGroup.Version | Select-Object -First 1)
-          if (-not $appVer) { $appVer = "14.1.0" }
+          if (-not $appVer) { $appVer = "14.2.0" }
 
           $isccDir = Split-Path $iscc -Parent
           $arabicCandidates = @(
@@ -110,17 +110,26 @@ jobs:
           & $iscc @isccArgs
           if ($LASTEXITCODE -ne 0) { throw "ISCC.exe failed with exit code $LASTEXITCODE" }
 
-          $builtSetup = "installer_out\Setup_Win11Cleaner.exe"
-          if (-not (Test-Path $builtSetup)) { throw "Setup_Win11Cleaner.exe was not generated." }
-          Copy-Item -LiteralPath $builtSetup -Destination "publish_out\Setup_Win11Cleaner.exe" -Force
-          Write-Host "Installer copied to publish_out\Setup_Win11Cleaner.exe"
+          $setupName = "Windows11_Cleaner_Setup_v$appVer.exe"
+          $portableName = "Windows11_Cleaner_Portable_v$appVer.exe"
+          $builtSetup = "installer_out\$setupName"
+          if (-not (Test-Path $builtSetup)) { throw "$setupName was not generated." }
+          Copy-Item -LiteralPath $builtSetup -Destination "publish_out\$setupName" -Force
+          if (Test-Path "publish_out\Win11Cleaner.exe") {
+            Copy-Item -LiteralPath "publish_out\Win11Cleaner.exe" -Destination "publish_out\$portableName" -Force
+            Remove-Item -LiteralPath "publish_out\Win11Cleaner.exe" -Force
+          }
+          Write-Host "Release assets ready: publish_out\$setupName and publish_out\$portableName"
 
       - name: Generate SHA256SUMS.txt
         shell: pwsh
         run: |
-          $files = @("Setup_Win11Cleaner.exe", "Win11Cleaner.exe")
+          [xml]$proj = Get-Content "Win11Cleaner.csproj"
+          $appVer = ($proj.Project.PropertyGroup.Version | Select-Object -First 1)
+          if (-not $appVer) { $appVer = "14.2.0" }
+          $files = @("Windows11_Cleaner_Setup_v$appVer.exe", "Windows11_Cleaner_Portable_v$appVer.exe")
           $lines = @()
-          $summary = @("### Win11Cleaner Build Artifacts")
+          $summary = @("### Win11Cleaner Build Artifacts (v$appVer)")
           foreach ($f in $files) {
             $p = Join-Path "publish_out" $f
             $hash = (Get-FileHash -Path $p -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -138,8 +147,8 @@ jobs:
           name: Win11Cleaner-win-x64
           retention-days: 30
           path: |
-            publish_out/Setup_Win11Cleaner.exe
-            publish_out/Win11Cleaner.exe
+            publish_out/Windows11_Cleaner_Setup_v*.exe
+            publish_out/Windows11_Cleaner_Portable_v*.exe
             publish_out/SHA256SUMS.txt
 
       - name: Attest build provenance (signed origin proof)
@@ -160,8 +169,7 @@ jobs:
           make_latest: true
           preserve_order: true
           fail_on_unmatched_files: true
-          # Setup_Win11Cleaner.exe يأتي قبل Win11Cleaner.exe عمداً حتى تلتقط التحديثات الذاتية القديمة (v13.0–v13.2) نسخة Portable دائماً
           files: |
-            publish_out/Setup_Win11Cleaner.exe
+            publish_out/Windows11_Cleaner_Setup_v*.exe
             publish_out/SHA256SUMS.txt
-            publish_out/Win11Cleaner.exe
+            publish_out/Windows11_Cleaner_Portable_v*.exe

@@ -6,8 +6,9 @@
     <sys:String x:Key="S_BrandTitle">Win11 Cleaner</sys:String>
     <sys:String x:Key="S_InsiderBadge">Windows Insider Guard Active</sys:String>
     <sys:String x:Key="S_BtnQuickUniGet">📦 Apps &amp; Updates Manager</sys:String>
-    <sys:String x:Key="S_BtnFloatingHud">🎮 Floating FPS &amp; Thermal HUD</sys:String>
-    <sys:String x:Key="S_BtnFloatingHudShort">🎮 Pop-out FPS HUD</sys:String>
+    <sys:String x:Key="S_BtnFloatingHud">🎮 Show FPS Monitor HUD</sys:String>
+    <sys:String x:Key="S_BtnFloatingHudShort">🎮 Show FPS Monitor HUD</sys:String>
+    <sys:String x:Key="S_SidebarHealthHudHint">Click to toggle FPS Monitor HUD</sys:String>
     <sys:String x:Key="S_NavSecCore">🛡️ CLEANUP &amp; SYSTEM TUNING</sys:String>
     <sys:String x:Key="S_NavSecTools">⚡ HARDWARE, APPS &amp; CLOUD</sys:String>
     <sys:String x:Key="S_BtnToggleTheme">Theme</sys:String>
@@ -279,4 +280,8 @@
     <sys:String x:Key="S_DrvBackupDesc">Exports every current system driver to a tidy folder (with backup_info.json) so you can restore drivers offline right after formatting — even without network drivers!</sys:String>
     <sys:String x:Key="S_DrvStoreTitle">🧹 Safe DriverStore Old Package Cleanup</sys:String>
     <sys:String x:Key="S_DrvStoreDesc">Automatically protects all in-use &amp; BootCritical packages plus the top 2 newest versions (rollback safety). Removes only 3rd+ unused older duplicates without /force.</sys:String>
+    <!-- v14.2.0: Splitters, RAM Report & Lenovo Vantage -->
+    <sys:String x:Key="S_BtnResetLayout">↔️ Reset Panel Sizes</sys:String>
+    <sys:String x:Key="S_BtnDrvVantageScan">💻 Scan Lenovo Vantage</sys:String>
+    <sys:String x:Key="S_BtnLastRamReport">📋 Last RAM Report</sys:String>
 </ResourceDictionary>

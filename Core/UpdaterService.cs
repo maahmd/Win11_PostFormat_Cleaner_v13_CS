@@ -156,12 +156,13 @@ public static class UpdaterService
                 {
                     string aName = a.TryGetProperty("name", out var nEl) ? (nEl.GetString() ?? "") : "";
                     string dl = a.TryGetProperty("browser_download_url", out var uEl) ? (uEl.GetString() ?? "") : "";
-                    if (aName.Equals("Win11Cleaner.exe", StringComparison.OrdinalIgnoreCase))
+                    if (aName.Equals("Win11Cleaner.exe", StringComparison.OrdinalIgnoreCase) ||
+                        (aName.Contains("Portable", StringComparison.OrdinalIgnoreCase) && aName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)))
                         res.ExeDownloadUrl = dl;
                     else if (aName.Equals("Setup_Win11Cleaner.exe", StringComparison.OrdinalIgnoreCase)
                              || (aName.Contains("Setup", StringComparison.OrdinalIgnoreCase) && aName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)))
                         res.SetupDownloadUrl = dl;
-                    else if (aName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && string.IsNullOrEmpty(fallbackExe))
+                    else if (aName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && !aName.Contains("Setup", StringComparison.OrdinalIgnoreCase) && string.IsNullOrEmpty(fallbackExe))
                         fallbackExe = dl;
 
                     if (aName.Equals("SHA256SUMS.txt", StringComparison.OrdinalIgnoreCase))

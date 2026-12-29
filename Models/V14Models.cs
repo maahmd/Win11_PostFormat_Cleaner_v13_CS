@@ -339,15 +339,30 @@ public sealed class RamBoosterSettings
     public List<string> WatchedExecutables { get; set; } = new() { "steam.exe" };
 }
 
+public sealed class RamProcessTrimEntry
+{
+    public string Name { get; set; } = "";
+    public int InstanceCount { get; set; } = 1;
+    public double BeforeMB { get; set; }
+    public double AfterMB { get; set; }
+    public double FreedMB { get; set; }
+    public string DisplaySummary => InstanceCount > 1 ? $"{Name} (×{InstanceCount})" : Name;
+}
+
 public sealed class RamOptimizeResult
 {
     public double BeforeUsedGB { get; set; }
     public double AfterUsedGB { get; set; }
     public double TotalGB { get; set; }
     public double FreedMB { get; set; }
+    public double WorkingSetFreedMB { get; set; }
+    public double StandbyEstimatedFreedMB { get; set; }
     public int TrimmedProcesses { get; set; }
+    public int ClosedProcessesCount { get; set; }
     public bool StandbyPurged { get; set; }
     public string TriggerSource { get; set; } = "Manual";
+    public List<RamProcessTrimEntry> TopTrimmedProcesses { get; set; } = new();
+    public List<string> ProtectedProcessNames { get; set; } = new();
 }
 
 // ==================== CLOUD & LOCAL DATED BACKUP MODELS (NO GMAIL) ====================

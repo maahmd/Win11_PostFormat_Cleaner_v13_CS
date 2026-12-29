@@ -29,6 +29,7 @@ public partial class MainWindow
     private readonly ObservableCollection<ManagedPackageItem> _catalogResults = new();
     private readonly ObservableCollection<StarterPackAppItem> _starterPacks = new();
     private List<CloudSnapshotEntry> _latestKnownSnapshots = new();
+    private RamOptimizeResult? _lastRamResult;
     private bool _suppressCloudToggleSave;
 
     private void InitV14Features()
@@ -290,17 +291,35 @@ public partial class MainWindow
     private async void BtnFreeRamNow_Click(object sender, RoutedEventArgs e)
     {
         bool purgeStandby = chkRamPurgeStandby.IsChecked == true;
+        RamOptimizeResult? lastRes = null;
         await RunBusyAsync(L.T("جارٍ تحرير الرام الخاملة...", "Optimizing RAM..."), async () =>
         {
             var res = await Task.Run(() => RamOptimizerService.OptimizeRamAsync(
                 purgeStandby, _settings.RamBooster.WatchedExecutables, L.T("يدوي", "Manual"), AppendLog));
+            lastRes = res;
+            _lastRamResult = res;
+            btnRamLastReport.IsEnabled = true;
+
             string freedStr = res.FreedMB >= 1024.0 ? $"{res.FreedMB / 1024.0:F2} GB" : $"{res.FreedMB:F0} MB";
             txtRamBoosterStatus.Text = L.T(
-                $"✅ تم تحرير {freedStr} من الرام ({res.BeforeUsedGB:F2} GB ← {res.AfterUsedGB:F2} GB من أصل {res.TotalGB:F1} GB).",
-                $"✅ Freed {freedStr} RAM ({res.BeforeUsedGB:F2} GB -> {res.AfterUsedGB:F2} GB of {res.TotalGB:F1} GB).");
+                $"✅ تم تحرير {freedStr} من الرام ({res.BeforeUsedGB:F2} GB ← {res.AfterUsedGB:F2} GB من أصل {res.TotalGB:F1} GB) • أُغلقت 0 تطبيقات.",
+                $"✅ Freed {freedStr} RAM ({res.BeforeUsedGB:F2} GB -> {res.AfterUsedGB:F2} GB of {res.TotalGB:F1} GB) • 0 apps closed.");
             var snap = await Task.Run(() => SystemTweaksService.GetSystemHealthSnapshot(includeDrives: false));
             UpdateHealthCards(snap);
         });
+
+        if (lastRes != null)
+        {
+            var dlg = new RamCleanupReportDialog(this, lastRes);
+            dlg.ShowDialog();
+        }
+    }
+
+    private void BtnRamLastReport_Click(object sender, RoutedEventArgs e)
+    {
+        if (_lastRamResult == null) return;
+        var dlg = new RamCleanupReportDialog(this, _lastRamResult);
+        dlg.ShowDialog();
     }
 
     private void BtnAddGameExe_Click(object sender, RoutedEventArgs e)
@@ -491,11 +510,11 @@ public partial class MainWindow
 
     private async void BtnSoftScan_Click(object sender, RoutedEventArgs e)
     {
-        await RunBusyAsync(L.T("جارٍ فحص البرامج والتحديثات...", "Scanning apps & updates..."), async () =>
+        await RunConcurrentScanAsync("software", L.T("جارٍ فحص البرامج والتحديثات...", "Scanning apps & updates..."), async () =>
         {
             var apps = await Task.Run(() => PackageManagerService.ScanInstalledAndUpdatesAsync(AppendLog, saveLatestUbundle: true));
             PopulateSoftwareList(apps);
-        });
+        }, btnSoftScanTop);
     }
 
     private async void BtnSoftUpdateSelected_Click(object sender, RoutedEventArgs e)
@@ -701,12 +720,12 @@ public partial class MainWindow
     {
         string q = txtCatalogQuery.Text.Trim();
         if (q.Length < 2) return;
-        await RunBusyAsync(L.T($"جارٍ البحث عن {q}...", $"Searching for {q}..."), async () =>
+        await RunConcurrentScanAsync("soft_catalog", L.T($"جارٍ البحث عن {q}...", $"Searching for {q}..."), async () =>
         {
             var found = await Task.Run(() => PackageManagerService.SearchCatalogAsync(q, AppendLog));
             _catalogResults.Clear();
             foreach (var f in found) _catalogResults.Add(f);
-        });
+        }, btnCatalogSearch);
     }
 
     private async void BtnCatalogInstallSelected_Click(object sender, RoutedEventArgs e)

@@ -37,6 +37,15 @@ public static class HardwareTelemetryService
     private static double? _cachedBatteryDesignedMWh;
     private static double? _cachedBatteryFullMWh;
 
+    // Cached OEM laptop WMI fan reader availability (Lenovo Legion V3/V2/GameZone & ASUS ATK)
+    private static bool _oemFanProbeDone;
+    private static bool _lenovoOtherFansAvailable;
+    private static bool _lenovoFanMethodAvailable;
+    private static bool _lenovoGameZoneAvailable;
+    private static bool _asusAtkFansAvailable;
+    private static int _lenovoCpuMaxRpm;
+    private static int _lenovoGpuMaxRpm;
+
     // Per-drive Before/After baseline storage snapshot (DriveLetter -> FreeGB)
     private static readonly Dictionary<string, double> DriveBaselines = new(StringComparer.OrdinalIgnoreCase);
     public static DateTime? BaselineCapturedAt { get; private set; }
@@ -313,6 +322,10 @@ public static class HardwareTelemetryService
                     snap.Gpus.Add(new GpuTelemetryItem { Name = gName, Vendor = DetectVendor(gName) });
             }
 
+            // OEM laptop WMI EC fan readers (Lenovo Legion Gen 9/10/8/7 & ASUS ATK) when SuperIO didn't report System fans
+            if (!snap.Fans.Any(f => f.Source is "System" or "OEM"))
+                TryAppendOemLaptopFans(snap.Fans);
+
             // Fallback WMI fan check if zero fans detected
             if (snap.Fans.Count == 0)
                 TryAppendWmiFans(snap.Fans);
@@ -476,7 +489,7 @@ public static class HardwareTelemetryService
                     snap.Gpus.Add(gpu);
 
                     // Add GPU fans to unified cooling strip
-                    var gpuFans = allSensors.Where(s => s.SensorType == SensorType.Fan && s.Value is > 0f).ToList();
+                    var gpuFans = allSensors.Where(s => s.SensorType == SensorType.Fan && s.Value is >= 0f and < 20000f).ToList();
                     var gpuCtrls = allSensors.Where(s => s.SensorType == SensorType.Control && s.Value is >= 0f and <= 100f).ToList();
                     if (gpuFans.Count > 0)
                     {
@@ -516,7 +529,7 @@ public static class HardwareTelemetryService
                 case HardwareType.EmbeddedController:
                 case HardwareType.Cooler:
                 {
-                    var fans = allSensors.Where(s => s.SensorType == SensorType.Fan && s.Value is > 0f and < 20000f).ToList();
+                    var fans = allSensors.Where(s => s.SensorType == SensorType.Fan && s.Value is >= 0f and < 20000f).ToList();
                     var ctrls = allSensors.Where(s => s.SensorType == SensorType.Control && s.Value is >= 0f and <= 100f).ToList();
                     for (int i = 0; i < fans.Count; i++)
                     {
@@ -742,6 +755,370 @@ public static class HardwareTelemetryService
         }
         catch { }
 
+        return null;
+    }
+
+    private static void TryAppendOemLaptopFans(List<FanTelemetryItem> fans)
+    {
+        if (!_oemFanProbeDone)
+        {
+            _oemFanProbeDone = true;
+            try
+            {
+                using var s = new ManagementObjectSearcher(@"root\WMI", "SELECT * FROM LENOVO_OTHER_METHOD");
+                using var col = s.Get();
+                foreach (ManagementObject obj in col)
+                {
+                    using (obj)
+                    {
+                        var val = ReadLenovoOtherFeature(obj, 0x04030001u);
+                        if (val.HasValue && val.Value < 15000u)
+                        {
+                            _lenovoOtherFansAvailable = true;
+                            break;
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            if (_lenovoOtherFansAvailable)
+            {
+                TryCacheLenovoFanTableMaxRpms();
+            }
+            else
+            {
+                try
+                {
+                    using var s = new ManagementObjectSearcher(@"root\WMI", "SELECT * FROM LENOVO_FAN_METHOD");
+                    using var col = s.Get();
+                    foreach (ManagementObject obj in col)
+                    {
+                        using (obj)
+                        {
+                            var val = ReadLenovoFanMethodSpeed(obj, 0);
+                            if (val.HasValue && val.Value < 15000)
+                            {
+                                _lenovoFanMethodAvailable = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+                catch { }
+            }
+
+            if (!_lenovoOtherFansAvailable && !_lenovoFanMethodAvailable)
+            {
+                try
+                {
+                    using var s = new ManagementObjectSearcher(@"root\WMI", "SELECT * FROM LENOVO_GAMEZONE_DATA");
+                    using var col = s.Get();
+                    foreach (ManagementObject obj in col)
+                    {
+                        using (obj)
+                        {
+                            var val = InvokeSimpleUintWmi(obj, "GetFan1Speed");
+                            if (val.HasValue && val.Value < 15000u)
+                            {
+                                _lenovoGameZoneAvailable = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+                catch { }
+            }
+
+            if (!_lenovoOtherFansAvailable && !_lenovoFanMethodAvailable && !_lenovoGameZoneAvailable)
+            {
+                try
+                {
+                    using var s = new ManagementObjectSearcher(@"root\WMI", "SELECT * FROM AsusAtkWmi_WMNB");
+                    using var col = s.Get();
+                    foreach (ManagementObject obj in col)
+                    {
+                        using (obj)
+                        {
+                            var status = ReadAsusDsts(obj, 0x00110013u);
+                            if (status.HasValue && (status.Value & 0x10000u) != 0)
+                            {
+                                _asusAtkFansAvailable = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+                catch { }
+            }
+        }
+
+        if (_lenovoOtherFansAvailable)
+        {
+            try
+            {
+                using var s = new ManagementObjectSearcher(@"root\WMI", "SELECT * FROM LENOVO_OTHER_METHOD");
+                using var col = s.Get();
+                foreach (ManagementObject obj in col)
+                {
+                    using (obj)
+                    {
+                        var cpuRpm = ReadLenovoOtherFeature(obj, 0x04030001u);
+                        if (cpuRpm is < 15000u)
+                        {
+                            fans.Add(new FanTelemetryItem
+                            {
+                                Name = L.T("مروحة المعالج (Lenovo EC)", "CPU Fan (Lenovo EC)"),
+                                Source = "OEM",
+                                Rpm = cpuRpm.Value,
+                                Percent = _lenovoCpuMaxRpm > 0 ? Math.Clamp(Math.Round(cpuRpm.Value * 100.0 / _lenovoCpuMaxRpm, 0), 0, 100) : null
+                            });
+                        }
+
+                        var gpuRpm = ReadLenovoOtherFeature(obj, 0x04030002u);
+                        if (gpuRpm is < 15000u)
+                        {
+                            fans.Add(new FanTelemetryItem
+                            {
+                                Name = L.T("مروحة كرت الشاشة (Lenovo EC)", "GPU Fan (Lenovo EC)"),
+                                Source = "OEM",
+                                Rpm = gpuRpm.Value,
+                                Percent = _lenovoGpuMaxRpm > 0 ? Math.Clamp(Math.Round(gpuRpm.Value * 100.0 / _lenovoGpuMaxRpm, 0), 0, 100) : null
+                            });
+                        }
+
+                        var midRpm = ReadLenovoOtherFeature(obj, 0x04030003u);
+                        if (midRpm is > 0u and < 15000u)
+                        {
+                            fans.Add(new FanTelemetryItem
+                            {
+                                Name = L.T("مروحة الهيكل (Lenovo EC)", "System Fan (Lenovo EC)"),
+                                Source = "OEM",
+                                Rpm = midRpm.Value
+                            });
+                        }
+                    }
+                    break;
+                }
+            }
+            catch { }
+            return;
+        }
+
+        if (_lenovoFanMethodAvailable)
+        {
+            try
+            {
+                using var s = new ManagementObjectSearcher(@"root\WMI", "SELECT * FROM LENOVO_FAN_METHOD");
+                using var col = s.Get();
+                foreach (ManagementObject obj in col)
+                {
+                    using (obj)
+                    {
+                        var cpuRpm = ReadLenovoFanMethodSpeed(obj, 0);
+                        if (cpuRpm is >= 0 and < 15000)
+                        {
+                            fans.Add(new FanTelemetryItem
+                            {
+                                Name = L.T("مروحة المعالج (Lenovo EC)", "CPU Fan (Lenovo EC)"),
+                                Source = "OEM",
+                                Rpm = cpuRpm.Value
+                            });
+                        }
+
+                        var gpuRpm = ReadLenovoFanMethodSpeed(obj, 1);
+                        if (gpuRpm is >= 0 and < 15000)
+                        {
+                            fans.Add(new FanTelemetryItem
+                            {
+                                Name = L.T("مروحة كرت الشاشة (Lenovo EC)", "GPU Fan (Lenovo EC)"),
+                                Source = "OEM",
+                                Rpm = gpuRpm.Value
+                            });
+                        }
+                    }
+                    break;
+                }
+            }
+            catch { }
+            return;
+        }
+
+        if (_lenovoGameZoneAvailable)
+        {
+            try
+            {
+                using var s = new ManagementObjectSearcher(@"root\WMI", "SELECT * FROM LENOVO_GAMEZONE_DATA");
+                using var col = s.Get();
+                foreach (ManagementObject obj in col)
+                {
+                    using (obj)
+                    {
+                        var f1 = InvokeSimpleUintWmi(obj, "GetFan1Speed");
+                        if (f1 is < 15000u)
+                        {
+                            fans.Add(new FanTelemetryItem
+                            {
+                                Name = L.T("مروحة المعالج (Lenovo GZ)", "CPU Fan (Lenovo GZ)"),
+                                Source = "OEM",
+                                Rpm = f1.Value
+                            });
+                        }
+                        var f2 = InvokeSimpleUintWmi(obj, "GetFan2Speed");
+                        if (f2 is < 15000u)
+                        {
+                            fans.Add(new FanTelemetryItem
+                            {
+                                Name = L.T("مروحة كرت الشاشة (Lenovo GZ)", "GPU Fan (Lenovo GZ)"),
+                                Source = "OEM",
+                                Rpm = f2.Value
+                            });
+                        }
+                    }
+                    break;
+                }
+            }
+            catch { }
+            return;
+        }
+
+        if (_asusAtkFansAvailable)
+        {
+            try
+            {
+                using var s = new ManagementObjectSearcher(@"root\WMI", "SELECT * FROM AsusAtkWmi_WMNB");
+                using var col = s.Get();
+                foreach (ManagementObject obj in col)
+                {
+                    using (obj)
+                    {
+                        (uint id, string ar, string en)[] asusFans =
+                        {
+                            (0x00110013u, "مروحة المعالج (ASUS ATK)", "CPU Fan (ASUS ATK)"),
+                            (0x00110014u, "مروحة كرت الشاشة (ASUS ATK)", "GPU Fan (ASUS ATK)"),
+                            (0x00110031u, "مروحة الوسط (ASUS ATK)", "Mid Fan (ASUS ATK)")
+                        };
+                        foreach (var (id, ar, en) in asusFans)
+                        {
+                            var status = ReadAsusDsts(obj, id);
+                            if (!status.HasValue || (status.Value & 0x10000u) == 0) continue;
+                            uint rpm = (status.Value & 0xFFFFu) * 100u;
+                            if (rpm < 15000u)
+                            {
+                                fans.Add(new FanTelemetryItem
+                                {
+                                    Name = L.T(ar, en),
+                                    Source = "OEM",
+                                    Rpm = rpm
+                                });
+                            }
+                        }
+                    }
+                    break;
+                }
+            }
+            catch { }
+        }
+    }
+
+    private static uint? ReadLenovoOtherFeature(ManagementObject obj, uint featureId)
+    {
+        try
+        {
+            using var inParams = obj.GetMethodParameters("GetFeatureValue");
+            inParams["IDs"] = featureId;
+            using var outParams = obj.InvokeMethod("GetFeatureValue", inParams, null);
+            if (outParams?["Value"] != null)
+                return Convert.ToUInt32(outParams["Value"]);
+        }
+        catch { }
+        return null;
+    }
+
+    private static void TryCacheLenovoFanTableMaxRpms()
+    {
+        try
+        {
+            var rows = new List<(int SensorId, int FanId, int MaxRpm)>();
+            using var s = new ManagementObjectSearcher(@"root\WMI", "SELECT Sensor_ID, Fan_Id, CurrentFanMaxSpeed FROM LENOVO_FAN_TABLE_DATA");
+            using var col = s.Get();
+            foreach (ManagementBaseObject row in col)
+            {
+                using (row)
+                {
+                    if (row["Sensor_ID"] == null || row["Fan_Id"] == null || row["CurrentFanMaxSpeed"] == null) continue;
+                    int sensorId = Convert.ToInt32(row["Sensor_ID"]);
+                    int fanId = Convert.ToInt32(row["Fan_Id"]);
+                    int maxRpm = Convert.ToInt32(row["CurrentFanMaxSpeed"]);
+                    if (maxRpm is <= 500 or >= 15000) continue;
+                    rows.Add((sensorId, fanId, maxRpm));
+                }
+            }
+
+            if (rows.Count == 0) return;
+
+            bool usesOneBased = rows.Any(r => r.FanId == 2);
+            if (usesOneBased)
+            {
+                // Gen 9/10 (1-based): CPU = (4,1) fallback FanId==1; GPU = (5,2) fallback FanId==2
+                var cpuRow = rows.FirstOrDefault(r => r.SensorId == 4 && r.FanId == 1);
+                if (cpuRow.MaxRpm == 0) cpuRow = rows.FirstOrDefault(r => r.FanId == 1);
+                var gpuRow = rows.FirstOrDefault(r => r.SensorId == 5 && r.FanId == 2);
+                if (gpuRow.MaxRpm == 0) gpuRow = rows.FirstOrDefault(r => r.FanId == 2);
+                if (cpuRow.MaxRpm > 0) _lenovoCpuMaxRpm = cpuRow.MaxRpm;
+                if (gpuRow.MaxRpm > 0) _lenovoGpuMaxRpm = gpuRow.MaxRpm;
+            }
+            else
+            {
+                // Gen 7/8 (0-based): CPU = (3,0) fallback FanId==0; GPU = (4,1) fallback FanId==1
+                var cpuRow = rows.FirstOrDefault(r => r.SensorId == 3 && r.FanId == 0);
+                if (cpuRow.MaxRpm == 0) cpuRow = rows.FirstOrDefault(r => r.FanId == 0);
+                var gpuRow = rows.FirstOrDefault(r => r.SensorId == 4 && r.FanId == 1);
+                if (gpuRow.MaxRpm == 0) gpuRow = rows.FirstOrDefault(r => r.FanId == 1);
+                if (cpuRow.MaxRpm > 0) _lenovoCpuMaxRpm = cpuRow.MaxRpm;
+                if (gpuRow.MaxRpm > 0) _lenovoGpuMaxRpm = gpuRow.MaxRpm;
+            }
+        }
+        catch { }
+    }
+
+    private static int? ReadLenovoFanMethodSpeed(ManagementObject obj, byte fanId)
+    {
+        try
+        {
+            using var inParams = obj.GetMethodParameters("Fan_GetCurrentFanSpeed");
+            inParams["FanID"] = fanId;
+            using var outParams = obj.InvokeMethod("Fan_GetCurrentFanSpeed", inParams, null);
+            object? raw = outParams?["CurrentFanSpeed"] ?? outParams?["ReturnValue"];
+            if (raw != null) return Convert.ToInt32(raw);
+        }
+        catch { }
+        return null;
+    }
+
+    private static uint? InvokeSimpleUintWmi(ManagementObject obj, string methodName)
+    {
+        try
+        {
+            using var outParams = obj.InvokeMethod(methodName, null, null);
+            object? raw = outParams?["Data"] ?? outParams?["ReturnValue"];
+            if (raw != null) return Convert.ToUInt32(raw);
+        }
+        catch { }
+        return null;
+    }
+
+    private static uint? ReadAsusDsts(ManagementObject obj, uint deviceId)
+    {
+        try
+        {
+            using var inParams = obj.GetMethodParameters("DSTS");
+            inParams["Device_ID"] = deviceId;
+            using var outParams = obj.InvokeMethod("DSTS", inParams, null);
+            object? raw = outParams?["device_status"] ?? outParams?["ReturnValue"];
+            if (raw != null) return Convert.ToUInt32(raw);
+        }
+        catch { }
         return null;
     }
 

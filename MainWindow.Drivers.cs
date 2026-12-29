@@ -128,12 +128,13 @@ public partial class MainWindow
 
         string boardText = string.Join(" ", new[] { profile.Manufacturer, profile.Model }.Where(s => !string.IsNullOrWhiteSpace(s)));
         string moboText = string.Join(" ", new[] { profile.BaseBoardManufacturer, profile.BaseBoardProduct }.Where(s => !string.IsNullOrWhiteSpace(s)));
+        string mtmPart = !string.IsNullOrWhiteSpace(profile.LenovoMachineType) ? $"  |  MTM: {profile.LenovoMachineType}" : "";
 
         var sysLine = new TextBlock
         {
             Text = L.T(
-                $"الجهاز: {(string.IsNullOrWhiteSpace(boardText) ? "—" : boardText)}  |  اللوحة: {(string.IsNullOrWhiteSpace(moboText) ? "—" : moboText)}",
-                $"System: {(string.IsNullOrWhiteSpace(boardText) ? "—" : boardText)}  |  Board: {(string.IsNullOrWhiteSpace(moboText) ? "—" : moboText)}"),
+                $"الجهاز: {(string.IsNullOrWhiteSpace(boardText) ? "—" : boardText)}{mtmPart}  |  اللوحة: {(string.IsNullOrWhiteSpace(moboText) ? "—" : moboText)}",
+                $"System: {(string.IsNullOrWhiteSpace(boardText) ? "—" : boardText)}{mtmPart}  |  Board: {(string.IsNullOrWhiteSpace(moboText) ? "—" : moboText)}"),
             FontSize = 12,
             FontWeight = FontWeights.SemiBold,
             TextWrapping = TextWrapping.Wrap,
@@ -162,6 +163,19 @@ public partial class MainWindow
         }
 
         var btnRow = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
+
+        if (!string.IsNullOrWhiteSpace(profile.LenovoMachineType))
+        {
+            var lnvBtn = new Wpf.Ui.Controls.Button
+            {
+                Content = TryFindResource("S_BtnDrvVantageScan") as string ?? L.T("💻 فحص Lenovo Vantage", "💻 Scan Lenovo Vantage"),
+                Icon = new Wpf.Ui.Controls.SymbolIcon(Wpf.Ui.Controls.SymbolRegular.Laptop24),
+                Appearance = Wpf.Ui.Controls.ControlAppearance.Primary,
+                Margin = new Thickness(0, 0, 6, 4)
+            };
+            lnvBtn.Click += BtnDrvScanLenovoVantage_Click;
+            btnRow.Children.Add(lnvBtn);
+        }
 
         var oemBtn = new Wpf.Ui.Controls.Button
         {
@@ -229,32 +243,71 @@ public partial class MainWindow
         pnlDrvStore.Visibility = rbDrvTabStore.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    private async void BtnDrvScanLenovoVantage_Click(object sender, RoutedEventArgs e)
+    {
+        string mtm = _lastGpuOemProfile?.LenovoMachineType ?? "";
+        if (string.IsNullOrWhiteSpace(mtm)) return;
+
+        await RunConcurrentScanAsync("lenovo_vantage", L.T($"فحص كتالوج Lenovo Vantage ({mtm})...", $"Scanning Lenovo Vantage catalog ({mtm})..."), async () =>
+        {
+            var lnvItems = await DriverManagerService.ScanLenovoVantageUpdatesAsync(mtm, AppendLog);
+            var kept = _driverUpdates.Where(x => x.Source is not DriverSourceType.LenovoVantage and not DriverSourceType.LenovoSupport).ToList();
+            _driverUpdates.Clear();
+            foreach (var k in kept) _driverUpdates.Add(k);
+            foreach (var item in lnvItems) _driverUpdates.Add(item);
+            rbDrvTabUpdates.IsChecked = true;
+            UpdateDriverStats();
+        }, btnDrvScanTop);
+    }
+
     private async void BtnDrvScanAll_Click(object sender, RoutedEventArgs e)
     {
-        await RunBusyAsync(L.T("فحص شامل للتعريفات والأجهزة ومركز GPU/OEM...", "Running full driver, device & OEM/GPU scan..."), async () =>
+        await RunConcurrentScanAsync("drivers_all", L.T("فحص شامل للتعريفات والأجهزة ومركز GPU/OEM...", "Running full driver, device & OEM/GPU scan..."), async () =>
         {
             SetProgress(15, 100, L.T("فحص الأجهزة والتعريفات المحلية...", "Scanning local devices..."));
             var local = await DriverManagerService.ScanLocalHardwareAsync(AppendLog);
             _localDevices.Clear();
             foreach (var d in local) _localDevices.Add(d);
 
-            SetProgress(45, 100, L.T("فحص كروت الشاشة واللوحة الأم (OEM/NVIDIA)...", "Checking GPU & OEM profiles..."));
+            SetProgress(40, 100, L.T("فحص كروت الشاشة واللوحة الأم (OEM/NVIDIA)...", "Checking GPU & OEM profiles..."));
             var oem = await DriverManagerService.DetectGpuAndOemProfileAsync(AppendLog);
             _lastGpuOemProfile = oem;
             RenderGpuOemHub(oem);
 
-            SetProgress(70, 100, L.T("فحص تحديثات Windows Update الرسمية والاختيارية...", "Scanning Windows Update drivers..."));
+            SetProgress(62, 100, L.T("فحص تحديثات Windows Update الرسمية والاختيارية...", "Scanning Windows Update drivers..."));
             var wua = await DriverManagerService.ScanWuaDriverUpdatesAsync(AppendLog);
 
-            // Preserve any previous Microsoft Catalog search rows alongside fresh WUA rows
+            var lnvItems = new List<DriverUpdateItem>();
+            if (!string.IsNullOrWhiteSpace(oem.LenovoMachineType))
+            {
+                SetProgress(82, 100, L.T($"فحص كتالوج Lenovo Vantage الرسمي ({oem.LenovoMachineType})...", $"Scanning Lenovo Vantage catalog ({oem.LenovoMachineType})..."));
+                lnvItems = await DriverManagerService.ScanLenovoVantageUpdatesAsync(oem.LenovoMachineType, AppendLog);
+            }
+
+            // Preserve any previous Microsoft Catalog search rows alongside fresh WUA & Lenovo Vantage rows
             var existingCatalog = _driverUpdates.Where(x => x.Source == DriverSourceType.MicrosoftCatalog).ToList();
             _driverUpdates.Clear();
             foreach (var u in wua) _driverUpdates.Add(u);
+            foreach (var l in lnvItems) _driverUpdates.Add(l);
             foreach (var c in existingCatalog) _driverUpdates.Add(c);
 
             UpdateDriverStats();
             SetProgress(100, 100, L.T("اكتمل الفحص الشامل للتعريفات!", "Driver scan complete!"));
-        });
+        }, btnDrvScanTop);
+    }
+
+    private async Task SearchCatalogConcurrentAsync(string q)
+    {
+        await RunConcurrentScanAsync("driver_catalog", L.T($"البحث في Microsoft Update Catalog عن: {q}", $"Searching Microsoft Update Catalog for: {q}"), async () =>
+        {
+            var results = await DriverManagerService.SearchMicrosoftCatalogAsync(q, AppendLog);
+            var existingOther = _driverUpdates.Where(x => x.Source != DriverSourceType.MicrosoftCatalog).ToList();
+            _driverUpdates.Clear();
+            foreach (var u in existingOther) _driverUpdates.Add(u);
+            foreach (var r in results) _driverUpdates.Add(r);
+            rbDrvTabUpdates.IsChecked = true;
+            UpdateDriverStats();
+        }, btnDrvCatalogSearch);
     }
 
     private async void BtnDrvCatalogSearch_Click(object sender, RoutedEventArgs e)
@@ -268,22 +321,13 @@ public partial class MainWindow
                 L.T("بحث Catalog الرسمي", "Catalog Search"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
-
-        await RunBusyAsync(L.T($"البحث في Microsoft Update Catalog عن: {q}", $"Searching Microsoft Update Catalog for: {q}"), async () =>
-        {
-            var results = await DriverManagerService.SearchMicrosoftCatalogAsync(q, AppendLog);
-            var existingWua = _driverUpdates.Where(x => x.Source != DriverSourceType.MicrosoftCatalog).ToList();
-            _driverUpdates.Clear();
-            foreach (var u in existingWua) _driverUpdates.Add(u);
-            foreach (var r in results) _driverUpdates.Add(r);
-            rbDrvTabUpdates.IsChecked = true;
-            UpdateDriverStats();
-        });
+        await SearchCatalogConcurrentAsync(q);
     }
 
     private void BtnDrvSelectAll_Click(object sender, RoutedEventArgs e)
     {
-        foreach (var d in _driverUpdates) d.Selected = true;
+        // Never auto-select BIOS/Firmware packages for safety
+        foreach (var d in _driverUpdates) d.Selected = !d.IsBiosOrFirmware;
     }
 
     private void BtnDrvClearAll_Click(object sender, RoutedEventArgs e)
@@ -301,13 +345,32 @@ public partial class MainWindow
                 L.T("مدير التعريفات الآمن", "Safe Driver Manager"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
+        await InstallDriverItemsAsync(selected);
+    }
 
-        var confirm = System.Windows.MessageBox.Show(
-            L.T($"سيتم إنشاء نقطة استعادة احتياطية أولاً ثم تثبيت {selected.Count} تعريف رسمي موقّع (مع التحقق الإلزامي من WHQL لحزم Catalog).\n\nهل تريد المتابعة؟",
-                $"A safety System Restore Point will be created first, then {selected.Count} official signed driver(s) will be installed (mandatory WHQL verification for Catalog packages).\n\nContinue?"),
-            L.T("تأكيد تثبيت التعريفات", "Confirm Driver Install"),
-            MessageBoxButton.YesNo, MessageBoxImage.Question);
-        if (confirm != MessageBoxResult.Yes) return;
+    private async Task InstallDriverItemsAsync(List<DriverUpdateItem> selected)
+    {
+        if (selected.Count == 0) return;
+
+        bool hasBios = selected.Any(x => x.IsBiosOrFirmware);
+        if (hasBios)
+        {
+            var biosWarn = System.Windows.MessageBox.Show(
+                L.T("⚠️ تحذير حرج: قائمتك تتضمن تحديث BIOS / Firmware!\n\nيجب أن يكون اللابتوب موصولاً بالشاحن (AC) وأن تكون البطارية أعلى من 30%، ولا تطفئ الجهاز إطلاقاً أثناء التحديث.\n\nهل تريد فعلاً تنزيل وتشغيل مثبّت Lenovo الرسمي للـ BIOS؟",
+                    "⚠️ Critical Warning: Your selection includes a BIOS / Firmware update!\n\nEnsure your laptop is plugged into AC power with battery > 30% and DO NOT power off during flashing.\n\nProceed to download & launch the official Lenovo installer?"),
+                L.T("تحذير تحديث BIOS/Firmware", "BIOS / Firmware Warning"),
+                MessageBoxButton.YesNo, MessageBoxImage.Warning);
+            if (biosWarn != MessageBoxResult.Yes) return;
+        }
+        else
+        {
+            var confirm = System.Windows.MessageBox.Show(
+                L.T($"سيتم إنشاء نقطة استعادة احتياطية أولاً ثم تثبيت/تشغيل {selected.Count} تعريف رسمي موقّع (تحقق WHQL لحزم Catalog وSHA-256 + التوقيع الرقمي لحزم Lenovo).\n\nهل تريد المتابعة؟",
+                    $"A safety System Restore Point will be created first, then {selected.Count} official signed driver(s) will be installed/launched (WHQL for Catalog & SHA-256 + Authenticode for Lenovo).\n\nContinue?"),
+                L.T("تأكيد تثبيت التعريفات", "Confirm Driver Install"),
+                MessageBoxButton.YesNo, MessageBoxImage.Question);
+            if (confirm != MessageBoxResult.Yes) return;
+        }
 
         await RunBusyAsync(L.T($"تثبيت {selected.Count} تعريف رسمي...", $"Installing {selected.Count} official driver(s)..."), async () =>
         {
@@ -315,6 +378,7 @@ public partial class MainWindow
 
             var wuaTargets = selected.Where(x => x.Source is DriverSourceType.WuaOfficial or DriverSourceType.WuaOptional).ToList();
             var catTargets = selected.Where(x => x.Source == DriverSourceType.MicrosoftCatalog).ToList();
+            var lnvTargets = selected.Where(x => x.Source is DriverSourceType.LenovoVantage or DriverSourceType.LenovoSupport).ToList();
 
             int totalOk = 0, totalFail = 0;
             bool rebootNeeded = false;
@@ -337,10 +401,22 @@ public partial class MainWindow
                 rebootNeeded |= catRes.RebootRequired;
             }
 
+            foreach (var l in lnvTargets)
+            {
+                var lnvRes = await DriverManagerService.DownloadAndLaunchLenovoOemPackageAsync(
+                    l, AppendLog, (pct, msg) => SetProgress(pct, 100, msg));
+                totalOk += lnvRes.Succeeded;
+                totalFail += lnvRes.Failed;
+            }
+
+            string lnvNote = lnvTargets.Count > 0
+                ? L.T("\n\n💻 ملاحظة: تم فتح مثبّت(ات) Lenovo الرسمية الموثّقة لإكمال التثبيت التفاعلي بأمان.",
+                      "\n\n💻 Note: Verified official Lenovo installer(s) were launched interactively.")
+                : "";
             string msg = L.T(
-                $"اكتملت عملية تثبيت التعريفات:\n• نجح: {totalOk}\n• فشل أو مرفوض أمنياً: {totalFail}" +
+                $"اكتملت عملية التعريفات:\n• نجح: {totalOk}\n• فشل أو مرفوض أمنياً: {totalFail}{lnvNote}" +
                 (rebootNeeded ? "\n\n⚠️ يُنصح بإعادة تشغيل الجهاز لتفعيل التعريفات الجديدة." : ""),
-                $"Driver installation complete:\n• Succeeded: {totalOk}\n• Failed / rejected: {totalFail}" +
+                $"Driver operation complete:\n• Succeeded: {totalOk}\n• Failed / rejected: {totalFail}{lnvNote}" +
                 (rebootNeeded ? "\n\n⚠️ Reboot recommended to finalize new drivers." : ""));
             System.Windows.MessageBox.Show(msg, L.T("نتيجة تثبيت التعريفات", "Driver Install Result"), MessageBoxButton.OK, MessageBoxImage.Information);
         });
@@ -359,15 +435,7 @@ public partial class MainWindow
 
         txtDrvCatalogQuery.Text = dev.HardwareId;
         rbDrvTabUpdates.IsChecked = true;
-        await RunBusyAsync(L.T($"بحث Catalog عن تعريف: {dev.Name}", $"Searching Catalog for: {dev.Name}"), async () =>
-        {
-            var results = await DriverManagerService.SearchMicrosoftCatalogAsync(dev.HardwareId, AppendLog);
-            var existingWua = _driverUpdates.Where(x => x.Source != DriverSourceType.MicrosoftCatalog).ToList();
-            _driverUpdates.Clear();
-            foreach (var u in existingWua) _driverUpdates.Add(u);
-            foreach (var r in results) _driverUpdates.Add(r);
-            UpdateDriverStats();
-        });
+        await SearchCatalogConcurrentAsync(dev.HardwareId);
     }
 
     private async void BtnDrvLaunchSdio_Click(object sender, RoutedEventArgs e)
@@ -442,7 +510,7 @@ public partial class MainWindow
 
     private async void BtnDrvScanStore_Click(object sender, RoutedEventArgs e)
     {
-        await RunBusyAsync(L.T("فحص حزم DriverStore القديمة...", "Scanning DriverStore packages..."), async () =>
+        await RunConcurrentScanAsync("driver_store", L.T("فحص حزم DriverStore القديمة...", "Scanning DriverStore packages..."), async () =>
         {
             var pkgs = await DriverManagerService.ScanDriverStoreAsync(AppendLog);
             _driverStorePackages.Clear();
@@ -454,7 +522,7 @@ public partial class MainWindow
                 $"الإجمالي: {pkgs.Count} حزمة  •  مستخدم/BootCritical وآخر نسختين: محمي تلقائياً  •  آمن للحذف: {safe} حزمة (~{mb:F1} MB)",
                 $"Total: {pkgs.Count} package(s)  •  In-use/BootCritical & top 2 versions: protected  •  Safe to remove: {safe} (~{mb:F1} MB)");
             UpdateDriverStats();
-        });
+        }, btnDrvScanStore);
     }
 
     private void BtnDrvSelectOldStore_Click(object sender, RoutedEventArgs e)

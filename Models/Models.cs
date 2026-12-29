@@ -33,6 +33,23 @@ public sealed class AppSettings
     public List<string> AutoCheckedNewTweakIds { get; set; } = new();
     /// <summary>إعدادات النافذة المنبثقة لمراقبة العتاد والـ FPS (التثبيت بالأعلى، الشفافية، الوضع المدمج، والموقع).</summary>
     public HardwareOverlaySettings HardwareOverlay { get; set; } = new();
+    /// <summary>مقاسات فواصل السحب المرنة المحفوظة للشريط الجانبي، السجل، وكل قوائم البرنامج.</summary>
+    public LayoutSizesSettings LayoutSizes { get; set; } = new();
+}
+
+public sealed class LayoutSizesSettings
+{
+    public double SidebarWidth { get; set; } = 268;
+    public double LogDrawerHeight { get; set; } = 132;
+    public double PoliciesTopHeight { get; set; } = 285;
+    public double AppsTopHeight { get; set; } = 76;
+    public double TweaksTopHeight { get; set; } = 118;
+    public double SoftTopHeight { get; set; } = 108;
+    public double DrvUpdatesTopHeight { get; set; } = 108;
+    public double DrvDevicesTopHeight { get; set; } = 190;
+    public double DrvOemColRatio { get; set; } = 1.35;
+    public double DrvStoreTopHeight { get; set; } = 128;
+    public double CleanupGpuColRatio { get; set; } = 1.35;
 }
 
 public sealed class HardwareOverlaySettings
@@ -352,6 +369,8 @@ public sealed class FanTelemetryItem
     {
         get
         {
+            if (Rpm.HasValue && Rpm.Value <= 0.1)
+                return L.T("0 RPM (سكون)", "0 RPM (Quiet)");
             if (Rpm.HasValue && Percent.HasValue) return $"{Rpm.Value:F0} RPM ({Percent.Value:F0}%)";
             if (Rpm.HasValue) return $"{Rpm.Value:F0} RPM";
             if (Percent.HasValue) return $"{Percent.Value:F0}%";

@@ -206,6 +206,7 @@ public static class DriverManagerService
     {
         string csMfg = "";
         string csModel = "";
+        string csProdName = "";
         string bbMfg = "";
         string bbProd = "";
         var gpus = new List<DetectedGpuDriverInfo>();
@@ -221,6 +222,20 @@ public static class DriverManagerService
                     {
                         csMfg = o["Manufacturer"]?.ToString()?.Trim() ?? "";
                         csModel = o["Model"]?.ToString()?.Trim() ?? "";
+                    }
+                    break;
+                }
+            }
+            catch { }
+
+            try
+            {
+                using var csp = new ManagementObjectSearcher("SELECT Name FROM Win32_ComputerSystemProduct");
+                foreach (ManagementObject o in csp.Get())
+                {
+                    using (o)
+                    {
+                        csProdName = o["Name"]?.ToString()?.Trim() ?? "";
                     }
                     break;
                 }
@@ -292,8 +307,18 @@ public static class DriverManagerService
         });
 
         string oemCombined = $"{csMfg} {bbMfg}".ToLowerInvariant();
+        string lenovoMtm = "";
+        if (oemCombined.Contains("lenovo"))
+        {
+            var m = Regex.Match(csModel, @"^([A-Za-z0-9]{4})\b");
+            if (!m.Success) m = Regex.Match(csProdName, @"^([A-Za-z0-9]{4})\b");
+            if (m.Success) lenovoMtm = m.Groups[1].Value.ToUpperInvariant();
+        }
+
         string oemUrl = oemCombined switch
         {
+            var s when s.Contains("lenovo") && !string.IsNullOrEmpty(lenovoMtm) =>
+                $"https://pcsupport.lenovo.com/us/en/products/{lenovoMtm.ToLowerInvariant()}/downloads/driver-list",
             var s when s.Contains("lenovo") => "https://pcsupport.lenovo.com/",
             var s when s.Contains("asus") => "https://www.asus.com/support/download-center/",
             var s when s.Contains("dell") || s.Contains("alienware") => "https://www.dell.com/support/home/",
@@ -361,6 +386,7 @@ public static class DriverManagerService
             Model = csModel,
             BaseBoardManufacturer = bbMfg,
             BaseBoardProduct = bbProd,
+            LenovoMachineType = lenovoMtm,
             OemSupportUrl = oemUrl,
             ChipsetUrl = chipsetUrl,
             Gpus = gpus
@@ -1224,5 +1250,353 @@ Write-Output ""VALID=$valid;BAD=$bad;TOTAL=$($cats.Count)""
             catch { }
         }
         return null;
+    }
+
+    // ==================== 8. LENOVO VANTAGE & PC SUPPORT OFFICIAL OEM CATALOG ====================
+    public static async Task<List<DriverUpdateItem>> ScanLenovoVantageUpdatesAsync(string machineType, Action<string>? log = null)
+    {
+        string mtm = (machineType ?? "").Trim().ToUpperInvariant();
+        if (mtm.Length != 4)
+            return new List<DriverUpdateItem>();
+
+        var results = await TryFetchLenovoVantageXmlCatalogAsync(mtm, log);
+        if (results.Count == 0)
+        {
+            log?.Invoke(L.T(
+                $"[Lenovo OEM] لم يُعثر على كتالوج Vantage XML للموديل {mtm} — جارٍ التحويل إلى Lenovo PC Support API v4...",
+                $"[Lenovo OEM] Vantage XML catalog unavailable for {mtm} — falling back to Lenovo PC Support API v4..."));
+            results = await TryFetchLenovoPcSupportApiAsync(mtm, log);
+        }
+        return results;
+    }
+
+    private static async Task<List<DriverUpdateItem>> TryFetchLenovoVantageXmlCatalogAsync(string mtm, Action<string>? log)
+    {
+        var items = new List<DriverUpdateItem>();
+        try
+        {
+            string catalogUrl = $"https://download.lenovo.com/catalog/{mtm}_win11.xml";
+            log?.Invoke(L.T(
+                $"[Lenovo Vantage] جارٍ فحص الكتالوج الرسمي: {mtm}_win11.xml...",
+                $"[Lenovo Vantage] Fetching official catalog: {mtm}_win11.xml..."));
+
+            using var req = new HttpRequestMessage(HttpMethod.Get, catalogUrl)
+            {
+                Version = HttpVersion.Version11,
+                VersionPolicy = HttpVersionPolicy.RequestVersionExact
+            };
+            using var resp = await CatalogHttp.SendAsync(req);
+            if (!resp.IsSuccessStatusCode) return items;
+
+            string catalogXml = await resp.Content.ReadAsStringAsync();
+            var doc = new System.Xml.XmlDocument();
+            doc.LoadXml(catalogXml);
+            var nodes = doc.SelectNodes("/packages/package");
+            if (nodes == null || nodes.Count == 0) return items;
+
+            var defs = new List<(string Location, string Category)>();
+            foreach (System.Xml.XmlNode n in nodes)
+            {
+                string loc = n.SelectSingleNode("location")?.InnerText?.Trim() ?? "";
+                string cat = n.SelectSingleNode("category")?.InnerText?.Trim() ?? "Driver";
+                if (!string.IsNullOrWhiteSpace(loc) && loc.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+                    defs.Add((loc, cat));
+            }
+
+            using var sem = new SemaphoreSlim(6);
+            var bag = new System.Collections.Concurrent.ConcurrentBag<DriverUpdateItem>();
+            var tasks = defs.Take(45).Select(async def =>
+            {
+                await sem.WaitAsync();
+                try
+                {
+                    using var pReq = new HttpRequestMessage(HttpMethod.Get, def.Location)
+                    {
+                        Version = HttpVersion.Version11,
+                        VersionPolicy = HttpVersionPolicy.RequestVersionExact
+                    };
+                    using var pResp = await CatalogHttp.SendAsync(pReq);
+                    if (!pResp.IsSuccessStatusCode) return;
+
+                    string pkgXml = await pResp.Content.ReadAsStringAsync();
+                    var pDoc = new System.Xml.XmlDocument();
+                    pDoc.LoadXml(pkgXml);
+
+                    string id = pDoc.SelectSingleNode("/Package/@id")?.InnerText?.Trim() ?? Guid.NewGuid().ToString("N");
+                    string version = pDoc.SelectSingleNode("/Package/@version")?.InnerText?.Trim() ?? "";
+                    string title = pDoc.SelectSingleNode("/Package/Title/Desc")?.InnerText?.Trim() ?? id;
+                    string releaseDate = pDoc.SelectSingleNode("/Package/ReleaseDate")?.InnerText?.Trim() ?? "";
+                    string fileName = pDoc.SelectSingleNode("/Package/Files/Installer/File/Name")?.InnerText?.Trim() ?? "";
+                    string crcOrSha = pDoc.SelectSingleNode("/Package/Files/Installer/File/CRC")?.InnerText?.Trim() ?? "";
+                    string sizeRaw = pDoc.SelectSingleNode("/Package/Files/Installer/File/Size")?.InnerText?.Trim() ?? "";
+                    string readmeName = pDoc.SelectSingleNode("/Package/Files/Readme/File/Name")?.InnerText?.Trim() ?? "";
+
+                    if (string.IsNullOrWhiteSpace(fileName)) return;
+                    int slashIdx = def.Location.LastIndexOf('/');
+                    if (slashIdx <= 0) return;
+                    string baseLoc = def.Location[..slashIdx];
+                    string dlUrl = $"{baseLoc}/{fileName}";
+                    string readmeUrl = string.IsNullOrWhiteSpace(readmeName) ? "" : $"{baseLoc}/{readmeName}";
+
+                    string sizeText = "";
+                    if (long.TryParse(sizeRaw, out long szBytes) && szBytes > 0)
+                        sizeText = szBytes >= 1048576 ? $"{szBytes / 1048576.0:F1} MB" : $"{szBytes / 1024.0:F0} KB";
+
+                    bool isBios = def.Category.Contains("BIOS", StringComparison.OrdinalIgnoreCase) ||
+                                  def.Category.Contains("UEFI", StringComparison.OrdinalIgnoreCase) ||
+                                  def.Category.Contains("Firmware", StringComparison.OrdinalIgnoreCase) ||
+                                  title.Contains("BIOS", StringComparison.OrdinalIgnoreCase) ||
+                                  title.Contains("UEFI", StringComparison.OrdinalIgnoreCase) ||
+                                  title.Contains("Firmware", StringComparison.OrdinalIgnoreCase);
+
+                    bag.Add(new DriverUpdateItem
+                    {
+                        Id = $"lnv_{id}",
+                        Title = isBios ? $"⚠️ [BIOS] {title}" : title,
+                        DeviceClass = def.Category,
+                        Version = version,
+                        ReleaseDate = DateTime.TryParse(releaseDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt) ? dt.ToString("yyyy-MM-dd") : releaseDate,
+                        SizeText = sizeText,
+                        HardwareId = $"LENOVO:{mtm}",
+                        DownloadUrl = dlUrl,
+                        ExpectedSha256 = Regex.IsMatch(crcOrSha, @"^[0-9a-fA-F]{64}$") ? crcOrSha.ToLowerInvariant() : "",
+                        ReadmeUrl = readmeUrl,
+                        Source = DriverSourceType.LenovoVantage,
+                        IsWhql = !isBios,
+                        IsBiosOrFirmware = isBios,
+                        IsMandatory = false,
+                        Selected = false // Never auto-select BIOS or OEM installers
+                    });
+                }
+                catch { }
+                finally { sem.Release(); }
+            });
+
+            await Task.WhenAll(tasks);
+            items = bag
+                .OrderBy(x => x.IsBiosOrFirmware ? 1 : 0)
+                .ThenByDescending(x => DateTime.TryParse(x.ReleaseDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt) ? dt : DateTime.MinValue)
+                .ToList();
+
+            log?.Invoke(L.T(
+                $"[Lenovo Vantage] تم جلب {items.Count} حزمة رسمية للموديل {mtm} (تحديثات BIOS محمية وغير محددة تلقائياً).",
+                $"[Lenovo Vantage] Loaded {items.Count} official package(s) for {mtm} (BIOS items safeguarded & unchecked)."));
+        }
+        catch (Exception ex)
+        {
+            log?.Invoke(L.T($"[Lenovo Vantage] تعذّر الوصول للكتالوج ({ex.Message}).", $"[Lenovo Vantage] Catalog fetch failed ({ex.Message})."));
+        }
+        return items;
+    }
+
+    private static async Task<List<DriverUpdateItem>> TryFetchLenovoPcSupportApiAsync(string mtm, Action<string>? log)
+    {
+        var items = new List<DriverUpdateItem>();
+        try
+        {
+            string url = $"https://pcsupport.lenovo.com/us/en/api/v4/downloads/drivers?productId={Uri.EscapeDataString(mtm)}";
+            using var req = new HttpRequestMessage(HttpMethod.Get, url)
+            {
+                Version = HttpVersion.Version11,
+                VersionPolicy = HttpVersionPolicy.RequestVersionExact
+            };
+            req.Headers.Referrer = new Uri("https://pcsupport.lenovo.com/");
+            using var resp = await CatalogHttp.SendAsync(req);
+            if (!resp.IsSuccessStatusCode) return items;
+
+            string json = await resp.Content.ReadAsStringAsync();
+            using var doc = JsonDocument.Parse(json);
+            if (!doc.RootElement.TryGetProperty("body", out var body) ||
+                !body.TryGetProperty("DownloadItems", out var dlItems) ||
+                dlItems.ValueKind != JsonValueKind.Array)
+                return items;
+
+            foreach (var d in dlItems.EnumerateArray())
+            {
+                bool win11Ok = true;
+                if (d.TryGetProperty("OperatingSystemKeys", out var osArr) &&
+                    osArr.ValueKind == JsonValueKind.Array && osArr.GetArrayLength() > 0)
+                {
+                    win11Ok = osArr.EnumerateArray().Any(o =>
+                        (o.GetString() ?? "").Contains("Windows 11", StringComparison.OrdinalIgnoreCase));
+                }
+                if (!win11Ok) continue;
+
+                string id = d.TryGetProperty("ID", out var idEl) ? idEl.ToString() : Guid.NewGuid().ToString("N");
+                string title = d.TryGetProperty("Title", out var tEl) ? (tEl.GetString() ?? "") : "";
+                string cat = d.TryGetProperty("Category", out var cEl) && cEl.TryGetProperty("Name", out var cnEl)
+                    ? (cnEl.GetString() ?? "Driver") : "Driver";
+                string ver = d.TryGetProperty("SummaryInfo", out var sEl) && sEl.TryGetProperty("Version", out var vEl)
+                    ? (vEl.GetString() ?? "") : "";
+
+                if (!d.TryGetProperty("Files", out var files) || files.ValueKind != JsonValueKind.Array) continue;
+                JsonElement? mainFile = null;
+                string readmeUrl = "";
+
+                foreach (var f in files.EnumerateArray())
+                {
+                    string fType = f.TryGetProperty("TypeString", out var ftEl) ? (ftEl.GetString() ?? "") : "";
+                    string fUrl = f.TryGetProperty("URL", out var fuEl) ? (fuEl.GetString() ?? "") : "";
+                    if (string.IsNullOrWhiteSpace(fUrl)) continue;
+                    if (fType.Equals("exe", StringComparison.OrdinalIgnoreCase) && mainFile == null) mainFile = f;
+                    else if (fType.Equals("zip", StringComparison.OrdinalIgnoreCase) && mainFile == null) mainFile = f;
+                    else if ((fType.Equals("txt readme", StringComparison.OrdinalIgnoreCase) || fType.Equals("html", StringComparison.OrdinalIgnoreCase)) && string.IsNullOrEmpty(readmeUrl))
+                        readmeUrl = fUrl;
+                }
+                if (mainFile == null) continue;
+
+                var mf = mainFile.Value;
+                string dlUrl = mf.TryGetProperty("URL", out var uEl) ? (uEl.GetString() ?? "") : "";
+                string szText = mf.TryGetProperty("Size", out var szEl) ? (szEl.GetString() ?? "") : "";
+                string sha = mf.TryGetProperty("SHA256", out var shEl) ? (shEl.GetString() ?? "").Trim() : "";
+                string relDate = "";
+                if (mf.TryGetProperty("Date", out var dEl) && dEl.TryGetProperty("Unix", out var uxEl) && uxEl.TryGetInt64(out long unixMs))
+                    relDate = DateTimeOffset.FromUnixTimeMilliseconds(unixMs).ToString("yyyy-MM-dd");
+
+                bool isBios = cat.Contains("BIOS", StringComparison.OrdinalIgnoreCase) ||
+                              cat.Contains("UEFI", StringComparison.OrdinalIgnoreCase) ||
+                              cat.Contains("Firmware", StringComparison.OrdinalIgnoreCase) ||
+                              title.Contains("BIOS", StringComparison.OrdinalIgnoreCase) ||
+                              title.Contains("UEFI", StringComparison.OrdinalIgnoreCase) ||
+                              title.Contains("Firmware", StringComparison.OrdinalIgnoreCase);
+
+                items.Add(new DriverUpdateItem
+                {
+                    Id = $"lnvsup_{id}",
+                    Title = isBios ? $"⚠️ [BIOS] {title}" : title,
+                    DeviceClass = cat,
+                    Version = ver,
+                    ReleaseDate = relDate,
+                    SizeText = szText,
+                    HardwareId = $"LENOVO:{mtm}",
+                    DownloadUrl = dlUrl,
+                    ExpectedSha256 = Regex.IsMatch(sha, @"^[0-9a-fA-F]{64}$") ? sha.ToLowerInvariant() : "",
+                    ReadmeUrl = readmeUrl,
+                    Source = DriverSourceType.LenovoSupport,
+                    IsWhql = !isBios,
+                    IsBiosOrFirmware = isBios,
+                    Selected = false
+                });
+            }
+
+            items = items
+                .OrderBy(x => x.IsBiosOrFirmware ? 1 : 0)
+                .ThenByDescending(x => DateTime.TryParse(x.ReleaseDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt) ? dt : DateTime.MinValue)
+                .Take(45)
+                .ToList();
+
+            log?.Invoke(L.T(
+                $"[Lenovo PC Support] تم العثور على {items.Count} حزمة رسمية للموديل {mtm}.",
+                $"[Lenovo PC Support] Found {items.Count} official package(s) for {mtm}."));
+        }
+        catch (Exception ex)
+        {
+            log?.Invoke(L.T($"[Lenovo PC Support] تعذّر جلب القائمة ({ex.Message}).", $"[Lenovo PC Support] API fetch failed ({ex.Message})."));
+        }
+        return items;
+    }
+
+    public static async Task<DriverInstallSummary> DownloadAndLaunchLenovoOemPackageAsync(
+        DriverUpdateItem item,
+        Action<string>? log = null,
+        Action<int, string>? progress = null)
+    {
+        var summary = new DriverInstallSummary();
+        if (string.IsNullOrWhiteSpace(item.DownloadUrl) || !Uri.TryCreate(item.DownloadUrl, UriKind.Absolute, out var uri))
+        {
+            summary.Failed = 1;
+            return summary;
+        }
+
+        // Strict host allowlist: only official lenovo.com HTTPS downloads
+        if (!uri.Scheme.Equals("https", StringComparison.OrdinalIgnoreCase) ||
+            !(uri.Host.Equals("download.lenovo.com", StringComparison.OrdinalIgnoreCase) ||
+              uri.Host.EndsWith(".lenovo.com", StringComparison.OrdinalIgnoreCase)))
+        {
+            summary.Failed = 1;
+            log?.Invoke(L.T(
+                $"[حماية Lenovo] تم رفض رابط خارج نطاق lenovo.com الرسمي: {uri.Host}",
+                $"[Lenovo Guard] Rejected non-Lenovo host: {uri.Host}"));
+            return summary;
+        }
+
+        string safeName = Regex.Replace(Path.GetFileName(uri.LocalPath), @"[^A-Za-z0-9._\-]", "_");
+        if (string.IsNullOrWhiteSpace(safeName)) safeName = "lenovo_package.exe";
+        string workDir = Path.Combine(Path.GetTempPath(), "Win11Cleaner_Lenovo");
+        Directory.CreateDirectory(workDir);
+        string destPath = Path.Combine(workDir, safeName);
+
+        try
+        {
+            progress?.Invoke(15, L.T($"جارٍ تنزيل الحزمة الرسمية من Lenovo: {safeName}...", $"Downloading official Lenovo package: {safeName}..."));
+            log?.Invoke(L.T($"[Lenovo OEM] تنزيل {item.Title} ({uri.Host})...", $"[Lenovo OEM] Downloading {item.Title} ({uri.Host})..."));
+
+            using (var dlReq = new HttpRequestMessage(HttpMethod.Get, uri)
+            {
+                Version = HttpVersion.Version11,
+                VersionPolicy = HttpVersionPolicy.RequestVersionExact
+            })
+            using (var dlResp = await CatalogHttp.SendAsync(dlReq, HttpCompletionOption.ResponseHeadersRead))
+            {
+                dlResp.EnsureSuccessStatusCode();
+                await using var netStream = await dlResp.Content.ReadAsStreamAsync();
+                await using var fs = File.Create(destPath);
+                await netStream.CopyToAsync(fs);
+            }
+
+            if (Regex.IsMatch(item.ExpectedSha256 ?? "", @"^[0-9a-fA-F]{64}$"))
+            {
+                progress?.Invoke(65, L.T("التحقق من البصمة الأمنية SHA-256...", "Verifying SHA-256 checksum..."));
+                string actual = UpdaterService.ComputeSha256Lower(destPath);
+                if (!actual.Equals(item.ExpectedSha256, StringComparison.OrdinalIgnoreCase))
+                {
+                    try { File.Delete(destPath); } catch { }
+                    summary.Failed = 1;
+                    log?.Invoke(L.T(
+                        $"[حماية Lenovo] عدم تطابق بصمة SHA-256 للحزمة {safeName}! تم حذفها فوراً.",
+                        $"[Lenovo Guard] SHA-256 mismatch for {safeName}! File deleted."));
+                    return summary;
+                }
+                log?.Invoke(L.T($"[حماية Lenovo] تطابقت بصمة SHA-256 ({actual[..12]}...).", $"[Lenovo Guard] SHA-256 verified ({actual[..12]}...)."));
+            }
+
+            if (destPath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+            {
+                progress?.Invoke(82, L.T("التحقق من التوقيع الرقمي للمثبّت الرسمي...", "Checking official Authenticode signature..."));
+                string escPath = destPath.Replace("'", "''");
+                var sigRes = await ProcessHelper.RunPowerShellAsync(
+                    $"(Get-AuthenticodeSignature -LiteralPath '{escPath}').Status", 45_000);
+                string status = (sigRes.StdOut ?? "").Trim();
+                if (!status.Equals("Valid", StringComparison.OrdinalIgnoreCase))
+                {
+                    try { File.Delete(destPath); } catch { }
+                    summary.Failed = 1;
+                    log?.Invoke(L.T(
+                        $"[حماية Lenovo] تم رفض المثبّت لأن التوقيع الرقمي غير صالح ({status})!",
+                        $"[Lenovo Guard] Installer rejected — Authenticode status: {status}!"));
+                    return summary;
+                }
+
+                progress?.Invoke(100, L.T("تم التحقق — جارٍ تشغيل المثبّت الرسمي لـ Lenovo...", "Verified — launching official Lenovo installer..."));
+                ProcessHelper.LaunchDetached(destPath);
+                log?.Invoke(L.T(
+                    $"[Lenovo OEM] تم فتح المثبّت الرسمي الموثّق: {safeName}",
+                    $"[Lenovo OEM] Launched verified official installer: {safeName}"));
+            }
+            else
+            {
+                progress?.Invoke(100, L.T("اكتمل التنزيل — جارٍ فتح مجلد الحزمة...", "Downloaded — opening package folder..."));
+                ProcessHelper.LaunchDetached("explorer.exe", $"/select,\"{destPath}\"");
+            }
+
+            summary.Succeeded = 1;
+            summary.Details.Add(safeName);
+        }
+        catch (Exception ex)
+        {
+            summary.Failed = 1;
+            log?.Invoke(L.T($"[خطأ Lenovo OEM] {ex.Message}", $"[Lenovo OEM Error] {ex.Message}"));
+        }
+        return summary;
     }
 }

@@ -3,7 +3,7 @@
 ; Builds: Setup_Win11Cleaner.exe (Installs to Program Files, Start Menu, Desktop shortcut, Installed Apps entry)
 
 #ifndef AppVersion
-  #define AppVersion "14.1.0"
+  #define AppVersion "14.2.0"
 #endif
 #ifndef PublishDir
   #define PublishDir "..\publish_out"
@@ -39,7 +39,7 @@ SetupIconFile=..\Assets\app.ico
 UninstallDisplayIcon={app}\Win11Cleaner.exe
 UninstallDisplayName=Win11 Post-Format Cleaner
 OutputDir={#OutputDir}
-OutputBaseFilename=Setup_Win11Cleaner
+OutputBaseFilename=Windows11_Cleaner_Setup_v{#AppVersion}
 Compression=lzma2/fast
 SolidCompression=yes
 CloseApplications=force
