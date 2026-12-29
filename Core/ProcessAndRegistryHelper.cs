@@ -37,8 +37,10 @@ public static class RuntimePaths
 
     public static string DataDir => Path.Combine(BaseDir, "Data");
     public static string BackupsDir => Path.Combine(BaseDir, "Backups");
+    public static string DriverBackupsDir => Path.Combine(BackupsDir, "Drivers");
     public static string SnapshotsDir => Path.Combine(BackupsDir, "Snapshots");
     public static string UninstallUndoDir => Path.Combine(BackupsDir, "Uninstall_Undo");
+    public static string ToolsDir => Path.Combine(BaseDir, "Tools");
     public static string LogsDir => Path.Combine(BaseDir, "Logs");
     public static string ProfilesDir => Path.Combine(BaseDir, "Profiles");
     public static string SettingsPath => Path.Combine(DataDir, "settings.json");
@@ -53,8 +55,10 @@ public static class RuntimePaths
     {
         Directory.CreateDirectory(DataDir);
         Directory.CreateDirectory(BackupsDir);
+        Directory.CreateDirectory(DriverBackupsDir);
         Directory.CreateDirectory(SnapshotsDir);
         Directory.CreateDirectory(UninstallUndoDir);
+        Directory.CreateDirectory(ToolsDir);
         Directory.CreateDirectory(LogsDir);
         Directory.CreateDirectory(ProfilesDir);
 

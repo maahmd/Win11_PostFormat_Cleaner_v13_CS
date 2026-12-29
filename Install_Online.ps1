@@ -1,4 +1,4 @@
-# Install_Online.ps1 - Online Launcher for Win11Cleaner v14.0.2 (C# Self-Contained EXE)
+# Install_Online.ps1 - Online Launcher for Win11Cleaner v14.1.0 (C# Self-Contained EXE)
 # Author: Mohamad Saad (maahmd@gmail.com)
 # Usage after fresh Windows install:
 #   irm "https://raw.githubusercontent.com/maahmd/Win11_PostFormat_Cleaner_v13_CS/main/Install_Online.ps1" | iex
@@ -38,7 +38,7 @@ try {
 
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $ProgressPreference = 'SilentlyContinue'
-$headers = @{ "User-Agent" = "Win11Cleaner-Bootstrap/14.0.2" }
+$headers = @{ "User-Agent" = "Win11Cleaner-Bootstrap/14.1.0" }
 
 function Invoke-WithRetry {
     param([scriptblock]$Action, [string]$Label, [int]$MaxAttempts = 10)
@@ -103,7 +103,7 @@ for ($integrityTry = 1; $integrityTry -le 2; $integrityTry++) {
         $attempt = 0
         while ($true) {
             $attempt++
-            & $curlExe -L -C - --http1.1 --connect-timeout 30 --speed-limit 512 --speed-time 45 --progress-bar -A "Win11Cleaner-Bootstrap/14.0.2" -o $partExe $targetAsset.browser_download_url
+            & $curlExe -L -C - --http1.1 --connect-timeout 30 --speed-limit 512 --speed-time 45 --progress-bar -A "Win11Cleaner-Bootstrap/14.1.0" -o $partExe $targetAsset.browser_download_url
             $code = $LASTEXITCODE
             if ($code -eq 0) { break }
             if ($code -eq 33) {

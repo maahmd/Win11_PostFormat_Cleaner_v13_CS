@@ -249,4 +249,34 @@
     <sys:String x:Key="S_BtnCloudSchedSave">💾 Save &amp; Enable Backup Schedule</sys:String>
     <sys:String x:Key="S_BtnCloudSchedRemove">Disable &amp; Delete Backup Schedule</sys:String>
     <sys:String x:Key="S_BtnCloudFetchLatest">🔄 Fetch Latest Cloud Snapshot</sys:String>
+
+    <!-- v14.1.0: Safe Driver Manager -->
+    <sys:String x:Key="S_NavDrivers">Safe Driver Manager</sys:String>
+    <sys:String x:Key="S_DrvTitle">Safe Driver Manager (Official &amp; WHQL)</sys:String>
+    <sys:String x:Key="S_DrvSubtitle">Official Windows Update &amp; Microsoft Catalog updates with mandatory WHQL signature verification + Backup/Restore + safe DriverStore cleanup + optional clean SDIO bridge.</sys:String>
+    <sys:String x:Key="S_DrvSafetyBanner">🛡️ 100% Safe: Official trusted sources only (Windows Update &amp; Microsoft Catalog) — creates a System Restore Point before installs and enforces mandatory WHQL (.cat) Authenticode verification on Catalog packages.</sys:String>
+    <sys:String x:Key="S_DrvTabUpdates">Driver Updates</sys:String>
+    <sys:String x:Key="S_DrvTabDevices">Devices &amp; OEM/GPU Hub</sys:String>
+    <sys:String x:Key="S_DrvTabBackup">Backup &amp; Restore</sys:String>
+    <sys:String x:Key="S_DrvTabStore">DriverStore Cleanup</sys:String>
+    <sys:String x:Key="S_BtnDrvScanAll">Scan All Drivers</sys:String>
+    <sys:String x:Key="S_BtnDrvInstallSel">Install Selected Drivers</sys:String>
+    <sys:String x:Key="S_BtnDrvCatalogSearch">Search Official Catalog</sys:String>
+    <sys:String x:Key="S_DrvCatalogPlaceholder">Search name or Hardware ID, e.g. PCI\VEN_10DE&amp;DEV_...</sys:String>
+    <sys:String x:Key="S_BtnDrvSearchHwid">🔍 Search Selected Device Driver</sys:String>
+    <sys:String x:Key="S_BtnDrvBackupAll">💾 Backup All Drivers (Default Folder)</sys:String>
+    <sys:String x:Key="S_BtnDrvBackupCustom">📁 Backup to Custom Folder / USB...</sys:String>
+    <sys:String x:Key="S_BtnDrvRestore">♻️ Restore Drivers from Folder</sys:String>
+    <sys:String x:Key="S_BtnDrvOpenDevMgmt">Open Device Manager</sys:String>
+    <sys:String x:Key="S_BtnDrvScanStore">Scan DriverStore</sys:String>
+    <sys:String x:Key="S_BtnDrvSelectOldStore">Select Safe Old Only</sys:String>
+    <sys:String x:Key="S_BtnDrvCleanStore">🧹 Safely Remove Selected</sys:String>
+    <sys:String x:Key="S_DrvOemTitle">🎮 GPU, Chipset &amp; OEM Official Support Hub</sys:String>
+    <sys:String x:Key="S_DrvSdioTitle">🧰 Clean SDIO Bridge (Strictly Optional for Rare / Missing Hardware)</sys:String>
+    <sys:String x:Key="S_DrvSdioDesc">Snappy Driver Installer Origin (SDIO) is open-source and ad-free — handy only after formatting or for rare hardware missing from Windows Update &amp; Catalog.</sys:String>
+    <sys:String x:Key="S_BtnDrvLaunchSdio">Launch / Install Official SDIO</sys:String>
+    <sys:String x:Key="S_DrvBackupTitle">💾 1-Click All-Drivers Backup &amp; Offline Restore (pnputil)</sys:String>
+    <sys:String x:Key="S_DrvBackupDesc">Exports every current system driver to a tidy folder (with backup_info.json) so you can restore drivers offline right after formatting — even without network drivers!</sys:String>
+    <sys:String x:Key="S_DrvStoreTitle">🧹 Safe DriverStore Old Package Cleanup</sys:String>
+    <sys:String x:Key="S_DrvStoreDesc">Automatically protects all in-use &amp; BootCritical packages plus the top 2 newest versions (rollback safety). Removes only 3rd+ unused older duplicates without /force.</sys:String>
 </ResourceDictionary>

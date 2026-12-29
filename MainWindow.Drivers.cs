@@ -1,0 +1,501 @@
+using System.Collections.ObjectModel;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using Win11Cleaner.Core;
+using Win11Cleaner.Models;
+
+namespace Win11Cleaner;
+
+public partial class MainWindow
+{
+    private readonly ObservableCollection<DriverUpdateItem> _driverUpdates = new();
+    private readonly ObservableCollection<LocalHardwareDeviceItem> _localDevices = new();
+    private readonly ObservableCollection<DriverStorePackageItem> _driverStorePackages = new();
+    private GpuOemProfile? _lastGpuOemProfile;
+    private bool _driversAutoScanned;
+
+    private void InitDriverManagerUi()
+    {
+        dgDriverUpdates.ItemsSource = _driverUpdates;
+        dgLocalDevices.ItemsSource = _localDevices;
+        dgDriverStore.ItemsSource = _driverStorePackages;
+
+        txtDrvBackupStatus.Text = L.T(
+            $"مجلد النسخ الافتراضي: {RuntimePaths.DriverBackupsDir}",
+            $"Default backup folder: {RuntimePaths.DriverBackupsDir}");
+        txtDrvStoreSummary.Text = L.T(
+            "اضغط «فحص حزم DriverStore» لاكتشاف الحزم القديمة المكررة غير المستخدمة (تُحمى المستخدمة وآخر نسختين دائماً).",
+            "Click 'Scan DriverStore' to detect old unused duplicates (in-use & top 2 newest versions are always protected).");
+
+        UpdateDriverLanguageHeaders();
+        UpdateDriverStats();
+    }
+
+    private void UpdateDriverLanguageHeaders()
+    {
+        colDrvSel.Header = "✓";
+        colDrvTitle.Header = L.T("التعريف / الحزمة", "Driver / Package");
+        colDrvSource.Header = L.T("المصدر", "Source");
+        colDrvClass.Header = L.T("الفئة", "Class");
+        colDrvVer.Header = L.T("الإصدار", "Version");
+        colDrvDate.Header = L.T("التاريخ", "Date");
+        colDrvSize.Header = L.T("الحجم", "Size");
+        colDrvWhql.Header = L.T("التوقيع", "Signature");
+        colDrvHwid.Header = L.T("معرّف القطعة", "Hardware ID");
+
+        colDevStatus.Header = L.T("الحالة", "Status");
+        colDevName.Header = L.T("اسم الجهاز", "Device Name");
+        colDevClass.Header = L.T("الفئة", "Class");
+        colDevProvider.Header = L.T("المزوّد", "Provider");
+        colDevVer.Header = L.T("الإصدار", "Version");
+        colDevDate.Header = L.T("التاريخ", "Date");
+        colDevInf.Header = "INF";
+        colDevHwid.Header = L.T("معرّف القطعة (HWID)", "Hardware ID");
+
+        colStoreSel.Header = "✓";
+        colStorePub.Header = L.T("الحزمة", "Published");
+        colStoreOrig.Header = L.T("ملف INF", "Original INF");
+        colStoreProvider.Header = L.T("الشركة", "Provider");
+        colStoreClass.Header = L.T("الفئة", "Class");
+        colStoreVer.Header = L.T("الإصدار", "Version");
+        colStoreDate.Header = L.T("التاريخ", "Date");
+        colStoreSize.Header = L.T("الحجم", "Size");
+        colStoreSafety.Header = L.T("حالة الأمان", "Safety Status");
+
+        foreach (var d in _driverUpdates) d.NotifyLanguageChanged();
+        foreach (var dev in _localDevices) dev.NotifyLanguageChanged();
+        foreach (var p in _driverStorePackages) p.NotifyLanguageChanged();
+
+        if (_lastGpuOemProfile != null)
+            RenderGpuOemHub(_lastGpuOemProfile);
+
+        UpdateDriverStats();
+    }
+
+    private void UpdateDriverStats()
+    {
+        int missing = _localDevices.Count(d => d.StatusCode == "MISSING");
+        int errors = _localDevices.Count(d => d.StatusCode == "ERROR");
+        int updCount = _driverUpdates.Count;
+        int safeOld = _driverStorePackages.Count(p => p.IsSafeToDelete);
+        double safeMb = _driverStorePackages.Where(p => p.IsSafeToDelete).Sum(p => p.SizeBytes) / 1048576.0;
+
+        txtDrvStats.Text = L.T(
+            $"تحديثات التعريفات: {updCount}  •  الأجهزة: {_localDevices.Count} (ناقص: {missing} | تنبيه: {errors})  •  DriverStore قديم آمن للحذف: {safeOld} (~{safeMb:F1} MB)",
+            $"Driver updates: {updCount}  •  Devices: {_localDevices.Count} (missing: {missing} | warnings: {errors})  •  Safe old DriverStore: {safeOld} (~{safeMb:F1} MB)");
+
+        int badgeNum = updCount + missing;
+        if (badgeNum > 0)
+        {
+            txtBadgeDriversNav.Text = badgeNum.ToString();
+            badgeDriversNav.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            badgeDriversNav.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private async Task RunDriverStartupBackgroundCheckAsync()
+    {
+        try
+        {
+            if (_driversAutoScanned) return;
+            _driversAutoScanned = true;
+
+            var localTask = DriverManagerService.ScanLocalHardwareAsync();
+            var oemTask = DriverManagerService.DetectGpuAndOemProfileAsync();
+
+            var local = await localTask;
+            var oem = await oemTask;
+
+            Dispatcher.Invoke(() =>
+            {
+                _localDevices.Clear();
+                foreach (var d in local) _localDevices.Add(d);
+                _lastGpuOemProfile = oem;
+                RenderGpuOemHub(oem);
+                UpdateDriverStats();
+            });
+        }
+        catch { }
+    }
+
+    private void RenderGpuOemHub(GpuOemProfile profile)
+    {
+        pnlDrvOemDetails.Children.Clear();
+
+        string boardText = string.Join(" ", new[] { profile.Manufacturer, profile.Model }.Where(s => !string.IsNullOrWhiteSpace(s)));
+        string moboText = string.Join(" ", new[] { profile.BaseBoardManufacturer, profile.BaseBoardProduct }.Where(s => !string.IsNullOrWhiteSpace(s)));
+
+        var sysLine = new TextBlock
+        {
+            Text = L.T(
+                $"الجهاز: {(string.IsNullOrWhiteSpace(boardText) ? "—" : boardText)}  |  اللوحة: {(string.IsNullOrWhiteSpace(moboText) ? "—" : moboText)}",
+                $"System: {(string.IsNullOrWhiteSpace(boardText) ? "—" : boardText)}  |  Board: {(string.IsNullOrWhiteSpace(moboText) ? "—" : moboText)}"),
+            FontSize = 12,
+            FontWeight = FontWeights.SemiBold,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 0, 0, 6)
+        };
+        sysLine.SetResourceReference(TextBlock.ForegroundProperty, "FgPrimary");
+        pnlDrvOemDetails.Children.Add(sysLine);
+
+        foreach (var g in profile.Gpus)
+        {
+            string updateHint = !string.IsNullOrWhiteSpace(g.LatestOfficialVersion)
+                ? (g.HasUpdate
+                    ? L.T($"  •  ⚡ يتوفر أحدث WHQL: {g.LatestOfficialVersion}", $"  •  ⚡ Newer WHQL: {g.LatestOfficialVersion}")
+                    : L.T($"  •  ✅ محدّث (WHQL {g.LatestOfficialVersion})", $"  •  ✅ Up-to-date (WHQL {g.LatestOfficialVersion})"))
+                : "";
+
+            var gpuText = new TextBlock
+            {
+                Text = $"• {g.Name} ({g.Vendor}) — v{g.FormattedVersion}" + (string.IsNullOrWhiteSpace(g.DriverDate) ? "" : $" [{g.DriverDate}]") + updateHint,
+                FontSize = 11.5,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(4, 1, 0, 3)
+            };
+            gpuText.SetResourceReference(TextBlock.ForegroundProperty, g.HasUpdate ? "WarningFg" : "FgSecondary");
+            pnlDrvOemDetails.Children.Add(gpuText);
+        }
+
+        var btnRow = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
+
+        var oemBtn = new Wpf.Ui.Controls.Button
+        {
+            Content = L.T("صفحة الشركة المصنّعة (OEM)", "OEM Official Support"),
+            Icon = new Wpf.Ui.Controls.SymbolIcon(Wpf.Ui.Controls.SymbolRegular.Globe24),
+            Appearance = Wpf.Ui.Controls.ControlAppearance.Secondary,
+            Margin = new Thickness(0, 0, 6, 4)
+        };
+        oemBtn.Click += (_, _) => ProcessHelper.LaunchDetached(profile.OemSupportUrl);
+        btnRow.Children.Add(oemBtn);
+
+        var chipBtn = new Wpf.Ui.Controls.Button
+        {
+            Content = L.T("تعريفات الشيبست الرسمية", "Official Chipset Drivers"),
+            Icon = new Wpf.Ui.Controls.SymbolIcon(Wpf.Ui.Controls.SymbolRegular.DeveloperBoard24),
+            Appearance = Wpf.Ui.Controls.ControlAppearance.Secondary,
+            Margin = new Thickness(0, 0, 6, 4)
+        };
+        chipBtn.Click += (_, _) => ProcessHelper.LaunchDetached(profile.ChipsetUrl);
+        btnRow.Children.Add(chipBtn);
+
+        foreach (var g in profile.Gpus.Where(x => x.Vendor is "NVIDIA" or "AMD" or "Intel").GroupBy(x => x.Vendor).Select(gr => gr.First()))
+        {
+            string url = !string.IsNullOrWhiteSpace(g.LatestOfficialUrl) ? g.LatestOfficialUrl : g.OfficialPageUrl;
+            var gpuBtn = new Wpf.Ui.Controls.Button
+            {
+                Content = g.HasUpdate && !string.IsNullOrWhiteSpace(g.LatestOfficialVersion)
+                    ? L.T($"تحميل {g.Vendor} {g.LatestOfficialVersion}", $"Download {g.Vendor} {g.LatestOfficialVersion}")
+                    : L.T($"صفحة {g.Vendor} الرسمية", $"{g.Vendor} Official Page"),
+                Appearance = g.HasUpdate ? Wpf.Ui.Controls.ControlAppearance.Primary : Wpf.Ui.Controls.ControlAppearance.Secondary,
+                Margin = new Thickness(0, 0, 6, 4)
+            };
+            gpuBtn.Click += (_, _) => ProcessHelper.LaunchDetached(url);
+            btnRow.Children.Add(gpuBtn);
+        }
+
+        if (profile.HasNvidiaGpu)
+        {
+            var nvCleanBtn = new Wpf.Ui.Controls.Button
+            {
+                Content = L.T("NVCleanstall (تثبيت NVIDIA نظيف)", "NVCleanstall (Clean NVIDIA)"),
+                Icon = new Wpf.Ui.Controls.SymbolIcon(Wpf.Ui.Controls.SymbolRegular.WrenchScrewdriver24),
+                Appearance = Wpf.Ui.Controls.ControlAppearance.Secondary,
+                Margin = new Thickness(0, 0, 6, 4)
+            };
+            nvCleanBtn.Click += async (_, _) =>
+            {
+                await RunBusyAsync(L.T("تشغيل / تثبيت NVCleanstall...", "Launching / installing NVCleanstall..."), async () =>
+                {
+                    await DriverManagerService.LaunchOrInstallNVCleanstallAsync(AppendLog);
+                });
+            };
+            btnRow.Children.Add(nvCleanBtn);
+        }
+
+        pnlDrvOemDetails.Children.Add(btnRow);
+    }
+
+    private void DrvSubTab_Checked(object sender, RoutedEventArgs e)
+    {
+        if (pnlDrvUpdates == null) return;
+        pnlDrvUpdates.Visibility = rbDrvTabUpdates.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        pnlDrvDevices.Visibility = rbDrvTabDevices.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        pnlDrvBackup.Visibility = rbDrvTabBackup.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        pnlDrvStore.Visibility = rbDrvTabStore.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private async void BtnDrvScanAll_Click(object sender, RoutedEventArgs e)
+    {
+        await RunBusyAsync(L.T("فحص شامل للتعريفات والأجهزة ومركز GPU/OEM...", "Running full driver, device & OEM/GPU scan..."), async () =>
+        {
+            SetProgress(15, 100, L.T("فحص الأجهزة والتعريفات المحلية...", "Scanning local devices..."));
+            var local = await DriverManagerService.ScanLocalHardwareAsync(AppendLog);
+            _localDevices.Clear();
+            foreach (var d in local) _localDevices.Add(d);
+
+            SetProgress(45, 100, L.T("فحص كروت الشاشة واللوحة الأم (OEM/NVIDIA)...", "Checking GPU & OEM profiles..."));
+            var oem = await DriverManagerService.DetectGpuAndOemProfileAsync(AppendLog);
+            _lastGpuOemProfile = oem;
+            RenderGpuOemHub(oem);
+
+            SetProgress(70, 100, L.T("فحص تحديثات Windows Update الرسمية والاختيارية...", "Scanning Windows Update drivers..."));
+            var wua = await DriverManagerService.ScanWuaDriverUpdatesAsync(AppendLog);
+
+            // Preserve any previous Microsoft Catalog search rows alongside fresh WUA rows
+            var existingCatalog = _driverUpdates.Where(x => x.Source == DriverSourceType.MicrosoftCatalog).ToList();
+            _driverUpdates.Clear();
+            foreach (var u in wua) _driverUpdates.Add(u);
+            foreach (var c in existingCatalog) _driverUpdates.Add(c);
+
+            UpdateDriverStats();
+            SetProgress(100, 100, L.T("اكتمل الفحص الشامل للتعريفات!", "Driver scan complete!"));
+        });
+    }
+
+    private async void BtnDrvCatalogSearch_Click(object sender, RoutedEventArgs e)
+    {
+        string q = txtDrvCatalogQuery.Text.Trim();
+        if (string.IsNullOrWhiteSpace(q))
+        {
+            System.Windows.MessageBox.Show(
+                L.T("اكتب اسم الجهاز أو معرّف القطعة (مثل PCI\\VEN_10DE&DEV_...) للبحث في Microsoft Update Catalog.",
+                    "Enter a device name or Hardware ID (e.g. PCI\\VEN_10DE&DEV_...) to search Microsoft Update Catalog."),
+                L.T("بحث Catalog الرسمي", "Catalog Search"), MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        await RunBusyAsync(L.T($"البحث في Microsoft Update Catalog عن: {q}", $"Searching Microsoft Update Catalog for: {q}"), async () =>
+        {
+            var results = await DriverManagerService.SearchMicrosoftCatalogAsync(q, AppendLog);
+            var existingWua = _driverUpdates.Where(x => x.Source != DriverSourceType.MicrosoftCatalog).ToList();
+            _driverUpdates.Clear();
+            foreach (var u in existingWua) _driverUpdates.Add(u);
+            foreach (var r in results) _driverUpdates.Add(r);
+            rbDrvTabUpdates.IsChecked = true;
+            UpdateDriverStats();
+        });
+    }
+
+    private void BtnDrvSelectAll_Click(object sender, RoutedEventArgs e)
+    {
+        foreach (var d in _driverUpdates) d.Selected = true;
+    }
+
+    private void BtnDrvClearAll_Click(object sender, RoutedEventArgs e)
+    {
+        foreach (var d in _driverUpdates) d.Selected = false;
+    }
+
+    private async void BtnDrvInstallSelected_Click(object sender, RoutedEventArgs e)
+    {
+        var selected = _driverUpdates.Where(x => x.Selected).ToList();
+        if (selected.Count == 0)
+        {
+            System.Windows.MessageBox.Show(
+                L.T("حدّد تعريفاً واحداً على الأقل من القائمة قبل التثبيت.", "Select at least one driver update to install."),
+                L.T("مدير التعريفات الآمن", "Safe Driver Manager"), MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var confirm = System.Windows.MessageBox.Show(
+            L.T($"سيتم إنشاء نقطة استعادة احتياطية أولاً ثم تثبيت {selected.Count} تعريف رسمي موقّع (مع التحقق الإلزامي من WHQL لحزم Catalog).\n\nهل تريد المتابعة؟",
+                $"A safety System Restore Point will be created first, then {selected.Count} official signed driver(s) will be installed (mandatory WHQL verification for Catalog packages).\n\nContinue?"),
+            L.T("تأكيد تثبيت التعريفات", "Confirm Driver Install"),
+            MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (confirm != MessageBoxResult.Yes) return;
+
+        await RunBusyAsync(L.T($"تثبيت {selected.Count} تعريف رسمي...", $"Installing {selected.Count} official driver(s)..."), async () =>
+        {
+            await RunSafetyNetAsync();
+
+            var wuaTargets = selected.Where(x => x.Source is DriverSourceType.WuaOfficial or DriverSourceType.WuaOptional).ToList();
+            var catTargets = selected.Where(x => x.Source == DriverSourceType.MicrosoftCatalog).ToList();
+
+            int totalOk = 0, totalFail = 0;
+            bool rebootNeeded = false;
+
+            if (wuaTargets.Count > 0)
+            {
+                var wuaRes = await DriverManagerService.InstallWuaDriverUpdatesAsync(
+                    wuaTargets, AppendLog, (pct, msg) => SetProgress(pct, 100, msg));
+                totalOk += wuaRes.Succeeded;
+                totalFail += wuaRes.Failed;
+                rebootNeeded |= wuaRes.RebootRequired;
+            }
+
+            foreach (var c in catTargets)
+            {
+                var catRes = await DriverManagerService.InstallCatalogDriverAsync(
+                    c, AppendLog, (pct, msg) => SetProgress(pct, 100, msg));
+                totalOk += catRes.Succeeded;
+                totalFail += catRes.Failed;
+                rebootNeeded |= catRes.RebootRequired;
+            }
+
+            string msg = L.T(
+                $"اكتملت عملية تثبيت التعريفات:\n• نجح: {totalOk}\n• فشل أو مرفوض أمنياً: {totalFail}" +
+                (rebootNeeded ? "\n\n⚠️ يُنصح بإعادة تشغيل الجهاز لتفعيل التعريفات الجديدة." : ""),
+                $"Driver installation complete:\n• Succeeded: {totalOk}\n• Failed / rejected: {totalFail}" +
+                (rebootNeeded ? "\n\n⚠️ Reboot recommended to finalize new drivers." : ""));
+            System.Windows.MessageBox.Show(msg, L.T("نتيجة تثبيت التعريفات", "Driver Install Result"), MessageBoxButton.OK, MessageBoxImage.Information);
+        });
+    }
+
+    private async void BtnDrvSearchHwid_Click(object sender, RoutedEventArgs e)
+    {
+        if (dgLocalDevices.SelectedItem is not LocalHardwareDeviceItem dev || string.IsNullOrWhiteSpace(dev.HardwareId))
+        {
+            System.Windows.MessageBox.Show(
+                L.T("اختر جهازاً من الجدول يحتوي على معرّف قطعة (HWID) للبحث عن تعريفه الرسمي.",
+                    "Select a device row with a Hardware ID (HWID) to search for its official driver."),
+                L.T("بحث HWID", "HWID Search"), MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        txtDrvCatalogQuery.Text = dev.HardwareId;
+        rbDrvTabUpdates.IsChecked = true;
+        await RunBusyAsync(L.T($"بحث Catalog عن تعريف: {dev.Name}", $"Searching Catalog for: {dev.Name}"), async () =>
+        {
+            var results = await DriverManagerService.SearchMicrosoftCatalogAsync(dev.HardwareId, AppendLog);
+            var existingWua = _driverUpdates.Where(x => x.Source != DriverSourceType.MicrosoftCatalog).ToList();
+            _driverUpdates.Clear();
+            foreach (var u in existingWua) _driverUpdates.Add(u);
+            foreach (var r in results) _driverUpdates.Add(r);
+            UpdateDriverStats();
+        });
+    }
+
+    private async void BtnDrvLaunchSdio_Click(object sender, RoutedEventArgs e)
+    {
+        await RunBusyAsync(L.T("تشغيل / تثبيت Snappy Driver Installer Origin...", "Launching / installing clean SDIO..."), async () =>
+        {
+            await DriverManagerService.LaunchOrInstallSdioAsync(AppendLog);
+        });
+    }
+
+    private async void BtnDrvBackupAll_Click(object sender, RoutedEventArgs e)
+    {
+        string targetDir = Path.Combine(RuntimePaths.DriverBackupsDir, $"Drivers_{DateTime.Now:yyyyMMdd_HHmmss}");
+        await RunBusyAsync(L.T("نسخ كل تعريفات النظام احتياطياً...", "Backing up all system drivers..."), async () =>
+        {
+            var (ok, folder, _) = await DriverManagerService.BackupAllDriversAsync(targetDir, AppendLog);
+            txtDrvBackupStatus.Text = ok
+                ? L.T($"✅ تم حفظ نسخة التعريفات في: {folder}", $"✅ Driver backup saved to: {folder}")
+                : L.T($"⚠️ تعذّر إكمال النسخ الاحتياطي — راجع السجل.", "⚠️ Driver backup did not complete — check log.");
+        });
+    }
+
+    private async void BtnDrvBackupCustom_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.OpenFolderDialog
+        {
+            Title = L.T("اختر مجلداً خارجياً أو فلاشة USB لحفظ نسخة التعريفات", "Select an external folder or USB drive for driver backup")
+        };
+        if (dlg.ShowDialog() != true) return;
+        string targetDir = Path.Combine(dlg.FolderName, $"Win11Cleaner_Drivers_{DateTime.Now:yyyyMMdd_HHmmss}");
+        await RunBusyAsync(L.T("تصدير التعريفات إلى المجلد المحدد...", "Exporting drivers to selected folder..."), async () =>
+        {
+            var (ok, folder, _) = await DriverManagerService.BackupAllDriversAsync(targetDir, AppendLog);
+            txtDrvBackupStatus.Text = ok
+                ? L.T($"✅ تم حفظ نسخة التعريفات في: {folder}", $"✅ Driver backup saved to: {folder}")
+                : L.T("⚠️ تعذّر إكمال النسخ الاحتياطي — راجع السجل.", "⚠️ Driver backup did not complete — check log.");
+        });
+    }
+
+    private async void BtnDrvRestore_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.OpenFolderDialog
+        {
+            Title = L.T("اختر مجلد نسخة التعريفات الاحتياطية للاستعادة", "Select the driver backup folder to restore"),
+            InitialDirectory = Directory.Exists(RuntimePaths.DriverBackupsDir) ? RuntimePaths.DriverBackupsDir : null
+        };
+        if (dlg.ShowDialog() != true) return;
+
+        var confirm = System.Windows.MessageBox.Show(
+            L.T($"سيتم إنشاء نقطة استعادة احتياطية ثم استيراد وتثبيت التعريفات من:\n{dlg.FolderName}\n\nمتابعة؟",
+                $"A System Restore Point will be created, then drivers will be restored from:\n{dlg.FolderName}\n\nContinue?"),
+            L.T("استعادة التعريفات", "Restore Drivers"), MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (confirm != MessageBoxResult.Yes) return;
+
+        await RunBusyAsync(L.T("استعادة التعريفات بدون إنترنت...", "Restoring drivers offline..."), async () =>
+        {
+            await RunSafetyNetAsync();
+            var (ok, reboot, _) = await DriverManagerService.RestoreDriversFromFolderAsync(dlg.FolderName, AppendLog);
+            txtDrvBackupStatus.Text = ok
+                ? L.T(
+                    reboot ? "✅ اكتملت الاستعادة — يُنصح بإعادة تشغيل الجهاز." : "✅ اكتملت استعادة التعريفات بنجاح!",
+                    reboot ? "✅ Restore complete — reboot recommended." : "✅ Driver restore completed successfully!")
+                : L.T("⚠️ انتهت الاستعادة مع تنبيهات — راجع السجل.", "⚠️ Restore finished with warnings — check log.");
+        });
+    }
+
+    private void BtnDrvOpenBackupsFolder_Click(object sender, RoutedEventArgs e)
+    {
+        Directory.CreateDirectory(RuntimePaths.DriverBackupsDir);
+        ProcessHelper.LaunchDetached("explorer.exe", $"\"{RuntimePaths.DriverBackupsDir}\"");
+    }
+
+    private async void BtnDrvScanStore_Click(object sender, RoutedEventArgs e)
+    {
+        await RunBusyAsync(L.T("فحص حزم DriverStore القديمة...", "Scanning DriverStore packages..."), async () =>
+        {
+            var pkgs = await DriverManagerService.ScanDriverStoreAsync(AppendLog);
+            _driverStorePackages.Clear();
+            foreach (var p in pkgs) _driverStorePackages.Add(p);
+
+            int safe = pkgs.Count(p => p.IsSafeToDelete);
+            double mb = pkgs.Where(p => p.IsSafeToDelete).Sum(p => p.SizeBytes) / 1048576.0;
+            txtDrvStoreSummary.Text = L.T(
+                $"الإجمالي: {pkgs.Count} حزمة  •  مستخدم/BootCritical وآخر نسختين: محمي تلقائياً  •  آمن للحذف: {safe} حزمة (~{mb:F1} MB)",
+                $"Total: {pkgs.Count} package(s)  •  In-use/BootCritical & top 2 versions: protected  •  Safe to remove: {safe} (~{mb:F1} MB)");
+            UpdateDriverStats();
+        });
+    }
+
+    private void BtnDrvSelectOldStore_Click(object sender, RoutedEventArgs e)
+    {
+        foreach (var p in _driverStorePackages)
+            p.Selected = p.IsSafeToDelete && !p.IsInUse;
+    }
+
+    private async void BtnDrvCleanStore_Click(object sender, RoutedEventArgs e)
+    {
+        var targets = _driverStorePackages.Where(p => p.Selected && p.IsSafeToDelete && !p.IsInUse).ToList();
+        if (targets.Count == 0)
+        {
+            System.Windows.MessageBox.Show(
+                L.T("لا توجد حزم قديمة آمنة محددة للحذف (الحزم المستخدمة وآخر نسختين محمية دائماً).",
+                    "No safe old packages selected (in-use and top 2 newest versions are always protected)."),
+                L.T("تنظيف DriverStore", "DriverStore Cleanup"), MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        double estMb = targets.Sum(p => p.SizeBytes) / 1048576.0;
+        var confirm = System.Windows.MessageBox.Show(
+            L.T($"سيتم حذف {targets.Count} حزمة تعريف قديمة غير مستخدمة (~{estMb:F1} MB) بأمان بدون /force.\n\nمتابعة؟",
+                $"Safely remove {targets.Count} old unused driver package(s) (~{estMb:F1} MB) without /force?\n\nContinue?"),
+            L.T("تأكيد تنظيف DriverStore", "Confirm DriverStore Cleanup"), MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (confirm != MessageBoxResult.Yes) return;
+
+        await RunBusyAsync(L.T($"تنظيف {targets.Count} حزمة قديمة من DriverStore...", $"Cleaning {targets.Count} old DriverStore package(s)..."), async () =>
+        {
+            var (removed, failed, freed) = await DriverManagerService.CleanOldDriverStorePackagesAsync(
+                targets, AppendLog, (pct, msg) => SetProgress(pct, 100, msg));
+
+            var refreshed = await DriverManagerService.ScanDriverStoreAsync(AppendLog);
+            _driverStorePackages.Clear();
+            foreach (var p in refreshed) _driverStorePackages.Add(p);
+
+            double freedMb = freed / 1048576.0;
+            txtDrvStoreSummary.Text = L.T(
+                $"✅ تم حذف {removed} حزمة وتحرير ~{freedMb:F1} MB (تخطي/محمي: {failed}).",
+                $"✅ Removed {removed} package(s), freed ~{freedMb:F1} MB (skipped/protected: {failed}).");
+            UpdateDriverStats();
+        });
+    }
+}

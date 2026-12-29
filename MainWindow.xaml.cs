@@ -75,6 +75,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         ApplyLanguage(_settings.Language, save: false, refreshCollections: false);
         LoadSettingsIntoUi();
         InitV14Features();
+        InitDriverManagerUi();
     }
 
     private void InitSchedulePickers()
@@ -180,6 +181,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             ShowUpdateBannerIfAvailable(_pendingUpdate);
         UpdateExplorerRestartModeBadge();
         UpdateV14LanguageHeaders();
+        UpdateDriverLanguageHeaders();
         _hwOverlayWindow?.RefreshLocalization();
         if (IsLoaded)
             RefreshNewFeatureExperience(animateBanner: false);
@@ -385,7 +387,8 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             btnFreeRamNow, btnSaveRamWatcher,
             btnSoftScanTop, btnSoftUpdateSel, btnSoftUpdateAll, btnSoftDeepUninstall, btnSoftTogglePin, btnSoftRepairWinGet,
             btnCatalogSearch, btnCatalogInstallSelected, btnInstallStarterPacks,
-            btnRunCloudBackupNow, btnOpenCloudRestoreWizard, btnCloudFetchLatest, btnGoogleDriveConnect, btnGitHubGistConnect
+            btnRunCloudBackupNow, btnOpenCloudRestoreWizard, btnCloudFetchLatest, btnGoogleDriveConnect, btnGitHubGistConnect,
+            btnDrvScanTop, btnDrvCatalogSearch, btnDrvInstallSelected, btnDrvSearchHwid, btnDrvLaunchSdio, btnDrvBackupAll, btnDrvBackupCustom, btnDrvRestore, btnDrvScanStore, btnDrvCleanStore
         };
         foreach (var b in buttons) b.IsEnabled = !busy;
         btnSchedRunNow.IsEnabled = !busy && _schedTaskExists;
@@ -497,6 +500,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         }
 
         _ = RunV14BackgroundStartupChecksAsync();
+        _ = RunDriverStartupBackgroundCheckAsync();
     }
 
     private async Task RunInitialScanAsync()
@@ -577,6 +581,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         if (navTweaks?.IsChecked == true) return navTweaks;
         if (navCleanup?.IsChecked == true) return navCleanup;
         if (navSoftware?.IsChecked == true) return navSoftware;
+        if (navDrivers?.IsChecked == true) return navDrivers;
         if (navProfile?.IsChecked == true) return navProfile;
         return navPolicies;
     }
@@ -592,6 +597,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         else if (navTweaks.IsChecked == true) { targetPage = pageTweaks; activeNav = navTweaks; targetIndex = 2; }
         else if (navCleanup.IsChecked == true) { targetPage = pageCleanup; activeNav = navCleanup; targetIndex = 3; }
         else if (navSoftware.IsChecked == true) { targetPage = pageSoftware; activeNav = navSoftware; targetIndex = 4; }
+        else if (navDrivers.IsChecked == true) { targetPage = pageDrivers; activeNav = navDrivers; targetIndex = 6; }
         else if (navProfile.IsChecked == true) { targetPage = pageProfile; activeNav = navProfile; targetIndex = 5; }
         else { targetPage = pagePolicies; activeNav = navPolicies; targetIndex = 0; }
 
@@ -602,6 +608,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         pageTweaks.Visibility = ReferenceEquals(targetPage, pageTweaks) ? Visibility.Visible : Visibility.Collapsed;
         pageCleanup.Visibility = ReferenceEquals(targetPage, pageCleanup) ? Visibility.Visible : Visibility.Collapsed;
         pageSoftware.Visibility = ReferenceEquals(targetPage, pageSoftware) ? Visibility.Visible : Visibility.Collapsed;
+        pageDrivers.Visibility = ReferenceEquals(targetPage, pageDrivers) ? Visibility.Visible : Visibility.Collapsed;
         pageProfile.Visibility = ReferenceEquals(targetPage, pageProfile) ? Visibility.Visible : Visibility.Collapsed;
 
         if (!ReferenceEquals(_activePage, targetPage))
@@ -660,7 +667,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         _unseenHighlights = ReleaseHighlightsCatalog.GetUnseenHighlights(_settings, App.AppVersion);
 
         // 1. Sidebar persistent glowing "✨ جديد / NEW" pills on every tab containing features from the active latest release
-        Border[] navBadges = { badgeNewNav0, badgeNewNav1, badgeNewNav2, badgeNewNav3, badgeNewNav4, badgeNewNav5 };
+        Border[] navBadges = { badgeNewNav0, badgeNewNav1, badgeNewNav2, badgeNewNav3, badgeNewNav4, badgeNewNav5, badgeNewNav6 };
         for (int i = 0; i < navBadges.Length; i++)
         {
             bool hasNew = currentHighlights.Any(h => h.PageIndex == i);
@@ -793,6 +800,14 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         bool deepUninstNew = currentHighlights.Any(h => h.TargetTag == "deep_uninstaller_bar");
         FluentMotion.SetFeatureHighlightGlow(cardDeepUninstallerBar, deepUninstNew, Color.FromRgb(239, 68, 68));
 
+        bool drvHeroNew = currentHighlights.Any(h => h.TargetTag == "drivers_hero");
+        bool drvOemNew = currentHighlights.Any(h => h.TargetTag == "drivers_oem_card");
+        bool drvBackupNew = currentHighlights.Any(h => h.TargetTag == "drivers_backup_card");
+        brdNewPillDrivers.Visibility = (drvHeroNew || drvOemNew || drvBackupNew) ? Visibility.Visible : Visibility.Collapsed;
+        FluentMotion.SetNewBadgePulse(brdNewPillDrivers, drvHeroNew || drvOemNew || drvBackupNew);
+        FluentMotion.SetFeatureHighlightGlow(cardDrvOemHub, drvOemNew, Color.FromRgb(59, 130, 246));
+        FluentMotion.SetFeatureHighlightGlow(cardDrvBackup, drvBackupNew, Color.FromRgb(16, 185, 129));
+
         SyncTweakNewFlags();
     }
 
@@ -805,6 +820,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             3 => navCleanup,
             4 => navSoftware,
             5 => navProfile,
+            6 => navDrivers,
             _ => navPolicies
         };
         targetNav.IsChecked = true;
@@ -825,6 +841,21 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
                     hdrSoftwareHero.BringIntoView();
                 else if (focusHighlight.TargetTag == "deep_uninstaller_bar")
                     cardDeepUninstallerBar.BringIntoView();
+                else if (focusHighlight.TargetTag == "drivers_hero")
+                {
+                    rbDrvTabUpdates.IsChecked = true;
+                    hdrDriversHero.BringIntoView();
+                }
+                else if (focusHighlight.TargetTag == "drivers_oem_card")
+                {
+                    rbDrvTabDevices.IsChecked = true;
+                    cardDrvOemHub.BringIntoView();
+                }
+                else if (focusHighlight.TargetTag == "drivers_backup_card")
+                {
+                    rbDrvTabBackup.IsChecked = true;
+                    cardDrvBackup.BringIntoView();
+                }
                 else if (focusHighlight.TargetTag == "hw_hero")
                     ugHwHeroCards.BringIntoView();
                 else if (focusHighlight.TargetTag == "pawnio_banner" && brdPawnIoBanner.Visibility == Visibility.Visible)
@@ -1796,6 +1827,18 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         else if (row.Item is StarterPackAppItem pack)
         {
             pack.Selected = !pack.Selected;
+            row.IsSelected = true;
+            e.Handled = true;
+        }
+        else if (row.Item is DriverUpdateItem drv)
+        {
+            drv.Selected = !drv.Selected;
+            row.IsSelected = true;
+            e.Handled = true;
+        }
+        else if (row.Item is DriverStorePackageItem storePkg && storePkg.IsSafeToDelete && !storePkg.IsInUse)
+        {
+            storePkg.Selected = !storePkg.Selected;
             row.IsSelected = true;
             e.Handled = true;
         }

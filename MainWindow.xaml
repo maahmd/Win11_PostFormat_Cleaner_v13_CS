@@ -3,7 +3,7 @@
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  xmlns:localui="clr-namespace:Win11Cleaner.UI"
-                 Title="Win11 Post-Format Cleaner — v14.0.2 | Mohamad Saad"
+                 Title="Win11 Post-Format Cleaner — v14.1.0 | Mohamad Saad"
                  Icon="Assets/app.ico"
                  Height="900" Width="1260" MinHeight="740" MinWidth="1060"
                  WindowStartupLocation="CenterScreen"
@@ -275,7 +275,7 @@
 
         <!-- Native Windows 11 Mica TitleBar with Custom App Shield Icon -->
         <ui:TitleBar x:Name="mainTitleBar" Grid.Row="0"
-                     Title="Win11 Post-Format Cleaner — v14.0.2 | Mohamad Saad"
+                     Title="Win11 Post-Format Cleaner — v14.1.0 | Mohamad Saad"
                      ShowMinimize="True" ShowMaximize="True" ShowClose="True"
                      Height="38">
             <ui:TitleBar.Icon>
@@ -304,7 +304,7 @@
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="{DynamicResource S_BrandTitle}" FontSize="16.5" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}"/>
                                 <Border Background="{DynamicResource BadgeBg}" CornerRadius="5" Padding="6,2" Margin="0,3,0,0" HorizontalAlignment="Left">
-                                    <TextBlock x:Name="txtSidebarVer" Text="v14.0.2" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BadgeFg}"/>
+                                    <TextBlock x:Name="txtSidebarVer" Text="v14.1.0" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BadgeFg}"/>
                                 </Border>
                             </StackPanel>
                         </StackPanel>
@@ -474,6 +474,23 @@
                                         <StackPanel Orientation="Horizontal">
                                             <ui:SymbolIcon Symbol="AppsAddIn24" FontSize="16" VerticalAlignment="Center" Margin="0,0,9,0"/>
                                             <TextBlock Text="{DynamicResource S_NavSoftware}" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </RadioButton>
+
+                                <RadioButton x:Name="navDrivers" Style="{StaticResource FluentNavItem}" Checked="Nav_Checked">
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Border x:Name="badgeNewNav6" Background="{DynamicResource PurpleSoft}" BorderBrush="{DynamicResource PurpleFg}" BorderThickness="0.7" CornerRadius="9" Padding="6,1.5" Margin="0,0,5,0" VerticalAlignment="Center" Visibility="Collapsed">
+                                                <TextBlock Text="{DynamicResource S_BadgeNewShort}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource PurpleFg}"/>
+                                            </Border>
+                                            <Border x:Name="badgeDriversNav" Background="{DynamicResource WarningBg}" BorderBrush="{DynamicResource WarningFg}" BorderThickness="0.6" CornerRadius="9" Padding="7,1.5" VerticalAlignment="Center" Visibility="Collapsed">
+                                                <TextBlock x:Name="txtBadgeDriversNav" Text="0" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource WarningFg}"/>
+                                            </Border>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal">
+                                            <ui:SymbolIcon Symbol="PlugConnected24" FontSize="16" VerticalAlignment="Center" Margin="0,0,9,0"/>
+                                            <TextBlock Text="{DynamicResource S_NavDrivers}" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </DockPanel>
                                 </RadioButton>
@@ -1713,6 +1730,280 @@
 
                         <Border Grid.Row="3" Background="{DynamicResource BgCardInset}" CornerRadius="8" Padding="12,6" Margin="0,8,0,0" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1">
                             <TextBlock x:Name="txtSoftStats" Text="..." Foreground="{DynamicResource FgSecondary}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                        </Border>
+                    </Grid>
+
+                    <!-- ==================== PAGE 6: Safe Driver Manager (Official WUA + Catalog + GPU/OEM + Backup + DriverStore + SDIO) ==================== -->
+                    <Grid x:Name="pageDrivers" Visibility="Collapsed">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Hero Header -->
+                        <Grid x:Name="hdrDriversHero" Grid.Row="0" Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Style="{StaticResource IconMedallion}" Background="{DynamicResource CyanSoft}">
+                                <ui:SymbolIcon Symbol="PlugConnected24" FontSize="21" Foreground="{DynamicResource CyanFg}"/>
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="0,0,12,0" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource S_DrvTitle}" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}" TextWrapping="Wrap"/>
+                                <TextBlock Text="{DynamicResource S_DrvSubtitle}" Foreground="{DynamicResource FgSecondary}" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <Border x:Name="brdNewPillDrivers" Grid.Column="2" Visibility="Collapsed"
+                                    Background="{DynamicResource PurpleSoft}" BorderBrush="{DynamicResource PurpleFg}" BorderThickness="0.8"
+                                    CornerRadius="8" Padding="8,3" Margin="0,0,8,0" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource S_BadgeNewShort}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource PurpleFg}"/>
+                            </Border>
+                            <ui:Button x:Name="btnDrvScanTop" Grid.Column="3"
+                                       Icon="{ui:SymbolIcon ArrowSync24}"
+                                       Content="{DynamicResource S_BtnDrvScanAll}"
+                                       Appearance="Primary" VerticalAlignment="Center"
+                                       Click="BtnDrvScanAll_Click"/>
+                        </Grid>
+
+                        <!-- Safety Guarantee Banner + 4 Sub-View Switcher Pills -->
+                        <StackPanel Grid.Row="1" Margin="0,0,0,10">
+                            <Border Background="{DynamicResource SuccessSoft}" BorderBrush="{DynamicResource SuccessBrush}" BorderThickness="0.7" CornerRadius="9" Padding="11,7" Margin="0,0,0,8">
+                                <TextBlock Text="{DynamicResource S_DrvSafetyBanner}" Foreground="{DynamicResource FgPrimary}" FontSize="11.8" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                            </Border>
+                            <Border Background="{DynamicResource BgCardInset}" CornerRadius="10" Padding="6" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1">
+                                <WrapPanel Orientation="Horizontal">
+                                    <RadioButton x:Name="rbDrvTabUpdates" GroupName="DrvTabs" IsChecked="True" Margin="0,0,6,0" Padding="12,6" Style="{StaticResource {x:Type ToggleButton}}" Content="{DynamicResource S_DrvTabUpdates}" Checked="DrvSubTab_Checked"/>
+                                    <RadioButton x:Name="rbDrvTabDevices" GroupName="DrvTabs" Margin="0,0,6,0" Padding="12,6" Style="{StaticResource {x:Type ToggleButton}}" Content="{DynamicResource S_DrvTabDevices}" Checked="DrvSubTab_Checked"/>
+                                    <RadioButton x:Name="rbDrvTabBackup" GroupName="DrvTabs" Margin="0,0,6,0" Padding="12,6" Style="{StaticResource {x:Type ToggleButton}}" Content="{DynamicResource S_DrvTabBackup}" Checked="DrvSubTab_Checked"/>
+                                    <RadioButton x:Name="rbDrvTabStore" GroupName="DrvTabs" Padding="12,6" Style="{StaticResource {x:Type ToggleButton}}" Content="{DynamicResource S_DrvTabStore}" Checked="DrvSubTab_Checked"/>
+                                </WrapPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- Sub-Views Container -->
+                        <Grid Grid.Row="2">
+                            <!-- Sub-View 1: Driver Updates (WUA + Microsoft Update Catalog) -->
+                            <Grid x:Name="pnlDrvUpdates" Visibility="Visible">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+
+                                <localui:FluentCard Grid.Row="0" Padding="12,10" Margin="0,0,0,10" AccentGlowColor="#06B6D4">
+                                    <StackPanel>
+                                        <Grid Margin="0,0,0,8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="8"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="6"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="6"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <ui:TextBox x:Name="txtDrvCatalogQuery" Grid.Column="0" PlaceholderText="{DynamicResource S_DrvCatalogPlaceholder}"/>
+                                            <ui:Button x:Name="btnDrvCatalogSearch" Grid.Column="2" Icon="{ui:SymbolIcon Search24}" Content="{DynamicResource S_BtnDrvCatalogSearch}" Appearance="Secondary" Click="BtnDrvCatalogSearch_Click"/>
+                                            <ui:Button x:Name="btnDrvSelectAll" Grid.Column="4" Content="{DynamicResource S_BtnSelectAllTweaks}" Appearance="Secondary" Click="BtnDrvSelectAll_Click"/>
+                                            <ui:Button x:Name="btnDrvClearAll" Grid.Column="6" Content="{DynamicResource S_BtnClearAllTweaks}" Appearance="Secondary" Click="BtnDrvClearAll_Click"/>
+                                        </Grid>
+                                        <WrapPanel Orientation="Horizontal">
+                                            <ui:Button x:Name="btnDrvInstallSelected" Icon="{ui:SymbolIcon ArrowDownload20}" Content="{DynamicResource S_BtnDrvInstallSel}" Appearance="Success" Margin="0,0,8,4" Click="BtnDrvInstallSelected_Click"/>
+                                            <ui:Button x:Name="btnDrvOpenDevMgmtTop" Icon="{ui:SymbolIcon WrenchScrewdriver24}" Content="{DynamicResource S_BtnDrvOpenDevMgmt}" Appearance="Secondary" Margin="0,0,8,4" Click="BtnOpenDeviceManager_Click"/>
+                                        </WrapPanel>
+                                    </StackPanel>
+                                </localui:FluentCard>
+
+                                <Border Grid.Row="1" Background="{DynamicResource BgCard}" CornerRadius="11" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" ClipToBounds="True">
+                                    <DataGrid x:Name="dgDriverUpdates" Style="{StaticResource FluentDataGridBase}" AutoGenerateColumns="False" CanUserAddRows="False">
+                                        <DataGrid.RowStyle>
+                                            <Style TargetType="DataGridRow">
+                                                <Setter Property="Cursor" Value="Hand"/>
+                                                <EventSetter Event="PreviewMouseLeftButtonDown" Handler="DgSelectableRow_PreviewMouseLeftButtonDown"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsMandatory}" Value="True">
+                                                        <Setter Property="Background" Value="{DynamicResource AccentSoft}"/>
+                                                    </DataTrigger>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter Property="Background" Value="{DynamicResource RowHoverTint}"/>
+                                                    </Trigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </DataGrid.RowStyle>
+                                        <DataGrid.Columns>
+                                            <DataGridTemplateColumn x:Name="colDrvSel" Header="✓" Width="48" SortMemberPath="Selected">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <CheckBox IsChecked="{Binding Selected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="0" Padding="0" Cursor="Hand"/>
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                            <DataGridTextColumn x:Name="colDrvTitle" Header="Driver" Binding="{Binding Title}" Width="290" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextElement}"/>
+                                            <DataGridTextColumn x:Name="colDrvSource" Header="Source" Binding="{Binding SourceBadgeText}" Width="165" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextElement}"/>
+                                            <DataGridTextColumn x:Name="colDrvClass" Header="Class" Binding="{Binding DeviceClass}" Width="110" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextElement}"/>
+                                            <DataGridTextColumn x:Name="colDrvVer" Header="Version" Binding="{Binding Version}" Width="105" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextElement}"/>
+                                            <DataGridTextColumn x:Name="colDrvDate" Header="Date" Binding="{Binding ReleaseDate}" Width="95" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextElement}"/>
+                                            <DataGridTextColumn x:Name="colDrvSize" Header="Size" Binding="{Binding SizeText}" Width="80" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextElement}"/>
+                                            <DataGridTextColumn x:Name="colDrvWhql" Header="WHQL" Binding="{Binding TypeBadgeText}" Width="105" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextElement}"/>
+                                            <DataGridTextColumn x:Name="colDrvHwid" Header="HWID" Binding="{Binding HardwareId}" Width="*" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextElement}"/>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </Border>
+                            </Grid>
+
+                            <!-- Sub-View 2: Local Devices + GPU/Chipset/OEM Hub + Clean SDIO Bridge -->
+                            <Grid x:Name="pnlDrvDevices" Visibility="Collapsed">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+
+                                <Grid Grid.Row="0" Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="1.35*"/>
+                                        <ColumnDefinition Width="10"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <localui:FluentCard x:Name="cardDrvOemHub" Grid.Column="0" Padding="13" AccentGlowColor="#3B82F6">
+                                        <StackPanel>
+                                            <TextBlock Text="{DynamicResource S_DrvOemTitle}" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}" Margin="0,0,0,6" TextWrapping="Wrap"/>
+                                            <StackPanel x:Name="pnlDrvOemDetails"/>
+                                        </StackPanel>
+                                    </localui:FluentCard>
+
+                                    <localui:FluentCard x:Name="cardDrvSdioBridge" Grid.Column="2" Padding="13" AccentGlowColor="#8B5CF6">
+                                        <StackPanel>
+                                            <TextBlock Text="{DynamicResource S_DrvSdioTitle}" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}" Margin="0,0,0,4" TextWrapping="Wrap"/>
+                                            <TextBlock Text="{DynamicResource S_DrvSdioDesc}" FontSize="11.5" Foreground="{DynamicResource FgSecondary}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                                            <ui:Button x:Name="btnDrvLaunchSdio" Icon="{ui:SymbolIcon Toolbox24}" Content="{DynamicResource S_BtnDrvLaunchSdio}" Appearance="Secondary" Click="BtnDrvLaunchSdio_Click"/>
+                                        </StackPanel>
+                                    </localui:FluentCard>
+                                </Grid>
+
+                                <WrapPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,8">
+                                    <ui:Button x:Name="btnDrvSearchHwid" Icon="{ui:SymbolIcon Search24}" Content="{DynamicResource S_BtnDrvSearchHwid}" Appearance="Primary" Margin="0,0,8,4" Click="BtnDrvSearchHwid_Click"/>
+                                    <ui:Button Icon="{ui:SymbolIcon WrenchScrewdriver24}" Content="{DynamicResource S_BtnDrvOpenDevMgmt}" Appearance="Secondary" Margin="0,0,0,4" Click="BtnOpenDeviceManager_Click"/>
+                                </WrapPanel>
+
+                                <Border Grid.Row="2" Background="{DynamicResource BgCard}" CornerRadius="11" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" ClipToBounds="True">
+                                    <DataGrid x:Name="dgLocalDevices" Style="{StaticResource FluentDataGridBase}" AutoGenerateColumns="False" CanUserAddRows="False">
+                                        <DataGrid.RowStyle>
+                                            <Style TargetType="DataGridRow">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding StatusCode}" Value="MISSING">
+                                                        <Setter Property="Background" Value="{DynamicResource RowDangerBg}"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding StatusCode}" Value="ERROR">
+                                                        <Setter Property="Background" Value="{DynamicResource RowWarnBg}"/>
+                                                    </DataTrigger>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter Property="Background" Value="{DynamicResource RowHoverTint}"/>
+                                                    </Trigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </DataGrid.RowStyle>
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn x:Name="colDevStatus" Header="Status" Binding="{Binding StatusDisplay}" Width="125" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextElement}"/>
+                                            <DataGridTextColumn x:Name="colDevName" Header="Device Name" Binding="{Binding Name}" Width="240" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextElement}"/>
+                                            <DataGridTextColumn x:Name="colDevClass" Header="Class" Binding="{Binding DeviceClass}" Width="105" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextElement}"/>
+                                            <DataGridTextColumn x:Name="colDevProvider" Header="Provider" Binding="{Binding Provider}" Width="140" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextElement}"/>
+                                            <DataGridTextColumn x:Name="colDevVer" Header="Version" Binding="{Binding DriverVersion}" Width="110" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextElement}"/>
+                                            <DataGridTextColumn x:Name="colDevDate" Header="Date" Binding="{Binding DriverDate}" Width="95" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextElement}"/>
+                                            <DataGridTextColumn x:Name="colDevInf" Header="INF" Binding="{Binding InfName}" Width="95" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextElement}"/>
+                                            <DataGridTextColumn x:Name="colDevHwid" Header="Hardware ID" Binding="{Binding HardwareId}" Width="*" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextElement}"/>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </Border>
+                            </Grid>
+
+                            <!-- Sub-View 3: 1-Click All-Drivers Backup & Offline Restore -->
+                            <ScrollViewer x:Name="pnlDrvBackup" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                                <localui:FluentCard x:Name="cardDrvBackup" Padding="18" Margin="0,0,0,12" AccentGlowColor="#10B981">
+                                    <StackPanel>
+                                        <TextBlock Text="{DynamicResource S_DrvBackupTitle}" FontSize="15.5" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{DynamicResource S_DrvBackupDesc}" FontSize="12.5" Foreground="{DynamicResource FgSecondary}" Margin="0,4,0,14" TextWrapping="Wrap"/>
+                                        <WrapPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                            <ui:Button x:Name="btnDrvBackupAll" Icon="{ui:SymbolIcon Save16}" Content="{DynamicResource S_BtnDrvBackupAll}" Appearance="Primary" Margin="0,0,8,6" Click="BtnDrvBackupAll_Click"/>
+                                            <ui:Button x:Name="btnDrvBackupCustom" Icon="{ui:SymbolIcon FolderOpen24}" Content="{DynamicResource S_BtnDrvBackupCustom}" Appearance="Secondary" Margin="0,0,8,6" Click="BtnDrvBackupCustom_Click"/>
+                                            <ui:Button x:Name="btnDrvRestore" Icon="{ui:SymbolIcon ArrowImport24}" Content="{DynamicResource S_BtnDrvRestore}" Appearance="Success" Margin="0,0,8,6" Click="BtnDrvRestore_Click"/>
+                                            <ui:Button x:Name="btnDrvOpenBackupsFolder" Icon="{ui:SymbolIcon FolderOpen24}" Content="{DynamicResource S_BtnOpenLogs}" Appearance="Secondary" Margin="0,0,8,6" Click="BtnDrvOpenBackupsFolder_Click"/>
+                                            <ui:Button x:Name="btnDrvOpenDevMgmt" Icon="{ui:SymbolIcon WrenchScrewdriver24}" Content="{DynamicResource S_BtnDrvOpenDevMgmt}" Appearance="Secondary" Margin="0,0,0,6" Click="BtnOpenDeviceManager_Click"/>
+                                        </WrapPanel>
+                                        <Border Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="0.7" CornerRadius="9" Padding="12,9">
+                                            <TextBlock x:Name="txtDrvBackupStatus" Text="..." Foreground="{DynamicResource FgPrimary}" FontSize="12.5" TextWrapping="Wrap"/>
+                                        </Border>
+                                    </StackPanel>
+                                </localui:FluentCard>
+                            </ScrollViewer>
+
+                            <!-- Sub-View 4: Safe DriverStore Old Package Cleanup -->
+                            <Grid x:Name="pnlDrvStore" Visibility="Collapsed">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+
+                                <localui:FluentCard x:Name="cardDrvStore" Grid.Row="0" Padding="13,11" Margin="0,0,0,10" AccentGlowColor="#F59E0B">
+                                    <StackPanel>
+                                        <TextBlock Text="{DynamicResource S_DrvStoreTitle}" FontSize="14.5" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{DynamicResource S_DrvStoreDesc}" FontSize="12" Foreground="{DynamicResource FgSecondary}" Margin="0,2,0,10" TextWrapping="Wrap"/>
+                                        <WrapPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                            <ui:Button x:Name="btnDrvScanStore" Icon="{ui:SymbolIcon ArrowSync24}" Content="{DynamicResource S_BtnDrvScanStore}" Appearance="Primary" Margin="0,0,8,4" Click="BtnDrvScanStore_Click"/>
+                                            <ui:Button x:Name="btnDrvSelectOldStore" Icon="{ui:SymbolIcon CheckmarkCircle24}" Content="{DynamicResource S_BtnDrvSelectOldStore}" Appearance="Secondary" Margin="0,0,8,4" Click="BtnDrvSelectOldStore_Click"/>
+                                            <ui:Button x:Name="btnDrvCleanStore" Icon="{ui:SymbolIcon Broom24}" Content="{DynamicResource S_BtnDrvCleanStore}" Appearance="Danger" Margin="0,0,0,4" Click="BtnDrvCleanStore_Click"/>
+                                        </WrapPanel>
+                                        <TextBlock x:Name="txtDrvStoreSummary" Text="..." FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource FgPrimary}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </localui:FluentCard>
+
+                                <Border Grid.Row="1" Background="{DynamicResource BgCard}" CornerRadius="11" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" ClipToBounds="True">
+                                    <DataGrid x:Name="dgDriverStore" Style="{StaticResource FluentDataGridBase}" AutoGenerateColumns="False" CanUserAddRows="False">
+                                        <DataGrid.RowStyle>
+                                            <Style TargetType="DataGridRow">
+                                                <Setter Property="Cursor" Value="Hand"/>
+                                                <EventSetter Event="PreviewMouseLeftButtonDown" Handler="DgSelectableRow_PreviewMouseLeftButtonDown"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsSafeToDelete}" Value="True">
+                                                        <Setter Property="Background" Value="{DynamicResource RowOkBg}"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding IsInUse}" Value="True">
+                                                        <Setter Property="Background" Value="{DynamicResource RowWarnBg}"/>
+                                                    </DataTrigger>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter Property="Background" Value="{DynamicResource RowHoverTint}"/>
+                                                    </Trigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </DataGrid.RowStyle>
+                                        <DataGrid.Columns>
+                                            <DataGridTemplateColumn x:Name="colStoreSel" Header="✓" Width="48" SortMemberPath="Selected">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <CheckBox IsChecked="{Binding Selected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsSafeToDelete}" HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="0" Padding="0" Cursor="Hand"/>
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                            <DataGridTextColumn x:Name="colStorePub" Header="Published" Binding="{Binding PublishedName}" Width="95" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextElement}"/>
+                                            <DataGridTextColumn x:Name="colStoreOrig" Header="Original INF" Binding="{Binding OriginalFileName}" Width="165" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextElement}"/>
+                                            <DataGridTextColumn x:Name="colStoreProvider" Header="Provider" Binding="{Binding ProviderName}" Width="140" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextElement}"/>
+                                            <DataGridTextColumn x:Name="colStoreClass" Header="Class" Binding="{Binding ClassName}" Width="105" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextElement}"/>
+                                            <DataGridTextColumn x:Name="colStoreVer" Header="Version" Binding="{Binding Version}" Width="105" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextElement}"/>
+                                            <DataGridTextColumn x:Name="colStoreDate" Header="Date" Binding="{Binding Date}" Width="95" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextElement}"/>
+                                            <DataGridTextColumn x:Name="colStoreSize" Header="Size" Binding="{Binding SizeText}" Width="80" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextElement}"/>
+                                            <DataGridTextColumn x:Name="colStoreSafety" Header="Safety" Binding="{Binding SafetyStatusText}" Width="*" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextElement}"/>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </Border>
+                            </Grid>
+                        </Grid>
+
+                        <Border Grid.Row="3" Background="{DynamicResource BgCardInset}" CornerRadius="8" Padding="12,6" Margin="0,8,0,0" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1">
+                            <TextBlock x:Name="txtDrvStats" Text="..." Foreground="{DynamicResource FgSecondary}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"/>
                         </Border>
                     </Grid>
 

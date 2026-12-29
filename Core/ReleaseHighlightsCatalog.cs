@@ -39,6 +39,7 @@ public sealed class ReleaseFeatureHighlight
         2 => L.T("التحكم بالنظام وOLED", "System & OLED Tweaks"),
         3 => L.T("مراقب العتاد والتنظيف", "Hardware & Cleanup"),
         4 => L.T("مدير البرامج والتحديثات", "Apps & Updates Manager"),
+        6 => L.T("مدير التعريفات الآمن", "Safe Driver Manager"),
         _ => L.T("البروفايل والنسخ السحابي", "Profiles & Cloud Backup")
     };
 }
@@ -55,6 +56,70 @@ public static class ReleaseHighlightsCatalog
 {
     public static IReadOnlyList<ReleaseFeatureHighlight> AllFeatures { get; } = new List<ReleaseFeatureHighlight>
     {
+        new()
+        {
+            Id = "feat_safe_driver_manager_14_1",
+            IntroducedInVersion = "14.1.0",
+            PageIndex = 6,
+            TargetTag = "drivers_hero",
+            Icon = SymbolRegular.PlugConnected24,
+            GlowHex = "#06B6D4",
+            TitleAr = "مدير التعريفات الآمن (Windows Update الرسمي + Microsoft Update Catalog مع تحقق WHQL رقمي إلزامي)",
+            TitleEn = "Safe Driver Manager (Official Windows Update + Microsoft Catalog with Mandatory WHQL Check)",
+            ShortChipAr = "🔌 مدير التعريفات الآمن",
+            ShortChipEn = "🔌 Safe Driver Manager",
+            DescAr = "فحص وتثبيت التعريفات الرسمية والاختيارية من Windows Update وMicrosoft Update Catalog مباشرةً مع إنشاء نقطة استعادة تلقائية وفحص توقيع WHQL (.cat) الإلزامي قبل أي تثبيت.",
+            DescEn = "Scan and install official & optional Windows Update and Microsoft Update Catalog drivers with automatic Restore Points and mandatory WHQL (.cat) Authenticode verification.",
+            HighlightOnFreshUpgrade = true
+        },
+        new()
+        {
+            Id = "feat_gpu_oem_sdio_hub_14_1",
+            IntroducedInVersion = "14.1.0",
+            PageIndex = 6,
+            TargetTag = "drivers_oem_card",
+            Icon = SymbolRegular.Toolbox24,
+            GlowHex = "#3B82F6",
+            TitleAr = "مركز GPU/OEM/الشيبست الذكي + فحص NVIDIA WHQL الحي + جسر NVCleanstall وSDIO النظيف (اختياري)",
+            TitleEn = "Smart GPU/OEM/Chipset Hub + Live NVIDIA WHQL Check + Optional NVCleanstall & Clean SDIO Bridge",
+            ShortChipAr = "🎮 مركز GPU/OEM وSDIO",
+            ShortChipEn = "🎮 GPU/OEM & SDIO Hub",
+            DescAr = "يكتشف جهازك ولوحتك وكروت الشاشة ويعرض روابط الدعم الرسمية، يفحص أحدث تعريف NVIDIA WHQL لحظياً، ويوفّر تشغيل اختياري لـ NVCleanstall وSnappy Driver Installer Origin المفتوح المصدر.",
+            DescEn = "Auto-detects your PC, board, and GPUs with official support links, checks the latest NVIDIA WHQL release live, and offers optional launchers for NVCleanstall & open-source SDIO.",
+            HighlightOnFreshUpgrade = true
+        },
+        new()
+        {
+            Id = "feat_driver_backup_store_14_1",
+            IntroducedInVersion = "14.1.0",
+            PageIndex = 6,
+            TargetTag = "drivers_backup_card",
+            Icon = SymbolRegular.Save16,
+            GlowHex = "#10B981",
+            TitleAr = "نسخ احتياطي واستعادة لكل التعريفات بدون إنترنت + تنظيف DriverStore الآمن",
+            TitleEn = "1-Click Offline Driver Backup/Restore + Safe DriverStore Cleanup",
+            ShortChipAr = "💾 نسخ التعريفات وDriverStore",
+            ShortChipEn = "💾 Driver Backup & Store",
+            DescAr = "احفظ كل تعريفات النظام في مجلد أو فلاشة USB لاستعادتها بضغطة بعد الفرمتة بدون إنترنت، ونظّف النسخ القديمة المكررة في DriverStore مع حماية المستخدم وآخر نسختين دائماً.",
+            DescEn = "Export all system drivers to a folder or USB for offline post-format restore, and safely prune 3rd+ unused older DriverStore packages while protecting in-use & top 2 versions.",
+            HighlightOnFreshUpgrade = true
+        },
+        new()
+        {
+            Id = "feat_segmented_updater_14_1",
+            IntroducedInVersion = "14.1.0",
+            PageIndex = 5,
+            TargetTag = "whats_new_card",
+            Icon = SymbolRegular.Rocket24,
+            GlowHex = "#8B5CF6",
+            TitleAr = "محرّك تحديثات مجزّأ وسريع (4× HTTP/1.1 Range على طريقة IDM) مع استكمال تلقائي لا ينقطع",
+            TitleEn = "4-Segment Parallel Fast Resumable Updater (IDM-Style HTTP/1.1 Range)",
+            ShortChipAr = "🚀 تحديث مجزّأ 4× سريع",
+            ShortChipEn = "🚀 4× Segmented Fast Updater",
+            DescAr = "يُحمّل التحديثات بـ 4 أجزاء متوازية لتسريع التنزيل على الخطوط البطيئة أو المتذبذبة، مع حفظ كل جزء لحظياً وإعادة اتصال لا نهائية مستقلة لكل جزء وتحقق SHA-256 قبل التثبيت.",
+            DescEn = "Downloads app updates across 4 parallel HTTP/1.1 Range segments for faster, rock-solid downloads on slow connections — with independent infinite per-segment resume and SHA-256 checks.",
+            HighlightOnFreshUpgrade = true
+        },
         new()
         {
             Id = "feat_software_manager_14_0",

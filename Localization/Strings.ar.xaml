@@ -249,4 +249,34 @@
     <sys:String x:Key="S_BtnCloudSchedSave">💾 حفظ وتفعيل جدولة النسخ</sys:String>
     <sys:String x:Key="S_BtnCloudSchedRemove">إيقاف وحذف جدولة النسخ</sys:String>
     <sys:String x:Key="S_BtnCloudFetchLatest">🔄 فحص أحدث نسخة سحابية</sys:String>
+
+    <!-- v14.1.0: Safe Driver Manager -->
+    <sys:String x:Key="S_NavDrivers">مدير التعريفات الآمن</sys:String>
+    <sys:String x:Key="S_DrvTitle">مدير التعريفات الآمن (رسمي + موقّع WHQL)</sys:String>
+    <sys:String x:Key="S_DrvSubtitle">تحديث التعريفات من Windows Update وMicrosoft Catalog فقط مع تحقق WHQL رقمي إلزامي + نسخة احتياطية وتنظيف DriverStore + جسر SDIO اختياري.</sys:String>
+    <sys:String x:Key="S_DrvSafetyBanner">🛡️ حماية 100%: مصادر رسمية وموثوقة فقط (Windows Update وMicrosoft Catalog) — تُنشأ نقطة استعادة تلقائياً قبل التثبيت، ويُفحص التوقيع الرقمي WHQL (.cat) إلزامياً لحزم Catalog.</sys:String>
+    <sys:String x:Key="S_DrvTabUpdates">تحديثات التعريفات</sys:String>
+    <sys:String x:Key="S_DrvTabDevices">الأجهزة ومركز OEM/GPU</sys:String>
+    <sys:String x:Key="S_DrvTabBackup">نسخ احتياطي واستعادة</sys:String>
+    <sys:String x:Key="S_DrvTabStore">تنظيف DriverStore</sys:String>
+    <sys:String x:Key="S_BtnDrvScanAll">فحص شامل للتعريفات</sys:String>
+    <sys:String x:Key="S_BtnDrvInstallSel">تثبيت التعريفات المحددة</sys:String>
+    <sys:String x:Key="S_BtnDrvCatalogSearch">بحث Catalog الرسمي</sys:String>
+    <sys:String x:Key="S_DrvCatalogPlaceholder">ابحث بالاسم أو معرّف القطعة مثل PCI\VEN_10DE&amp;DEV_...</sys:String>
+    <sys:String x:Key="S_BtnDrvSearchHwid">🔍 بحث عن تعريف الجهاز المحدد</sys:String>
+    <sys:String x:Key="S_BtnDrvBackupAll">💾 نسخ كل التعريفات (المجلد الافتراضي)</sys:String>
+    <sys:String x:Key="S_BtnDrvBackupCustom">📁 نسخ لمجلد خارجي / فلاشة...</sys:String>
+    <sys:String x:Key="S_BtnDrvRestore">♻️ استعادة تعريفات من مجلد</sys:String>
+    <sys:String x:Key="S_BtnDrvOpenDevMgmt">فتح إدارة الأجهزة</sys:String>
+    <sys:String x:Key="S_BtnDrvScanStore">فحص حزم DriverStore</sys:String>
+    <sys:String x:Key="S_BtnDrvSelectOldStore">تحديد القديم الآمن فقط</sys:String>
+    <sys:String x:Key="S_BtnDrvCleanStore">🧹 حذف الحزم المحددة بأمان</sys:String>
+    <sys:String x:Key="S_DrvOemTitle">🎮 مركز كروت الشاشة واللوحة الأم والشركة المصنّعة (OEM / GPU)</sys:String>
+    <sys:String x:Key="S_DrvSdioTitle">🧰 جسر SDIO النظيف (اختياري تماماً للقطع النادرة والناقصة)</sys:String>
+    <sys:String x:Key="S_DrvSdioDesc">Snappy Driver Installer Origin (SDIO) أداة مفتوحة المصدر خالية من الإعلانات — مفيدة فقط بعد الفرمتة أو إن لم يتوفر تعريف لقطعة نادرة عبر Windows Update وCatalog.</sys:String>
+    <sys:String x:Key="S_BtnDrvLaunchSdio">تشغيل / تثبيت SDIO الرسمي</sys:String>
+    <sys:String x:Key="S_DrvBackupTitle">💾 النسخ الاحتياطي الشامل والاستعادة بدون إنترنت (pnputil)</sys:String>
+    <sys:String x:Key="S_DrvBackupDesc">يصدّر كل تعريفات النظام الحالية إلى مجلد مرتّب (مع backup_info.json) لتستعيدها بضغطة واحدة بعد الفرمتة حتى لو لم يتوفر تعريف الشبكة أو الإنترنت!</sys:String>
+    <sys:String x:Key="S_DrvStoreTitle">🧹 تنظيف حزم DriverStore القديمة بأمان تام</sys:String>
+    <sys:String x:Key="S_DrvStoreDesc">يحمي تلقائياً جميع التعريفات المستخدمة حالياً وBootCritical بالإضافة لأحدث نسختين (للقدرة على التراجع Rollback). يحذف فقط النسخ الأقدم الثالثة وما بعد بدون /force.</sys:String>
 </ResourceDictionary>
