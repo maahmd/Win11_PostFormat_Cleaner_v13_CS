@@ -18,6 +18,7 @@ public sealed class AppSettings
     public bool RestartExplorerAfterTweaks { get; set; } = true;
     public ScheduledCleanupSettings ScheduledCleanup { get; set; } = new();
     public ScheduledUpdatesSettings ScheduledUpdates { get; set; } = new();
+    public PeriodicUpdateCheckSettings PeriodicChecks { get; set; } = new();
     public RamBoosterSettings RamBooster { get; set; } = new();
     public CloudBackupSettings CloudBackup { get; set; } = new();
 
@@ -37,11 +38,25 @@ public sealed class AppSettings
     public LayoutSizesSettings LayoutSizes { get; set; } = new();
 }
 
+/// <summary>إعدادات البحث الدوري التلقائي عن تحديثات البرامج والتعريفات.</summary>
+public sealed class PeriodicUpdateCheckSettings
+{
+    /// <summary>0 = يدوي فقط، -1 = عند فتح البرنامج، 6/12/24/72/168/336 ساعة.</summary>
+    public int SoftwareIntervalHours { get; set; } = 24;
+    /// <summary>0 = يدوي فقط، -1 = عند فتح البرنامج، 6/12/24/72/168/336 ساعة (افتراضياً أسبوعياً).</summary>
+    public int DriverIntervalHours { get; set; } = 168;
+    public string LastSoftwareCheckUtc { get; set; } = "";
+    public string LastDriverCheckUtc { get; set; } = "";
+    public bool EnableWindowsToastNotifications { get; set; } = true;
+    public bool SkipOnBattery { get; set; } = true;
+    public bool EnableBackgroundTask { get; set; } = false;
+}
+
 public sealed class LayoutSizesSettings
 {
     public double SidebarWidth { get; set; } = 268;
     public double LogDrawerHeight { get; set; } = 132;
-    public double PoliciesTopHeight { get; set; } = 285;
+    public double PoliciesTopHeight { get; set; } = 330;
     public double AppsTopHeight { get; set; } = 76;
     public double TweaksTopHeight { get; set; } = 118;
     public double SoftTopHeight { get; set; } = 108;
@@ -113,6 +128,7 @@ public sealed class DriftItem
     public string Actual { get; set; } = "";
     public string Status { get; set; } = "";
     public string StatusCode { get; set; } = "OK";
+    public int StatusSortRank => StatusCode switch { "DRIFT" => 0, "WARN" => 1, _ => 2 };
 }
 
 public sealed class InstalledAppItem : INotifyPropertyChanged
@@ -160,12 +176,17 @@ public sealed class InstalledAppItem : INotifyPropertyChanged
 
     public bool IsFramework { get; set; }
     public bool NonRemovable { get; set; }
+    public DateTime? InstallDate { get; set; }
+    public string InstallDateText => InstallDate.HasValue ? InstallDate.Value.ToString("yyyy-MM-dd") : "—";
+    public long InstallDateSortKey => InstallDate?.Ticks ?? 0;
+    public int RiskRank => RiskCode switch { "SAFE" => 0, "CAUTION" => 1, "UNKNOWN" => 2, "DANGER" => 3, _ => 4 };
 
     public void NotifyLanguageChanged()
     {
         OnPropertyChanged(nameof(Friendly));
         OnPropertyChanged(nameof(RiskAr));
         OnPropertyChanged(nameof(Note));
+        OnPropertyChanged(nameof(InstallDateText));
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;

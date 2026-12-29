@@ -7,7 +7,7 @@ public sealed class ReleaseFeatureHighlight
 {
     public string Id { get; init; } = "";
     public string IntroducedInVersion { get; init; } = "13.8.0";
-    /// <summary>0=Policies, 1=Apps, 2=Tweaks, 3=Hardware&Cleanup, 4=Profile&About</summary>
+    /// <summary>0=Policies, 1=Tweaks, 2=Hardware, 3=Cleanup, 4=Software+AppX, 5=Drivers, 6=Backup&amp;Settings</summary>
     public int PageIndex { get; init; }
     /// <summary>Optional logical target group on the page (e.g. "hw_hero", "drives_card", "whats_new_card")</summary>
     public string TargetTag { get; init; } = "";
@@ -34,13 +34,13 @@ public sealed class ReleaseFeatureHighlight
     public string Description => L.T(DescAr, DescEn);
     public string TabName => PageIndex switch
     {
-        0 => L.T("Edge وأقفال الذكاء الاصطناعي", "Edge & AI Locks"),
-        1 => L.T("الماسح الحي للتطبيقات", "Live AppX Scanner"),
-        2 => L.T("التحكم بالنظام وOLED", "System & OLED Tweaks"),
-        3 => L.T("مراقب العتاد والتنظيف", "Hardware & Cleanup"),
-        4 => L.T("مدير البرامج والتحديثات", "Apps & Updates Manager"),
-        6 => L.T("مدير التعريفات الآمن", "Safe Driver Manager"),
-        _ => L.T("البروفايل والنسخ السحابي", "Profiles & Cloud Backup")
+        0 => L.T("الأقفال و Edge", "Locks & Edge"),
+        1 => L.T("تعديلات النظام", "System Tweaks"),
+        2 => L.T("مراقبة العتاد", "Hardware Monitor"),
+        3 => L.T("التنظيف والجدولة", "Cleanup & Schedule"),
+        4 => L.T("البرامج والتحديثات", "Apps & Updates"),
+        5 => L.T("مدير التعريفات", "Driver Manager"),
+        _ => L.T("النسخ والإعدادات", "Backup & Settings")
     };
 }
 
@@ -48,7 +48,7 @@ public sealed class ReleaseFeatureHighlight
 /// Central declarative registry of newly added app features per release.
 /// Automatically powers:
 ///  1. Post-update glowing "What's New" banner & full modal
-///  2. Glowing pulsing "✨ جديد / NEW" pills on sidebar tabs
+///  2. Glowing pulsing "✨" pills on sidebar tabs
 ///  3. First-visit in-tab spotlight banner + luminous glow on the exact new card/tweak
 ///  4. Automatic persistence in Data/settings.json after the user visits the tab once
 /// </summary>
@@ -58,9 +58,73 @@ public static class ReleaseHighlightsCatalog
     {
         new()
         {
+            Id = "feat_multisource_drivers_bios_16_0",
+            IntroducedInVersion = "16.0.0",
+            PageIndex = 5,
+            TargetTag = "drivers_hero",
+            Icon = SymbolRegular.PlugConnected24,
+            GlowHex = "#06B6D4",
+            TitleAr = "محرّك تعريفات وBIOS متعدد المصادر بالتوازي + فصل التحديثات الجديدة عن كتالوج OEM",
+            TitleEn = "Parallel Multi-Source Driver & BIOS Engine + Separated New Updates vs OEM Catalog",
+            ShortChipAr = "💻 تعريفات وBIOS متعددة المصادر",
+            ShortChipEn = "💻 Multi-Source Drivers & BIOS",
+            DescAr = "يفحص WUA وLenovo PC Support API v4 وVantage XML وNVIDIA WHQL الحي وMicrosoft Catalog بالتوازي، يكتشف أحدث BIOS (مثل QNCN41WW)، ويستبعد المثبّت أو الأقدم مع زر الموقع الرسمي لتحديث BIOS براحتك.",
+            DescEn = "Scans WUA, Lenovo PC Support API v4, Vantage XML, live NVIDIA WHQL & Microsoft Catalog in parallel, catches newer BIOS (e.g. QNCN41WW), filters out older/installed items, and adds an Official Website link.",
+            HighlightOnFreshUpgrade = true
+        },
+        new()
+        {
+            Id = "feat_winget_fix_appx_sort_16_0",
+            IntroducedInVersion = "16.0.0",
+            PageIndex = 4,
+            TargetTag = "software_manager_hero",
+            Icon = SymbolRegular.AppsAddIn24,
+            GlowHex = "#3B82F6",
+            TitleAr = "إصلاح WinGet وApp Installer + دمج ماسح AppX + تواريخ التثبيت والفرز الموحّد",
+            TitleEn = "WinGet/App Installer Fix + Merged AppX Sub-Tab + Install Dates & Global Sorting",
+            ShortChipAr = "📦 إصلاح WinGet والفرز الموحّد",
+            ShortChipEn = "📦 WinGet Fix & Global Sort",
+            DescAr = "إصلاح انهيار Dictionary المكرّر، محلّل WinGet الجديد متعدد الجداول، دمج ماسح AppX داخل البرامج مع قائمة «أدوات إضافية ▾»، وعرض تواريخ التثبيت (الأحدث أولاً) وقوائم الفرز في كل جداول البرنامج الـ 10.",
+            DescEn = "Fixes duplicate dictionary key crash, upgrades WinGet multi-table parser, merges AppX Scanner inside Apps with 'More Tools ▾', adds install dates (newest-first), and adds sorting across all 10 tables.",
+            HighlightOnFreshUpgrade = true
+        },
+        new()
+        {
+            Id = "feat_standalone_hw_3tab_settings_16_0",
+            IntroducedInVersion = "16.0.0",
+            PageIndex = 2,
+            TargetTag = "hw_hero",
+            Icon = SymbolRegular.Gauge24,
+            GlowHex = "#10B981",
+            TitleAr = "صفحة مستقلة لمراقبة العتاد + مركز نسخ وإعدادات منظّم في 3 تبويبات",
+            TitleEn = "Standalone Hardware Monitor Page + Decluttered 3-Tab Backup & Settings Hub",
+            ShortChipAr = "🌡️ صفحة مراقبة العتاد المستقلة",
+            ShortChipEn = "🌡️ Standalone Hardware Page",
+            DescAr = "فصل مراقبة العتاد وشاشة FPS في صفحة مستقلة، وإعادة تنظيم مركز النسخ الاحتياطي والإعدادات إلى 3 تبويبات واضحة مع Expanders قابلة للطيّ، وحذف البطاقة المكرّرة، وإزالة الأشرطة الداخلية المقصوصة.",
+            DescEn = "Splits Hardware Monitor & FPS HUD into its own sidebar page, reorganizes Backup & Settings into 3 clean tabs with collapsible Expanders, removes duplicate cards, and fixes inner scrollbar clipping.",
+            HighlightOnFreshUpgrade = true
+        },
+        new()
+        {
+            Id = "feat_periodic_autocheck_16_0",
+            IntroducedInVersion = "16.0.0",
+            PageIndex = 6,
+            TargetTag = "cloud_backup_card",
+            Icon = SymbolRegular.Alert24,
+            GlowHex = "#8B5CF6",
+            TitleAr = "الفحص الدوري التلقائي للبرامج والتعريفات مع إشعارات ويندوز (Toast)",
+            TitleEn = "Configurable Periodic Auto-Check for Software & Drivers with Windows Toast Alerts",
+            ShortChipAr = "🔔 الفحص الدوري وإشعارات ويندوز",
+            ShortChipEn = "🔔 Periodic Auto-Check & Toast",
+            DescAr = "حدّد مدة الفحص الدوري بشكل مستقل للبرامج والتعريفات (يدوي، عند الفتح، 6س، 12س، يومي، أسبوعي...) مع خيار إشعارات ويندوز ومهمة خلفية خفيفة تتخطّى الفحص تلقائياً أثناء الألعاب.",
+            DescEn = "Configure independent intervals for Software and Driver/BIOS checks (manual, on launch, 6h, 12h, daily, weekly...) with optional Windows Toast notifications and a game-aware background task.",
+            HighlightOnFreshUpgrade = true
+        },
+        new()
+        {
             Id = "feat_winmax_rebrand_15_0",
             IntroducedInVersion = "15.0.0",
-            PageIndex = 5,
+            PageIndex = 6,
             TargetTag = "whats_new_card",
             Icon = SymbolRegular.Rocket24,
             GlowHex = "#3B82F6",
@@ -76,7 +140,7 @@ public static class ReleaseHighlightsCatalog
         {
             Id = "feat_per_device_cloud_backup_15_0",
             IntroducedInVersion = "15.0.0",
-            PageIndex = 5,
+            PageIndex = 6,
             TargetTag = "cloud_backup_card",
             Icon = SymbolRegular.CloudArrowDown24,
             GlowHex = "#8B5CF6",
@@ -92,7 +156,7 @@ public static class ReleaseHighlightsCatalog
         {
             Id = "feat_hud_global_hotkey_15_0",
             IntroducedInVersion = "15.0.0",
-            PageIndex = 3,
+            PageIndex = 2,
             TargetTag = "hud_hotkey_card",
             Icon = SymbolRegular.Keyboard24,
             GlowHex = "#06B6D4",
@@ -108,7 +172,7 @@ public static class ReleaseHighlightsCatalog
         {
             Id = "feat_responsive_dpi_window_15_0",
             IntroducedInVersion = "15.0.0",
-            PageIndex = 3,
+            PageIndex = 2,
             TargetTag = "hud_hotkey_card",
             Icon = SymbolRegular.FullScreenMaximize24,
             GlowHex = "#10B981",
@@ -124,7 +188,7 @@ public static class ReleaseHighlightsCatalog
         {
             Id = "feat_lenovo_vantage_fans_14_2",
             IntroducedInVersion = "14.2.0",
-            PageIndex = 6,
+            PageIndex = 5,
             TargetTag = "drivers_oem_card",
             Icon = SymbolRegular.Toolbox24,
             GlowHex = "#06B6D4",
@@ -188,7 +252,7 @@ public static class ReleaseHighlightsCatalog
         {
             Id = "feat_safe_driver_manager_14_1",
             IntroducedInVersion = "14.1.0",
-            PageIndex = 6,
+            PageIndex = 5,
             TargetTag = "drivers_hero",
             Icon = SymbolRegular.PlugConnected24,
             GlowHex = "#06B6D4",
@@ -204,7 +268,7 @@ public static class ReleaseHighlightsCatalog
         {
             Id = "feat_gpu_oem_sdio_hub_14_1",
             IntroducedInVersion = "14.1.0",
-            PageIndex = 6,
+            PageIndex = 5,
             TargetTag = "drivers_oem_card",
             Icon = SymbolRegular.Toolbox24,
             GlowHex = "#3B82F6",
@@ -220,7 +284,7 @@ public static class ReleaseHighlightsCatalog
         {
             Id = "feat_driver_backup_store_14_1",
             IntroducedInVersion = "14.1.0",
-            PageIndex = 6,
+            PageIndex = 5,
             TargetTag = "drivers_backup_card",
             Icon = SymbolRegular.Save16,
             GlowHex = "#10B981",
@@ -236,7 +300,7 @@ public static class ReleaseHighlightsCatalog
         {
             Id = "feat_segmented_updater_14_1",
             IntroducedInVersion = "14.1.0",
-            PageIndex = 5,
+            PageIndex = 6,
             TargetTag = "whats_new_card",
             Icon = SymbolRegular.Rocket24,
             GlowHex = "#8B5CF6",
@@ -300,7 +364,7 @@ public static class ReleaseHighlightsCatalog
         {
             Id = "feat_fps_thermal_overlay_14_0",
             IntroducedInVersion = "14.0.0",
-            PageIndex = 3,
+            PageIndex = 2,
             TargetTag = "hw_hero",
             Icon = SymbolRegular.Games24,
             GlowHex = "#06B6D4",
@@ -316,7 +380,7 @@ public static class ReleaseHighlightsCatalog
         {
             Id = "feat_cloud_backup_restore_14_0",
             IntroducedInVersion = "14.0.0",
-            PageIndex = 5,
+            PageIndex = 6,
             TargetTag = "cloud_backup_card",
             Icon = SymbolRegular.CloudArrowDown24,
             GlowHex = "#8B5CF6",
@@ -332,7 +396,7 @@ public static class ReleaseHighlightsCatalog
         {
             Id = "feat_winhance_ai_2026_13_10",
             IntroducedInVersion = "13.10.0",
-            PageIndex = 2,
+            PageIndex = 1,
             TargetTag = "tweak_row",
             TweakId = "DisableAgenticAi2026",
             TweakIds = new[] { "DisableAgenticAi2026", "DisableOfficeAiCopilot", "DisablePaintNotepadAI" },
@@ -350,7 +414,7 @@ public static class ReleaseHighlightsCatalog
         {
             Id = "feat_winhance_ui_explorer_13_10",
             IntroducedInVersion = "13.10.0",
-            PageIndex = 2,
+            PageIndex = 1,
             TargetTag = "tweak_row",
             TweakId = "AccentColorStartTitleBars",
             TweakIds = new[] { "AccentColorStartTitleBars", "ExplorerPowerTweaksWinhance", "TaskbarStartWinhanceLayout", "VisualQualityMouseGameBar", "DisableSuggestionsAds" },
@@ -368,7 +432,7 @@ public static class ReleaseHighlightsCatalog
         {
             Id = "feat_winhance_privacy_perf_13_10",
             IntroducedInVersion = "13.10.0",
-            PageIndex = 2,
+            PageIndex = 1,
             TargetTag = "tweak_row",
             TweakId = "PrivacyAndUpdatesWinhance",
             TweakIds = new[] { "PrivacyAndUpdatesWinhance", "SysMainManualForSsd", "DisablePowerThrottlingOptional" },
@@ -386,7 +450,7 @@ public static class ReleaseHighlightsCatalog
         {
             Id = "feat_update_speed_meter_13_9_1",
             IntroducedInVersion = "13.9.1",
-            PageIndex = 5,
+            PageIndex = 6,
             TargetTag = "whats_new_card",
             Icon = SymbolRegular.ArrowDownload20,
             GlowHex = "#06B6D4",
@@ -402,7 +466,7 @@ public static class ReleaseHighlightsCatalog
         {
             Id = "feat_tweaks_ux_13_9",
             IntroducedInVersion = "13.9.0",
-            PageIndex = 2,
+            PageIndex = 1,
             TargetTag = "tweaks_toolbar",
             Icon = SymbolRegular.Options24,
             GlowHex = "#10B981",
@@ -418,7 +482,7 @@ public static class ReleaseHighlightsCatalog
         {
             Id = "feat_whats_new_discovery_13_8",
             IntroducedInVersion = "13.8.0",
-            PageIndex = 5,
+            PageIndex = 6,
             TargetTag = "whats_new_card",
             Icon = SymbolRegular.Sparkle24,
             GlowHex = "#8B5CF6",
@@ -434,7 +498,7 @@ public static class ReleaseHighlightsCatalog
         {
             Id = "feat_live_hw_monitor_13_7",
             IntroducedInVersion = "13.7.0",
-            PageIndex = 3,
+            PageIndex = 2,
             TargetTag = "hw_hero",
             Icon = SymbolRegular.Gauge24,
             GlowHex = "#3B82F6",
@@ -450,7 +514,7 @@ public static class ReleaseHighlightsCatalog
         {
             Id = "feat_drives_before_after_13_7",
             IntroducedInVersion = "13.7.0",
-            PageIndex = 3,
+            PageIndex = 2,
             TargetTag = "drives_card",
             Icon = SymbolRegular.HardDrive24,
             GlowHex = "#06B6D4",
@@ -466,7 +530,7 @@ public static class ReleaseHighlightsCatalog
         {
             Id = "feat_pawnio_driver_13_7",
             IntroducedInVersion = "13.7.0",
-            PageIndex = 3,
+            PageIndex = 2,
             TargetTag = "pawnio_banner",
             Icon = SymbolRegular.ShieldCheckmark24,
             GlowHex = "#F59E0B",
@@ -482,7 +546,7 @@ public static class ReleaseHighlightsCatalog
         {
             Id = "feat_tweak_pcie_aspm_ac_13_5",
             IntroducedInVersion = "13.5.0",
-            PageIndex = 2,
+            PageIndex = 1,
             TargetTag = "tweak_row",
             TweakId = "DisablePcieAspmOnAc",
             Icon = SymbolRegular.Flash24,

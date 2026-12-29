@@ -27,7 +27,12 @@ public partial class MainWindow
     private readonly ObservableCollection<ManagedPackageItem> _softPackages = new();
     private ICollectionView? _softView;
     private readonly ObservableCollection<ManagedPackageItem> _catalogResults = new();
+    private ICollectionView? _catView;
     private readonly ObservableCollection<StarterPackAppItem> _starterPacks = new();
+    private ICollectionView? _packView;
+    private bool _softSortDesc = true;
+    private bool _catSortDesc;
+    private bool _packSortDesc;
     private List<CloudSnapshotEntry> _latestKnownSnapshots = new();
     private RamOptimizeResult? _lastRamResult;
     private bool _suppressCloudToggleSave;
@@ -37,12 +42,20 @@ public partial class MainWindow
         _softView = CollectionViewSource.GetDefaultView(_softPackages);
         _softView.Filter = FilterSoftwarePredicate;
         dgSoftware.ItemsSource = _softView;
-        dgCatalogResults.ItemsSource = _catalogResults;
-        dgStarterPacks.ItemsSource = _starterPacks;
+        GridSortHelper.ApplySort(_softView, "InstallDateSortKey", _softSortDesc, "Name", false);
+
+        _catView = CollectionViewSource.GetDefaultView(_catalogResults);
+        dgCatalogResults.ItemsSource = _catView;
+        GridSortHelper.ApplySort(_catView, "Name", _catSortDesc, "Id", false);
+
+        _packView = CollectionViewSource.GetDefaultView(_starterPacks);
+        dgStarterPacks.ItemsSource = _packView;
+        GridSortHelper.ApplySort(_packView, "Category", _packSortDesc, "Name", false);
 
         PopulateStarterPacks();
         InitV14SchedulePickers();
         LoadV14SettingsIntoUi();
+        LoadPeriodicCheckSettingsIntoUi();
         UpdateV14LanguageHeaders();
     }
 
@@ -80,9 +93,16 @@ public partial class MainWindow
         colSoftSel.Header = "✓";
         colSoftName.Header = L.T("البرنامج", "App");
         colSoftVer.Header = L.T("الإصدار (الحالي ← الجديد)", "Version");
+        colSoftDate.Header = L.T("تاريخ التثبيت", "Install Date");
+        colSoftSize.Header = L.T("الحجم", "Size");
         colSoftSrc.Header = L.T("المصدر", "Source");
         colSoftStatus.Header = L.T("الحالة", "Status");
         colSoftId.Header = L.T("معرّف الحزمة", "Package ID");
+
+        GridSortHelper.UpdateDirectionButton(btnSoftSortDir, _softSortDesc);
+        GridSortHelper.UpdateDirectionButton(btnCatSortDir, _catSortDesc);
+        GridSortHelper.UpdateDirectionButton(btnPackSortDir, _packSortDesc);
+        RefreshPeriodicLastCheckedLabels();
 
         colCatName.Header = L.T("البرنامج", "Name");
         colCatId.Header = L.T("معرّف الحزمة", "Package ID");
@@ -220,9 +240,18 @@ public partial class MainWindow
                     : L.T("غير مفعّل حالياً.", "Not currently scheduled.");
             });
 
-            // 3. Background WinGet/Store scan to populate sidebar update badge & refresh Profiles\latest_apps.ubundle
-            var apps = await Task.Run(() => PackageManagerService.ScanInstalledAndUpdatesAsync(null, saveLatestUbundle: true));
-            _ = Dispatcher.InvokeAsync(() => PopulateSoftwareList(apps));
+            // 3. Background WinGet/Store scan only when due per user's PeriodicChecks interval
+            if (PeriodicUpdateCheckService.IsCheckDue(_settings.PeriodicChecks?.LastSoftwareCheckUtc, _settings.PeriodicChecks?.SoftwareIntervalHours ?? 24))
+            {
+                var apps = await Task.Run(() => PackageManagerService.ScanInstalledAndUpdatesAsync(null, saveLatestUbundle: true));
+                _settings.PeriodicChecks!.LastSoftwareCheckUtc = DateTime.UtcNow.ToString("O");
+                BackupAndProfileService.SaveSettings(RuntimePaths.SettingsPath, _settings);
+                _ = Dispatcher.InvokeAsync(() =>
+                {
+                    PopulateSoftwareList(apps);
+                    RefreshPeriodicLastCheckedLabels();
+                });
+            }
 
             // 4. Silently fetch latest cloud/local snapshot metadata if connected
             var snaps = await Task.Run(() => CloudBackupService.FetchAvailableCloudAndLocalSnapshotsAsync(_settings, null));
@@ -431,15 +460,87 @@ public partial class MainWindow
     {
         if (pnlSoftInstalled == null) return;
         pnlSoftInstalled.Visibility = rbSoftTabInstalled.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        pnlSoftAppx.Visibility = rbSoftTabAppx.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         pnlSoftSearch.Visibility = rbSoftTabSearch.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         pnlSoftPacks.Visibility = rbSoftTabPacks.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         pnlSoftSchedule.Visibility = rbSoftTabSchedule.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void BtnSoftMoreTools_Click(object sender, RoutedEventArgs e)
+    {
+        var menu = new ContextMenu { PlacementTarget = btnSoftMoreTools, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+        menu.Items.Add(MakeMenuItem(L.T("☑️ تحديد الكل", "☑️ Select All"), () => BtnSoftSelectAll_Click(sender, e)));
+        menu.Items.Add(MakeMenuItem(L.T("⬜ إلغاء تحديد الكل", "⬜ Clear All"), () => BtnSoftClearAll_Click(sender, e)));
+        menu.Items.Add(new Separator());
+        menu.Items.Add(MakeMenuItem(L.T("📌 تثبيت / إلغاء تجاهل التحديثات (Pin)", "📌 Pin / Unpin Updates"), () => BtnSoftTogglePin_Click(sender, e)));
+        menu.Items.Add(MakeMenuItem(L.T("🕵️ فحص مخلفات برنامج محذوف", "🕵️ Scan Removed App Leftovers"), () => BtnSoftScanOrphan_Click(sender, e)));
+        menu.Items.Add(new Separator());
+        menu.Items.Add(MakeMenuItem(L.T("📥 استيراد .ubundle / JSON", "📥 Import .ubundle / JSON"), () => BtnSoftImportBundle_Click(sender, e)));
+        menu.Items.Add(MakeMenuItem(L.T("📤 تصدير .ubundle / JSON", "📤 Export .ubundle / JSON"), () => BtnSoftExportBundle_Click(sender, e)));
+        menu.Items.Add(new Separator());
+        menu.Items.Add(MakeMenuItem(L.T("🛠️ إصلاح WinGet", "🛠️ Repair WinGet"), () => BtnSoftRepairWinGet_Click(sender, e)));
+        menu.IsOpen = true;
+    }
+
+    private void ApplySoftSort()
+    {
+        GridSortHelper.ApplySort(_softView, GridSortHelper.SelectedTag(cmbSoftSort, "InstallDateSortKey"), _softSortDesc, "Name", false);
+        GridSortHelper.UpdateDirectionButton(btnSoftSortDir, _softSortDesc);
+    }
+
+    private void SoftSort_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        ApplySoftSort();
+    }
+
+    private void SoftSortDir_Click(object sender, RoutedEventArgs e)
+    {
+        _softSortDesc = !_softSortDesc;
+        ApplySoftSort();
+    }
+
+    private void ApplyCatSort()
+    {
+        GridSortHelper.ApplySort(_catView, GridSortHelper.SelectedTag(cmbCatSort, "Name"), _catSortDesc, "Id", false);
+        GridSortHelper.UpdateDirectionButton(btnCatSortDir, _catSortDesc);
+    }
+
+    private void CatSort_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        ApplyCatSort();
+    }
+
+    private void CatSortDir_Click(object sender, RoutedEventArgs e)
+    {
+        _catSortDesc = !_catSortDesc;
+        ApplyCatSort();
+    }
+
+    private void ApplyPackSort()
+    {
+        GridSortHelper.ApplySort(_packView, GridSortHelper.SelectedTag(cmbPackSort, "Category"), _packSortDesc, "Name", false);
+        GridSortHelper.UpdateDirectionButton(btnPackSortDir, _packSortDesc);
+    }
+
+    private void PackSort_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        ApplyPackSort();
+    }
+
+    private void PackSortDir_Click(object sender, RoutedEventArgs e)
+    {
+        _packSortDesc = !_packSortDesc;
+        ApplyPackSort();
     }
 
     private void PopulateSoftwareList(List<ManagedPackageItem> apps)
     {
         _softPackages.Clear();
         foreach (var a in apps) _softPackages.Add(a);
+        ApplySoftSort();
         _softView?.Refresh();
         PopulateStarterPacks();
         UpdateSoftwareStats();
@@ -450,6 +551,7 @@ public partial class MainWindow
         var list = PackageManagerService.GetStarterPacksCatalog(_softPackages);
         _starterPacks.Clear();
         foreach (var s in list) _starterPacks.Add(s);
+        ApplyPackSort();
     }
 
     private bool FilterSoftwarePredicate(object obj)
@@ -512,7 +614,89 @@ public partial class MainWindow
         {
             var apps = await Task.Run(() => PackageManagerService.ScanInstalledAndUpdatesAsync(AppendLog, saveLatestUbundle: true));
             PopulateSoftwareList(apps);
+            _settings.PeriodicChecks.LastSoftwareCheckUtc = DateTime.UtcNow.ToString("O");
+            BackupAndProfileService.SaveSettings(RuntimePaths.SettingsPath, _settings);
+            RefreshPeriodicLastCheckedLabels();
         }, btnSoftScanTop);
+    }
+
+    private void LoadPeriodicCheckSettingsIntoUi()
+    {
+        var pc = _settings.PeriodicChecks ??= new PeriodicUpdateCheckSettings();
+        if (cmbSoftPeriodicInterval != null)
+        {
+            cmbSoftPeriodicInterval.SelectedIndex = PeriodicUpdateCheckService.HoursToComboIndex(pc.SoftwareIntervalHours);
+            chkSoftPeriodicToast.IsChecked = pc.EnableWindowsToastNotifications;
+            chkSoftPeriodicBattery.IsChecked = pc.SkipOnBattery;
+            chkSoftPeriodicBgTask.IsChecked = pc.EnableBackgroundTask;
+        }
+        if (cmbDrvPeriodicInterval != null)
+        {
+            cmbDrvPeriodicInterval.SelectedIndex = PeriodicUpdateCheckService.HoursToComboIndex(pc.DriverIntervalHours);
+            chkDrvPeriodicToast.IsChecked = pc.EnableWindowsToastNotifications;
+            chkDrvPeriodicBattery.IsChecked = pc.SkipOnBattery;
+            chkDrvPeriodicBgTask.IsChecked = pc.EnableBackgroundTask;
+        }
+        RefreshPeriodicLastCheckedLabels();
+    }
+
+    private void RefreshPeriodicLastCheckedLabels()
+    {
+        var pc = _settings.PeriodicChecks ?? new PeriodicUpdateCheckSettings();
+        if (txtSoftPeriodicLast != null)
+            txtSoftPeriodicLast.Text = L.T(
+                $"آخر فحص: {PeriodicUpdateCheckService.FormatLastChecked(pc.LastSoftwareCheckUtc)}",
+                $"Last checked: {PeriodicUpdateCheckService.FormatLastChecked(pc.LastSoftwareCheckUtc)}");
+        if (txtDrvPeriodicLast != null)
+            txtDrvPeriodicLast.Text = L.T(
+                $"آخر فحص: {PeriodicUpdateCheckService.FormatLastChecked(pc.LastDriverCheckUtc)}",
+                $"Last checked: {PeriodicUpdateCheckService.FormatLastChecked(pc.LastDriverCheckUtc)}");
+    }
+
+    private async void BtnPeriodicSave_Click(object sender, RoutedEventArgs e)
+    {
+        var pc = _settings.PeriodicChecks ??= new PeriodicUpdateCheckSettings();
+        bool fromDrivers = ReferenceEquals(sender, btnDrvPeriodicSave);
+
+        if (cmbSoftPeriodicInterval != null)
+            pc.SoftwareIntervalHours = PeriodicUpdateCheckService.ComboIndexToHours(cmbSoftPeriodicInterval.SelectedIndex);
+        if (cmbDrvPeriodicInterval != null)
+            pc.DriverIntervalHours = PeriodicUpdateCheckService.ComboIndexToHours(cmbDrvPeriodicInterval.SelectedIndex);
+
+        if (fromDrivers)
+        {
+            pc.EnableWindowsToastNotifications = chkDrvPeriodicToast.IsChecked == true;
+            pc.SkipOnBattery = chkDrvPeriodicBattery.IsChecked == true;
+            pc.EnableBackgroundTask = chkDrvPeriodicBgTask.IsChecked == true;
+        }
+        else
+        {
+            pc.EnableWindowsToastNotifications = chkSoftPeriodicToast.IsChecked == true;
+            pc.SkipOnBattery = chkSoftPeriodicBattery.IsChecked == true;
+            pc.EnableBackgroundTask = chkSoftPeriodicBgTask.IsChecked == true;
+        }
+
+        // Keep both tabs in sync
+        if (chkSoftPeriodicToast != null) chkSoftPeriodicToast.IsChecked = pc.EnableWindowsToastNotifications;
+        if (chkSoftPeriodicBattery != null) chkSoftPeriodicBattery.IsChecked = pc.SkipOnBattery;
+        if (chkSoftPeriodicBgTask != null) chkSoftPeriodicBgTask.IsChecked = pc.EnableBackgroundTask;
+        if (chkDrvPeriodicToast != null) chkDrvPeriodicToast.IsChecked = pc.EnableWindowsToastNotifications;
+        if (chkDrvPeriodicBattery != null) chkDrvPeriodicBattery.IsChecked = pc.SkipOnBattery;
+        if (chkDrvPeriodicBgTask != null) chkDrvPeriodicBgTask.IsChecked = pc.EnableBackgroundTask;
+
+        BackupAndProfileService.SaveSettings(RuntimePaths.SettingsPath, _settings);
+
+        await RunBusyAsync(L.T("جارٍ حفظ إعدادات الفحص الدوري...", "Saving periodic auto-check settings..."), async () =>
+        {
+            if (pc.EnableBackgroundTask)
+                await PeriodicUpdateCheckService.RegisterBackgroundNotifierTaskAsync(pc, AppendLog);
+            else
+                await PeriodicUpdateCheckService.UnregisterBackgroundNotifierTaskAsync(AppendLog);
+
+            AppendLog(L.T(
+                $"[الفحص الدوري] تم الحفظ (البرامج: {pc.SoftwareIntervalHours}س | التعريفات: {pc.DriverIntervalHours}س | إشعار Toast: {(pc.EnableWindowsToastNotifications ? "مفعّل" : "معطّل")}).",
+                $"[Auto-Check] Saved (Software: {pc.SoftwareIntervalHours}h | Drivers: {pc.DriverIntervalHours}h | Toast: {(pc.EnableWindowsToastNotifications ? "On" : "Off")})."));
+        });
     }
 
     private async void BtnSoftUpdateSelected_Click(object sender, RoutedEventArgs e)

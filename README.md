@@ -1,4 +1,4 @@
-# WinMax — Windows 11 All-in-One Suite (`v15.0.0` — `win-x64`)
+# WinMax — Windows 11 All-in-One Suite (`v16.0.0` — `win-x64`)
 
 *(المعروف سابقاً بـ Win11 Post-Format Cleaner — ترقية سلسة 100% تحفظ جميع الإعدادات والنسخ الاحتياطية والمهام المجدولة)*
 
@@ -13,23 +13,23 @@
 
 ## طرق التثبيت والتشغيل (`Windows 11 x64`)
 
-### 1. المثبّت الرسمي على ويندوز — `WinMax Setup v15.0.0` *(موصى به للجهاز الأساسي)*
-نزّل **`WinMax_Setup_v15.0.0.exe`** من صفحة [آخر إصدار (GitHub Releases)](https://github.com/maahmd/Win11_PostFormat_Cleaner_v13_CS/releases/latest) وثبّته كأي برنامج عادي:
+### 1. المثبّت الرسمي على ويندوز — `WinMax Setup v16.0.0` *(موصى به للجهاز الأساسي)*
+نزّل **`WinMax_Setup_v16.0.0.exe`** من صفحة [آخر إصدار (GitHub Releases)](https://github.com/maahmd/Win11_PostFormat_Cleaner_v13_CS/releases/latest) وثبّته كأي برنامج عادي:
 - يعرض نافذة اختيار اللغة (**العربية / English**) عند بدء التثبيت، ويمرّر لغتك تلقائياً للبرنامج في أول تشغيل.
 - يرقّي أي نسخة سابقة من `Win11 Post-Format Cleaner` بسلاسة تامة في مسار ثابت (`C:\Program Files\Win11Cleaner\Win11Cleaner.exe`) وينظّف الاختصارات القديمة تلقائياً.
 - يحفظ الإعدادات والنسخ الاحتياطية والسجلات بأمان في **`C:\ProgramData\Win11Cleaner`** حتى لا تُمسح عند أي تحديث أو ترقية.
 - عند إلغاء التثبيت، يوقف المراقب الخلفي ويحذف تلقائياً جميع مهام `\Win11Cleaner\*` من `Task Scheduler` ويُبقي نسخك الاحتياطية محفوظة.
 
-### 2. النسخة المحمولة — `WinMax Portable v15.0.0` أو التشغيل السريع بعد الفرمتة (One-Liner)
-يمكنك تنزيل **`WinMax_Portable_v15.0.0.exe`** مباشرةً (تعمل من أي مجلد أو فلاشة وتحفظ بياناتها بجانب الملف)، أو فتح **Windows PowerShell** كمسؤول (**Run as Administrator**) ولصق الأمر التالي:
+### 2. النسخة المحمولة — `WinMax Portable v16.0.0` أو التشغيل السريع بعد الفرمتة (One-Liner)
+يمكنك تنزيل **`WinMax_Portable_v16.0.0.exe`** مباشرةً (تعمل من أي مجلد أو فلاشة وتحفظ بياناتها بجانب الملف)، أو فتح **Windows PowerShell** كمسؤول (**Run as Administrator**) ولصق الأمر التالي:
 
 ```powershell
 irm "https://raw.githubusercontent.com/maahmd/Win11_PostFormat_Cleaner_v13_CS/main/Install_Online.ps1" | iex
 ```
 
 يقوم الأمر تلقائياً بجلب آخر إصدار رسمي من **GitHub Releases** ويخيّرك فور تشغيله بين:
-- **`[1]` المثبّت الرسمي (`WinMax_Setup_v15.0.0.exe`)** *(الخيار الافتراضي عند ضغط Enter — عربي/إنكليزي، يثبّت في `Program Files`)*
-- **`[2]` النسخة المحمولة (`WinMax_Portable_v15.0.0.exe`)** *(تُحفظ على سطح المكتب في مجلد `WinMax` وتعمل فوراً دون تثبيت)*
+- **`[1]` المثبّت الرسمي (`WinMax_Setup_v16.0.0.exe`)** *(الخيار الافتراضي عند ضغط Enter — عربي/إنكليزي، يثبّت في `Program Files`)*
+- **`[2]` النسخة المحمولة (`WinMax_Portable_v16.0.0.exe`)** *(تُحفظ على سطح المكتب في مجلد `WinMax` وتعمل فوراً دون تثبيت)*
 
 مع التحقق الصارم من البصمة الأمنية **`SHA-256`** للملف المختار، وإزالة حظر SmartScreen (`Unblock-File`)، وتشغيله تلقائياً كمسؤول دون الحاجة لتثبيت `.NET` مسبقاً.
 

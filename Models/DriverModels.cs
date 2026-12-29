@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using Win11Cleaner.Core;
 
@@ -27,18 +28,55 @@ public sealed class DriverUpdateItem : INotifyPropertyChanged
     public string Title { get; init; } = "";
     public string DeviceClass { get; init; } = "";
     public string Version { get; init; } = "";
+    public string InstalledVersion { get; set; } = "";
     public string ReleaseDate { get; init; } = "";
     public string SizeText { get; init; } = "";
+    public long SizeBytes { get; set; }
     public string HardwareId { get; init; } = "";
     public string CatalogUpdateId { get; init; } = "";
     public string DownloadUrl { get; init; } = "";
+    public string ProductPageUrl { get; set; } = "";
     public string ExpectedSha256 { get; init; } = "";
     public string ReadmeUrl { get; init; } = "";
     public DriverSourceType Source { get; init; } = DriverSourceType.WuaOfficial;
     public bool IsMandatory { get; init; }
     public bool IsWhql { get; init; } = true;
     public bool IsBiosOrFirmware { get; init; }
+    public bool IsVerifiedNewUpdate { get; set; } = true;
+    /// <summary>"UPDATE" | "INSTALLED" | "OLDER" | "CATALOG"</summary>
+    public string InstallStateCode { get; set; } = "UPDATE";
     public object? WuaUpdateObject { get; init; }
+
+    public long ReleaseDateSortKey =>
+        DateTime.TryParse(ReleaseDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt) ? dt.Ticks : 0;
+
+    public string DisplayTitle => IsBiosOrFirmware
+        ? $"\u2066[BIOS]\u2069 {Title}"
+        : Title;
+
+    public string VersionDisplayText =>
+        !string.IsNullOrWhiteSpace(InstalledVersion) &&
+        !string.IsNullOrWhiteSpace(Version) &&
+        !InstalledVersion.Equals(Version, StringComparison.OrdinalIgnoreCase)
+            ? $"\u2066{InstalledVersion} -> {Version}\u2069"
+            : (string.IsNullOrWhiteSpace(Version) ? "—" : Version);
+
+    public string InstallStateBadgeText => InstallStateCode switch
+    {
+        "UPDATE" => L.T("🆕 تحديث جديد", "🆕 New Update"),
+        "INSTALLED" => L.T("✅ مثبّت", "✅ Installed"),
+        "OLDER" => L.T("⏪ أقدم من المثبّت", "⏪ Older"),
+        _ => L.T("📚 كتالوج", "📚 Catalog")
+    };
+
+    public int InstallStateSortRank => InstallStateCode switch
+    {
+        "UPDATE" => 0,
+        "CATALOG" => 1,
+        "INSTALLED" => 2,
+        "OLDER" => 3,
+        _ => 4
+    };
 
     public string SourceBadgeText => Source switch
     {
@@ -55,7 +93,7 @@ public sealed class DriverUpdateItem : INotifyPropertyChanged
     {
         get
         {
-            if (IsBiosOrFirmware) return L.T("⚠️ BIOS/Firmware", "⚠️ BIOS/Firmware");
+            if (IsBiosOrFirmware) return "\u2066BIOS / Firmware\u2069";
             return IsWhql
                 ? L.T("موقّع WHQL / رسمي", "WHQL / Official")
                 : L.T("مراجعة", "Check");
@@ -66,6 +104,9 @@ public sealed class DriverUpdateItem : INotifyPropertyChanged
     {
         OnPropertyChanged(nameof(SourceBadgeText));
         OnPropertyChanged(nameof(TypeBadgeText));
+        OnPropertyChanged(nameof(DisplayTitle));
+        OnPropertyChanged(nameof(VersionDisplayText));
+        OnPropertyChanged(nameof(InstallStateBadgeText));
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -86,6 +127,10 @@ public sealed class LocalHardwareDeviceItem : INotifyPropertyChanged
     public string StatusCode { get; init; } = "OK"; // OK | MISSING | ERROR
     public int ConfigManagerErrorCode { get; init; }
     public bool IsSigned { get; init; } = true;
+
+    public int StatusSortRank => StatusCode switch { "MISSING" => 0, "ERROR" => 1, _ => 2 };
+    public long DriverDateSortKey =>
+        DateTime.TryParse(DriverDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt) ? dt.Ticks : 0;
 
     public string StatusDisplay => StatusCode switch
     {
@@ -124,6 +169,10 @@ public sealed class DriverStorePackageItem : INotifyPropertyChanged
     public bool IsProtectedRollback { get; init; }
     public bool IsSafeToDelete { get; init; }
     public string GroupKey { get; init; } = "";
+
+    public int SafetySortRank => IsSafeToDelete ? 0 : (IsProtectedRollback ? 1 : 2);
+    public long DateSortKey =>
+        DateTime.TryParse(Date, CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt) ? dt.Ticks : 0;
 
     public string SizeText => SizeBytes >= 1048576
         ? $"{SizeBytes / 1048576.0:F1} MB"
@@ -170,6 +219,8 @@ public sealed class GpuOemProfile
     public string BaseBoardManufacturer { get; init; } = "";
     public string BaseBoardProduct { get; init; } = "";
     public string LenovoMachineType { get; init; } = "";
+    public string CurrentBiosVersion { get; init; } = "";
+    public string CurrentBiosDate { get; init; } = "";
     public string OemSupportUrl { get; init; } = "";
     public string ChipsetUrl { get; init; } = "";
     public List<DetectedGpuDriverInfo> Gpus { get; init; } = new();
@@ -177,6 +228,12 @@ public sealed class GpuOemProfile
     public bool HasAmdGpu => Gpus.Any(g => g.Vendor.Equals("AMD", StringComparison.OrdinalIgnoreCase));
     public bool HasIntelGpu => Gpus.Any(g => g.Vendor.Equals("Intel", StringComparison.OrdinalIgnoreCase));
 }
+
+public sealed record FullDriverScanResult(
+    List<LocalHardwareDeviceItem> LocalDevices,
+    GpuOemProfile GpuOemProfile,
+    List<DriverUpdateItem> NewUpdates,
+    List<DriverUpdateItem> OemFullCatalog);
 
 public sealed class DriverInstallSummary
 {

@@ -16,7 +16,7 @@ public partial class App : Application
     private static string ResolveVersion()
     {
         var v = typeof(App).Assembly.GetName().Version;
-        return v != null ? $"{v.Major}.{v.Minor}.{Math.Max(0, v.Build)}" : "15.0.0";
+        return v != null ? $"{v.Major}.{v.Minor}.{Math.Max(0, v.Build)}" : "16.0.0";
     }
 
     private async void Application_Startup(object sender, StartupEventArgs e)
@@ -29,10 +29,11 @@ public partial class App : Application
         bool isScheduledClean = args.Any(a => a.Equals(ScheduledCleanupService.CliArgument, StringComparison.OrdinalIgnoreCase));
         bool isScheduledUpdates = args.Any(a => a.Equals(PackageManagerService.UpdatesCliArgument, StringComparison.OrdinalIgnoreCase));
         bool isScheduledBackup = args.Any(a => a.Equals(CloudBackupService.BackupCliArgument, StringComparison.OrdinalIgnoreCase));
+        bool isNotifyCheck = args.Any(a => a.Equals(PeriodicUpdateCheckService.NotifierCliArgument, StringComparison.OrdinalIgnoreCase));
         bool isRamWatcher = args.Any(a => a.Equals(RamOptimizerService.WatcherCliArgument, StringComparison.OrdinalIgnoreCase));
 
         var initSettings = BackupAndProfileService.LoadSettings(RuntimePaths.SettingsPath);
-        bool isHeadless = isSilent || isDeepClean || isScheduledClean || isScheduledUpdates || isScheduledBackup || isRamWatcher;
+        bool isHeadless = isSilent || isDeepClean || isScheduledClean || isScheduledUpdates || isScheduledBackup || isNotifyCheck || isRamWatcher;
         L.SetLanguage(L.ResolveInitialLanguage(initSettings.Language), updateWpfResources: !isHeadless);
 
         if (isRamWatcher)
@@ -46,6 +47,21 @@ public partial class App : Application
         {
             string logFile = Path.Combine(RuntimePaths.LogsDir, $"CLI_{DateTime.Now:yyyyMMdd_HHmmss}.log");
             void Log(string m) => File.AppendAllText(logFile, $"[{DateTime.Now:HH:mm:ss}] {m}{Environment.NewLine}", Encoding.UTF8);
+
+            if (isNotifyCheck)
+            {
+                try
+                {
+                    await PeriodicUpdateCheckService.RunBackgroundCheckCliAsync(Log);
+                    Shutdown(0);
+                }
+                catch (Exception ex)
+                {
+                    Log($"[Error] Periodic check failed: {ex.Message}");
+                    Shutdown(1);
+                }
+                return;
+            }
 
             if (isScheduledUpdates)
             {

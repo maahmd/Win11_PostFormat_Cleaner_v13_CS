@@ -160,7 +160,7 @@ public sealed class CloudSetupGuideDialog : FluentWindow
     {
         var b = new Button
         {
-            Icon = new SymbolIcon(SymbolRegular.GlobeArrowUp20),
+            Icon = new SymbolIcon(SymbolRegular.Globe24),
             Content = label,
             Appearance = ControlAppearance.Secondary,
             Padding = new Thickness(10, 5, 10, 5),

@@ -41,6 +41,8 @@ public static class DriverManagerService
         var c = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(35) };
         c.DefaultRequestHeaders.UserAgent.ParseAdd(
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0");
+        c.DefaultRequestHeaders.TryAddWithoutValidation("Accept", "application/json, text/xml, text/html, */*;q=0.8");
+        c.DefaultRequestHeaders.TryAddWithoutValidation("Accept-Language", "en-US,en;q=0.9");
         return c;
     }
 
@@ -209,10 +211,27 @@ public static class DriverManagerService
         string csProdName = "";
         string bbMfg = "";
         string bbProd = "";
+        string biosVer = "";
+        string biosDate = "";
         var gpus = new List<DetectedGpuDriverInfo>();
 
         await Task.Run(() =>
         {
+            try
+            {
+                using var bio = new ManagementObjectSearcher("SELECT SMBIOSBIOSVersion, ReleaseDate FROM Win32_BIOS");
+                foreach (ManagementObject o in bio.Get())
+                {
+                    using (o)
+                    {
+                        biosVer = o["SMBIOSBIOSVersion"]?.ToString()?.Trim() ?? "";
+                        biosDate = ParseWmiDate(o["ReleaseDate"]?.ToString());
+                    }
+                    break;
+                }
+            }
+            catch { }
+
             try
             {
                 using var cs = new ManagementObjectSearcher("SELECT Manufacturer, Model FROM Win32_ComputerSystem");
@@ -387,6 +406,8 @@ public static class DriverManagerService
             BaseBoardManufacturer = bbMfg,
             BaseBoardProduct = bbProd,
             LenovoMachineType = lenovoMtm,
+            CurrentBiosVersion = biosVer,
+            CurrentBiosDate = biosDate,
             OemSupportUrl = oemUrl,
             ChipsetUrl = chipsetUrl,
             Gpus = gpus
@@ -1252,60 +1273,586 @@ Write-Output ""VALID=$valid;BAD=$bad;TOTAL=$($cats.Count)""
         return null;
     }
 
-    // ==================== 8. LENOVO VANTAGE & PC SUPPORT OFFICIAL OEM CATALOG ====================
-    public static async Task<List<DriverUpdateItem>> ScanLenovoVantageUpdatesAsync(string machineType, Action<string>? log = null)
-    {
-        string mtm = (machineType ?? "").Trim().ToUpperInvariant();
-        if (mtm.Length != 4)
-            return new List<DriverUpdateItem>();
+    // ==================== 8. MULTI-SOURCE PARALLEL DRIVER & BIOS ENGINE (WUA + LENOVO VANTAGE + PC SUPPORT + NVIDIA + CATALOG) ====================
 
-        var results = await TryFetchLenovoVantageXmlCatalogAsync(mtm, log);
-        if (results.Count == 0)
-        {
-            log?.Invoke(L.T(
-                $"[Lenovo OEM] لم يُعثر على كتالوج Vantage XML للموديل {mtm} — جارٍ التحويل إلى Lenovo PC Support API v4...",
-                $"[Lenovo OEM] Vantage XML catalog unavailable for {mtm} — falling back to Lenovo PC Support API v4..."));
-            results = await TryFetchLenovoPcSupportApiAsync(mtm, log);
-        }
-        return results;
+    public static string NormalizeDriverCategory(string? raw)
+    {
+        string s = (raw ?? "").Trim();
+        if (string.IsNullOrEmpty(s)) return L.T("تعريف", "Driver");
+        string low = s.ToLowerInvariant();
+        if (low.Contains("bios") || low.Contains("uefi")) return "BIOS / UEFI";
+        if (low.Contains("advanced firmware") || low.Contains("vbios") || low.Contains("firmware")) return "Firmware / VBIOS";
+        if (low.Contains("display") || low.Contains("video") || low.Contains("graphics")) return L.T("كرت الشاشة", "Graphics");
+        if (low.Contains("motherboard") || low.Contains("chipset") || low.Contains("backplanes")) return L.T("الشيبست واللوحة", "Chipset & Board");
+        if (low.Contains("wireless lan") || low.Contains("wlan") || low.Contains("wi-fi") || low.Contains("wifi")) return L.T("واي فاي (WLAN)", "Wi-Fi (WLAN)");
+        if (low.Contains("ethernet") || (low.Contains("lan") && !low.Contains("wlan"))) return L.T("الشبكة (LAN)", "Ethernet (LAN)");
+        if (low.Contains("bluetooth")) return L.T("البلوتوث", "Bluetooth");
+        if (low.Contains("audio") || low.Contains("sound")) return L.T("الصوت", "Audio");
+        if (low.Contains("camera") || low.Contains("card reader")) return L.T("الكاميرا والقارئ", "Camera & Reader");
+        if (low.Contains("power management") || low.Contains("energy")) return L.T("إدارة الطاقة", "Power Mgmt");
+        if (low.Contains("software") || low.Contains("utilities")) return L.T("أدوات المصنّع", "OEM Utilities");
+        if (low.Contains("diagnostic")) return L.T("تشخيص", "Diagnostics");
+        if (low.Contains("tool")) return L.T("أداة", "Tool");
+        if (low.Contains("storage") || low.Contains("nvme") || low.Contains("sata") || low.Contains("raid")) return L.T("التخزين", "Storage");
+        if (low.Contains("input") || low.Contains("touchpad") || low.Contains("keyboard") || low.Contains("mouse")) return L.T("الإدخال", "Input");
+        return s.Length > 26 ? s[..26].Trim() + "…" : s;
     }
 
-    private static async Task<List<DriverUpdateItem>> TryFetchLenovoVantageXmlCatalogAsync(string mtm, Action<string>? log)
+    public static (string Prefix, int Build)? ParseLenovoBiosVersion(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+        var m = Regex.Match(raw.ToUpperInvariant(), @"\b([A-Z][A-Z0-9]{3})(\d{2,3})(?:WW|W\*|\*|$)");
+        if (!m.Success)
+            m = Regex.Match(raw.ToUpperInvariant(), @"([A-Z][A-Z0-9]{3})(\d{2})");
+        if (m.Success && int.TryParse(m.Groups[2].Value, out int num))
+            return (m.Groups[1].Value, num);
+        return null;
+    }
+
+    public static int CompareVersionStrings(string? a, string? b)
+    {
+        var biosA = ParseLenovoBiosVersion(a);
+        var biosB = ParseLenovoBiosVersion(b);
+        if (biosA.HasValue && biosB.HasValue && biosA.Value.Prefix == biosB.Value.Prefix)
+            return biosA.Value.Build.CompareTo(biosB.Value.Build);
+
+        string CleanVer(string? s)
+        {
+            var m = Regex.Match(s ?? "", @"\d+(?:\.\d+){1,3}");
+            return m.Success ? m.Value : "";
+        }
+
+        string ca = CleanVer(a);
+        string cb = CleanVer(b);
+        if (!string.IsNullOrEmpty(ca) && !string.IsNullOrEmpty(cb))
+        {
+            var pa = ca.Split('.').Select(x => int.TryParse(x, out int n) ? n : 0).ToArray();
+            var pb = cb.Split('.').Select(x => int.TryParse(x, out int n) ? n : 0).ToArray();
+            int len = Math.Max(pa.Length, pb.Length);
+            for (int i = 0; i < len; i++)
+            {
+                int va = i < pa.Length ? pa[i] : 0;
+                int vb = i < pb.Length ? pb[i] : 0;
+                if (va != vb) return va.CompareTo(vb);
+            }
+            return 0;
+        }
+        return string.Compare(a ?? "", b ?? "", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string ExtractPackageDedupKey(DriverUpdateItem item)
+    {
+        if (item.IsBiosOrFirmware && ParseLenovoBiosVersion(item.Version) is { } b)
+            return $"BIOS:{b.Prefix}";
+        if (item.Title.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase) &&
+            (item.DeviceClass.Contains("Graphics", StringComparison.OrdinalIgnoreCase) || item.DeviceClass.Contains("الشاشة", StringComparison.OrdinalIgnoreCase) || item.DeviceClass.Contains("Video", StringComparison.OrdinalIgnoreCase)))
+            return "GPU:NVIDIA";
+        if (item.Title.Contains("Intel", StringComparison.OrdinalIgnoreCase) && item.Title.Contains("Graphics", StringComparison.OrdinalIgnoreCase))
+            return "GPU:INTEL";
+        string norm = Regex.Replace(item.Title.ToLowerInvariant(), @"for windows 11.*$|- 11.*$|\(64-bit\)|\(20h2.*?\)|utility|driver|update|legion 5 \w+|[^a-z0-9]", "");
+        if (norm.Length > 28) norm = norm[..28];
+        return $"{item.Source}:{norm}:{item.DeviceClass}";
+    }
+
+    private static string ExtractCrossSourceTitleKey(DriverUpdateItem item)
+    {
+        if (item.IsBiosOrFirmware && ParseLenovoBiosVersion(item.Version) is { } b)
+            return $"BIOS:{b.Prefix}";
+        if (item.IsBiosOrFirmware && item.Title.Contains("Management Engine", StringComparison.OrdinalIgnoreCase) && item.Title.Contains("Firmware", StringComparison.OrdinalIgnoreCase))
+            return "FW:INTEL_ME";
+        if (item.Title.Contains("VBIOS", StringComparison.OrdinalIgnoreCase))
+            return "FW:VBIOS";
+        string norm = item.Title.ToLowerInvariant();
+        norm = Regex.Replace(norm, @"for windows 11.*$|for windows 10.*$|-\s*11.*$|-\s*10.*$|\(64-bit\)|\(20h2[^)]*\)|\(version[^)]*\)|legion\s+\d+\s*\w*|utility|driver|vga|graphics|[^a-z0-9]", "");
+        if (norm.Length > 24) norm = norm[..24];
+        return norm;
+    }
+
+    public static async Task<FullDriverScanResult> ScanAllDriverSourcesAsync(
+        Action<string>? log = null,
+        Action<int, string>? progress = null)
+    {
+        progress?.Invoke(12, L.T("فحص الأجهزة المحلية والـ BIOS وكروت الشاشة...", "Scanning local devices, BIOS & GPUs..."));
+        var localTask = ScanLocalHardwareAsync(log);
+        var oemTask = DetectGpuAndOemProfileAsync(log);
+        await Task.WhenAll(localTask, oemTask);
+        var localDevices = localTask.Result;
+        var oemProfile = oemTask.Result;
+
+        progress?.Invoke(35, L.T("فحص كل المصادر الرسمية بالتوازي (WUA + Lenovo + NVIDIA + Catalog)...", "Scanning ALL official sources in parallel (WUA + Lenovo + NVIDIA + Catalog)..."));
+
+        // Run EVERY possible official source in parallel — NEVER stop at the first source!
+        var wuaTask = ScanWuaDriverUpdatesAsync(log);
+
+        Task<List<DriverUpdateItem>> vantageTask = !string.IsNullOrWhiteSpace(oemProfile.LenovoMachineType)
+            ? TryFetchLenovoVantageXmlCatalogAsync(oemProfile.LenovoMachineType, localDevices, oemProfile, log)
+            : Task.FromResult(new List<DriverUpdateItem>());
+
+        Task<List<DriverUpdateItem>> pcSupportTask = !string.IsNullOrWhiteSpace(oemProfile.LenovoMachineType)
+            ? TryFetchLenovoPcSupportApiAsync(oemProfile.LenovoMachineType, localDevices, oemProfile, log)
+            : Task.FromResult(new List<DriverUpdateItem>());
+
+        // Auto-query Microsoft Update Catalog for up to 4 devices with missing/error drivers
+        var brokenHwids = localDevices
+            .Where(d => d.StatusCode is "MISSING" or "ERROR" && !string.IsNullOrWhiteSpace(d.HardwareId))
+            .Select(d => d.HardwareId)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Take(4)
+            .ToList();
+
+        Task<List<DriverUpdateItem>> missingCatTask = brokenHwids.Count > 0
+            ? Task.Run(async () =>
+            {
+                var found = new List<DriverUpdateItem>();
+                foreach (var hw in brokenHwids)
+                {
+                    try { found.AddRange(await SearchMicrosoftCatalogAsync(hw, log)); } catch { }
+                }
+                return found;
+            })
+            : Task.FromResult(new List<DriverUpdateItem>());
+
+        await Task.WhenAll(wuaTask, vantageTask, pcSupportTask, missingCatTask);
+
+        var wuaItems = wuaTask.Result;
+        var vantageItems = vantageTask.Result;
+        var pcSupportItems = pcSupportTask.Result;
+        var missingCatItems = missingCatTask.Result;
+
+        // 1. Merge ALL Lenovo OEM sources (Vantage XML + PC Support API) into full catalog, keeping newest version per package/BIOS!
+        var oemMergedByKey = new Dictionary<string, DriverUpdateItem>(StringComparer.OrdinalIgnoreCase);
+        foreach (var item in vantageItems.Concat(pcSupportItems))
+        {
+            string key = ExtractCrossSourceTitleKey(item);
+            if (string.IsNullOrWhiteSpace(key)) key = ExtractPackageDedupKey(item);
+
+            if (!oemMergedByKey.TryGetValue(key, out var existing))
+            {
+                oemMergedByKey[key] = item;
+            }
+            else
+            {
+                int cmp = CompareVersionStrings(item.Version, existing.Version);
+                bool preferNew = cmp > 0 || (cmp == 0 && item.ReleaseDateSortKey > existing.ReleaseDateSortKey) ||
+                                 (cmp == 0 && existing.InstallStateCode == "CATALOG" && item.InstallStateCode != "CATALOG");
+                if (preferNew)
+                {
+                    // Carry over any known installed version if the newer source didn't have one
+                    if (string.IsNullOrWhiteSpace(item.InstalledVersion) && !string.IsNullOrWhiteSpace(existing.InstalledVersion))
+                        item.InstalledVersion = existing.InstalledVersion;
+                    oemMergedByKey[key] = item;
+                }
+                else
+                {
+                    if (string.IsNullOrWhiteSpace(existing.InstalledVersion) && !string.IsNullOrWhiteSpace(item.InstalledVersion))
+                        existing.InstalledVersion = item.InstalledVersion;
+                }
+            }
+        }
+
+        // Cross-check GPU OEM items strictly against live Win32_VideoController versions (e.g. RTX 5050 591.47 > Lenovo 582.05)
+        foreach (var item in oemMergedByKey.Values)
+            ReconcileOemItemAgainstLocal(item, localDevices, oemProfile);
+
+        var oemFullCatalog = oemMergedByKey.Values
+            .OrderBy(x => x.InstallStateSortRank)
+            .ThenBy(x => x.IsBiosOrFirmware ? 0 : 1)
+            .ThenByDescending(x => x.ReleaseDateSortKey)
+            .ThenBy(x => x.Title, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        // 2. Build strict NEW UPDATES ONLY list (no already-installed drivers!)
+        var newUpdates = new List<DriverUpdateItem>();
+        newUpdates.AddRange(wuaItems);
+
+        // Include live NVIDIA WHQL driver update if newer than installed GPU driver
+        foreach (var gpu in oemProfile.Gpus.Where(g => g.Vendor == "NVIDIA" && g.HasUpdate && !string.IsNullOrWhiteSpace(g.LatestOfficialVersion)))
+        {
+            newUpdates.Add(new DriverUpdateItem
+            {
+                Id = $"nv_whql_{gpu.LatestOfficialVersion}",
+                Title = $"NVIDIA GeForce Game Ready / WHQL ({gpu.Name})",
+                DeviceClass = L.T("كرت الشاشة", "Graphics"),
+                InstalledVersion = gpu.FormattedVersion,
+                Version = gpu.LatestOfficialVersion,
+                ReleaseDate = DateTime.Now.ToString("yyyy-MM-dd"),
+                HardwareId = "NVIDIA:WHQL",
+                DownloadUrl = string.IsNullOrWhiteSpace(gpu.LatestOfficialUrl) ? gpu.OfficialPageUrl : gpu.LatestOfficialUrl,
+                ProductPageUrl = gpu.OfficialPageUrl,
+                Source = DriverSourceType.NvidiaOfficial,
+                IsWhql = true,
+                IsBiosOrFirmware = false,
+                IsVerifiedNewUpdate = true,
+                InstallStateCode = "UPDATE",
+                Selected = false
+            });
+        }
+
+        // Include ONLY genuinely NEW OEM updates (including newer BIOS like QNCN41WW vs QNCN38WW!)
+        newUpdates.AddRange(oemFullCatalog.Where(x => x.IsVerifiedNewUpdate && x.InstallStateCode == "UPDATE"));
+
+        // Include auto-found Catalog hits for broken/missing hardware
+        var seenCat = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var c in missingCatItems)
+        {
+            if (seenCat.Add(c.CatalogUpdateId + c.Title))
+            {
+                c.InstallStateCode = "UPDATE";
+                c.IsVerifiedNewUpdate = true;
+                newUpdates.Add(c);
+            }
+        }
+
+        newUpdates = newUpdates
+            .OrderBy(x => x.IsBiosOrFirmware ? 0 : 1)
+            .ThenByDescending(x => x.ReleaseDateSortKey)
+            .ThenBy(x => x.Title, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        progress?.Invoke(100, L.T("اكتمل الفحص الشامل لكل المصادر!", "All-source driver scan complete!"));
+        log?.Invoke(L.T(
+            $"[ملخص التعريفات] تحديثات جديدة فعلياً: {newUpdates.Count} | كتالوج الشركة المصنّعة الكامل: {oemFullCatalog.Count} | الأجهزة المحلية: {localDevices.Count}.",
+            $"[Drivers Summary] Genuine new updates: {newUpdates.Count} | Full OEM catalog: {oemFullCatalog.Count} | Local devices: {localDevices.Count}."));
+
+        return new FullDriverScanResult(localDevices, oemProfile, newUpdates, oemFullCatalog);
+    }
+
+    private static void ReconcileOemItemAgainstLocal(
+        DriverUpdateItem item,
+        IReadOnlyList<LocalHardwareDeviceItem> localDevices,
+        GpuOemProfile oem)
+    {
+        // 1. BIOS exact prefix + build comparison
+        if (item.IsBiosOrFirmware && ParseLenovoBiosVersion(item.Version) is { } candBios &&
+            ParseLenovoBiosVersion(oem.CurrentBiosVersion) is { } curBios &&
+            candBios.Prefix == curBios.Prefix)
+        {
+            item.InstalledVersion = oem.CurrentBiosVersion;
+            if (candBios.Build > curBios.Build)
+            {
+                item.InstallStateCode = "UPDATE";
+                item.IsVerifiedNewUpdate = true;
+            }
+            else if (candBios.Build == curBios.Build)
+            {
+                item.InstallStateCode = "INSTALLED";
+                item.IsVerifiedNewUpdate = false;
+            }
+            else
+            {
+                item.InstallStateCode = "OLDER";
+                item.IsVerifiedNewUpdate = false;
+            }
+            return;
+        }
+
+        // 2. Discrete NVIDIA GPU version comparison (582.05 vs 591.47!)
+        if (item.Title.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase) &&
+            (item.DeviceClass.Contains("Graphics", StringComparison.OrdinalIgnoreCase) || item.DeviceClass.Contains("الشاشة", StringComparison.OrdinalIgnoreCase)))
+        {
+            var nv = oem.Gpus.FirstOrDefault(g => g.Vendor == "NVIDIA");
+            if (nv != null && !string.IsNullOrWhiteSpace(nv.InstalledVersion))
+            {
+                string candFmt = FormatNvidiaVersion(item.Version);
+                item.InstalledVersion = nv.FormattedVersion;
+                int cmp = CompareVersionStrings(candFmt, nv.FormattedVersion);
+                if (cmp > 0)
+                {
+                    item.InstallStateCode = "UPDATE";
+                    item.IsVerifiedNewUpdate = true;
+                }
+                else if (cmp == 0)
+                {
+                    item.InstallStateCode = "INSTALLED";
+                    item.IsVerifiedNewUpdate = false;
+                }
+                else
+                {
+                    item.InstallStateCode = "OLDER";
+                    item.IsVerifiedNewUpdate = false;
+                }
+                return;
+            }
+        }
+
+        // 3. Intel Graphics GPU comparison
+        if (item.Title.Contains("Intel", StringComparison.OrdinalIgnoreCase) &&
+            item.Title.Contains("Graphics", StringComparison.OrdinalIgnoreCase))
+        {
+            var igpu = oem.Gpus.FirstOrDefault(g => g.Vendor == "Intel");
+            if (igpu != null && !string.IsNullOrWhiteSpace(igpu.InstalledVersion))
+            {
+                item.InstalledVersion = igpu.InstalledVersion;
+                int cmp = CompareVersionStrings(item.Version, igpu.InstalledVersion);
+                item.InstallStateCode = cmp > 0 ? "UPDATE" : (cmp == 0 ? "INSTALLED" : "OLDER");
+                item.IsVerifiedNewUpdate = cmp > 0;
+                return;
+            }
+        }
+
+        // 4. If already strictly classified by Vantage XML rules, keep it
+        if (item.InstallStateCode is "UPDATE" or "INSTALLED" or "OLDER" && !string.IsNullOrWhiteSpace(item.InstalledVersion))
+            return;
+
+        // 5. Fallback keyword match against local signed drivers for PC Support items without XML rules
+        string[] keywords = Regex.Split(item.Title.ToLowerInvariant(), @"[^a-z0-9]+")
+            .Where(w => w.Length >= 4 && w is not ("driver" or "windows" or "lenovo" or "legion" or "update" or "utility" or "series" or "version" or "64bit" or "spb" or "for" or "with"))
+            .Distinct()
+            .ToArray();
+        if (keywords.Length >= 2)
+        {
+            var match = localDevices.FirstOrDefault(d =>
+            {
+                if (string.IsNullOrWhiteSpace(d.DriverVersion)) return false;
+                string hay = $"{d.Name} {d.Provider} {d.Manufacturer}".ToLowerInvariant();
+                int hits = keywords.Count(k => hay.Contains(k));
+                return hits >= Math.Min(2, keywords.Length);
+            });
+            if (match != null)
+            {
+                item.InstalledVersion = match.DriverVersion;
+                int cmp = CompareVersionStrings(item.Version, match.DriverVersion);
+                if (cmp > 0)
+                {
+                    item.InstallStateCode = "UPDATE";
+                    item.IsVerifiedNewUpdate = true;
+                }
+                else if (cmp == 0)
+                {
+                    item.InstallStateCode = "INSTALLED";
+                    item.IsVerifiedNewUpdate = false;
+                }
+                else
+                {
+                    item.InstallStateCode = "OLDER";
+                    item.IsVerifiedNewUpdate = false;
+                }
+            }
+        }
+    }
+
+    public static async Task<List<DriverUpdateItem>> ScanLenovoVantageUpdatesAsync(string machineType, Action<string>? log = null)
+    {
+        var oem = await DetectGpuAndOemProfileAsync();
+        var local = await ScanLocalHardwareAsync();
+        var t1 = TryFetchLenovoVantageXmlCatalogAsync(machineType, local, oem, log);
+        var t2 = TryFetchLenovoPcSupportApiAsync(machineType, local, oem, log);
+        await Task.WhenAll(t1, t2);
+        var merged = new Dictionary<string, DriverUpdateItem>(StringComparer.OrdinalIgnoreCase);
+        foreach (var it in t1.Result.Concat(t2.Result))
+        {
+            string k = ExtractCrossSourceTitleKey(it);
+            if (!merged.TryGetValue(k, out var ex) || CompareVersionStrings(it.Version, ex.Version) > 0)
+                merged[k] = it;
+        }
+        return merged.Values.ToList();
+    }
+
+    // ==================== VANTAGE XML RULE EVALUATOR (PORTED FROM LENOVO LEGION TOOLKIT) ====================
+    private static (bool IsApplicable, bool NeedsUpdate, string InstalledVersion, string MatchedHwid) EvaluateVantageXmlRules(
+        System.Xml.XmlDocument pDoc,
+        IReadOnlyList<LocalHardwareDeviceItem> localDevices,
+        string currentBiosVersion)
+    {
+        string matchedVer = "";
+        string matchedHwid = "";
+
+        bool EvalNode(System.Xml.XmlNode node, bool isDependencyMode)
+        {
+            switch (node.Name)
+            {
+                case "And":
+                {
+                    bool any = false;
+                    foreach (System.Xml.XmlNode ch in node.ChildNodes)
+                    {
+                        if (ch.NodeType != System.Xml.XmlNodeType.Element) continue;
+                        any = true;
+                        if (!EvalNode(ch, isDependencyMode)) return false;
+                    }
+                    return any;
+                }
+                case "Or":
+                {
+                    bool any = false;
+                    foreach (System.Xml.XmlNode ch in node.ChildNodes)
+                    {
+                        if (ch.NodeType != System.Xml.XmlNodeType.Element) continue;
+                        any = true;
+                        if (EvalNode(ch, isDependencyMode)) return true;
+                    }
+                    return !any;
+                }
+                case "Not":
+                {
+                    foreach (System.Xml.XmlNode ch in node.ChildNodes)
+                    {
+                        if (ch.NodeType == System.Xml.XmlNodeType.Element)
+                            return !EvalNode(ch, isDependencyMode);
+                    }
+                    return true;
+                }
+                case "_OS":
+                    return node.SelectNodes("OS")?.Cast<System.Xml.XmlNode>()
+                        .Any(n => (n.InnerText ?? "").Contains("WIN11", StringComparison.OrdinalIgnoreCase)) ?? true;
+                case "_WindowsBuildVersion":
+                case "_CPUAddressWidth":
+                    return true;
+                case "_PnPID":
+                {
+                    string hwid = (node.InnerText ?? "").Trim();
+                    if (string.IsNullOrEmpty(hwid)) return true;
+                    return localDevices.Any(d => d.HardwareId.StartsWith(hwid, StringComparison.OrdinalIgnoreCase));
+                }
+                case "_Bios":
+                {
+                    var cur = ParseLenovoBiosVersion(currentBiosVersion);
+                    if (!cur.HasValue) return true;
+                    matchedVer = currentBiosVersion;
+                    var levels = node.SelectNodes("Level")?.Cast<System.Xml.XmlNode>()
+                        .Select(n => (n.InnerText ?? "").Trim())
+                        .Where(s => !string.IsNullOrEmpty(s))
+                        .ToList() ?? new List<string>();
+                    if (levels.Count == 0) return true;
+                    if (isDependencyMode)
+                    {
+                        return levels.Any(lv =>
+                        {
+                            var parsed = ParseLenovoBiosVersion(lv);
+                            return parsed.HasValue && parsed.Value.Prefix == cur.Value.Prefix;
+                        });
+                    }
+                    // DetectInstall: package is installed if current BIOS >= target level
+                    return levels.All(lv =>
+                    {
+                        var parsed = ParseLenovoBiosVersion(lv);
+                        return parsed.HasValue && parsed.Value.Prefix == cur.Value.Prefix && cur.Value.Build >= parsed.Value.Build;
+                    });
+                }
+                case "_Driver":
+                {
+                    var hwids = node.SelectNodes("HardwareID")?.Cast<System.Xml.XmlNode>()
+                        .Select(n => (n.InnerText ?? "").Trim())
+                        .Where(s => !string.IsNullOrEmpty(s))
+                        .ToList() ?? new List<string>();
+                    string reqVer = node.SelectSingleNode("Version")?.InnerText?.Trim() ?? "";
+                    string reqDateStr = node.SelectSingleNode("Date")?.InnerText?.Trim() ?? "";
+                    if (hwids.Count == 0) return isDependencyMode;
+
+                    var dev = localDevices.FirstOrDefault(d =>
+                        hwids.Any(h => d.HardwareId.StartsWith(h, StringComparison.OrdinalIgnoreCase)));
+                    if (dev == null) return false;
+
+                    matchedVer = dev.DriverVersion;
+                    matchedHwid = dev.HardwareId;
+
+                    bool installedMatchesOrNewer = true;
+                    if (!string.IsNullOrEmpty(reqVer) && !string.IsNullOrEmpty(dev.DriverVersion))
+                        installedMatchesOrNewer = CompareVersionStrings(dev.DriverVersion, reqVer) >= 0;
+                    if (installedMatchesOrNewer &&
+                        DateTime.TryParse(reqDateStr, CultureInfo.InvariantCulture, DateTimeStyles.None, out var reqDt) &&
+                        DateTime.TryParse(dev.DriverDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out var devDt) &&
+                        CompareVersionStrings(dev.DriverVersion, reqVer) == 0)
+                    {
+                        installedMatchesOrNewer = devDt >= reqDt;
+                    }
+
+                    return isDependencyMode ? !installedMatchesOrNewer : installedMatchesOrNewer;
+                }
+                default:
+                    return true;
+            }
+        }
+
+        bool isApplicable = true;
+        var deps = pDoc.SelectSingleNode("/Package/Dependencies");
+        if (deps != null && deps.HasChildNodes)
+        {
+            isApplicable = true;
+            foreach (System.Xml.XmlNode ch in deps.ChildNodes)
+            {
+                if (ch.NodeType == System.Xml.XmlNodeType.Element && !EvalNode(ch, isDependencyMode: true))
+                {
+                    isApplicable = false;
+                    break;
+                }
+            }
+        }
+
+        bool alreadyInstalled = false;
+        var det = pDoc.SelectSingleNode("/Package/DetectInstall");
+        if (det != null && det.HasChildNodes)
+        {
+            alreadyInstalled = true;
+            foreach (System.Xml.XmlNode ch in det.ChildNodes)
+            {
+                if (ch.NodeType == System.Xml.XmlNodeType.Element && !EvalNode(ch, isDependencyMode: false))
+                {
+                    alreadyInstalled = false;
+                    break;
+                }
+            }
+        }
+
+        return (isApplicable, isApplicable && !alreadyInstalled, matchedVer, matchedHwid);
+    }
+
+    private static async Task<List<DriverUpdateItem>> TryFetchLenovoVantageXmlCatalogAsync(
+        string mtm,
+        IReadOnlyList<LocalHardwareDeviceItem> localDevices,
+        GpuOemProfile oem,
+        Action<string>? log)
     {
         var items = new List<DriverUpdateItem>();
+        string cleanMtm = (mtm ?? "").Trim().ToUpperInvariant();
+        if (cleanMtm.Length != 4) return items;
+
         try
         {
-            string catalogUrl = $"https://download.lenovo.com/catalog/{mtm}_win11.xml";
-            log?.Invoke(L.T(
-                $"[Lenovo Vantage] جارٍ فحص الكتالوج الرسمي: {mtm}_win11.xml...",
-                $"[Lenovo Vantage] Fetching official catalog: {mtm}_win11.xml..."));
-
-            using var req = new HttpRequestMessage(HttpMethod.Get, catalogUrl)
-            {
-                Version = HttpVersion.Version11,
-                VersionPolicy = HttpVersionPolicy.RequestVersionExact
-            };
-            using var resp = await CatalogHttp.SendAsync(req);
-            if (!resp.IsSuccessStatusCode) return items;
-
-            string catalogXml = await resp.Content.ReadAsStringAsync();
-            var doc = new System.Xml.XmlDocument();
-            doc.LoadXml(catalogXml);
-            var nodes = doc.SelectNodes("/packages/package");
-            if (nodes == null || nodes.Count == 0) return items;
-
             var defs = new List<(string Location, string Category)>();
-            foreach (System.Xml.XmlNode n in nodes)
+            async Task LoadCatalogXmlAsync(string suffix, bool biosOnly)
             {
-                string loc = n.SelectSingleNode("location")?.InnerText?.Trim() ?? "";
-                string cat = n.SelectSingleNode("category")?.InnerText?.Trim() ?? "Driver";
-                if (!string.IsNullOrWhiteSpace(loc) && loc.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
-                    defs.Add((loc, cat));
+                string catalogUrl = $"https://download.lenovo.com/catalog/{cleanMtm}_{suffix}.xml";
+                using var req = new HttpRequestMessage(HttpMethod.Get, catalogUrl)
+                {
+                    Version = HttpVersion.Version11,
+                    VersionPolicy = HttpVersionPolicy.RequestVersionExact
+                };
+                using var resp = await CatalogHttp.SendAsync(req);
+                if (!resp.IsSuccessStatusCode) return;
+                string catalogXml = await resp.Content.ReadAsStringAsync();
+                var doc = new System.Xml.XmlDocument();
+                doc.LoadXml(catalogXml);
+                var nodes = doc.SelectNodes("/packages/package");
+                if (nodes == null) return;
+                foreach (System.Xml.XmlNode n in nodes)
+                {
+                    string loc = n.SelectSingleNode("location")?.InnerText?.Trim() ?? "";
+                    string cat = n.SelectSingleNode("category")?.InnerText?.Trim() ?? "Driver";
+                    if (biosOnly && !cat.Contains("BIOS", StringComparison.OrdinalIgnoreCase) && !cat.Contains("UEFI", StringComparison.OrdinalIgnoreCase))
+                        continue;
+                    if (!string.IsNullOrWhiteSpace(loc) && loc.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+                        defs.Add((loc, cat));
+                }
             }
+
+            log?.Invoke(L.T(
+                $"[Lenovo Vantage] جارٍ فحص الكتالوج الرسمي: {cleanMtm}_win11.xml...",
+                $"[Lenovo Vantage] Fetching official catalog: {cleanMtm}_win11.xml..."));
+            await LoadCatalogXmlAsync("win11", biosOnly: false);
+
+            // Fallback: check win10 catalog strictly for BIOS if win11 XML had no BIOS package
+            if (!defs.Any(d => d.Category.Contains("BIOS", StringComparison.OrdinalIgnoreCase) || d.Category.Contains("UEFI", StringComparison.OrdinalIgnoreCase)))
+                await LoadCatalogXmlAsync("win10", biosOnly: true);
+
+            if (defs.Count == 0) return items;
 
             using var sem = new SemaphoreSlim(6);
             var bag = new System.Collections.Concurrent.ConcurrentBag<DriverUpdateItem>();
-            var tasks = defs.Take(45).Select(async def =>
+            string productPage = $"https://pcsupport.lenovo.com/us/en/products/{cleanMtm.ToLowerInvariant()}/downloads/driver-list";
+
+            // NO .Take(45) cap — fetch EVERY package in the official catalog!
+            var tasks = defs.DistinctBy(d => d.Location, StringComparer.OrdinalIgnoreCase).Select(async def =>
             {
                 await sem.WaitAsync();
                 try
@@ -1338,8 +1885,9 @@ Write-Output ""VALID=$valid;BAD=$bad;TOTAL=$($cats.Count)""
                     string dlUrl = $"{baseLoc}/{fileName}";
                     string readmeUrl = string.IsNullOrWhiteSpace(readmeName) ? "" : $"{baseLoc}/{readmeName}";
 
+                    long szBytes = 0;
                     string sizeText = "";
-                    if (long.TryParse(sizeRaw, out long szBytes) && szBytes > 0)
+                    if (long.TryParse(sizeRaw, out szBytes) && szBytes > 0)
                         sizeText = szBytes >= 1048576 ? $"{szBytes / 1048576.0:F1} MB" : $"{szBytes / 1024.0:F0} KB";
 
                     bool isBios = def.Category.Contains("BIOS", StringComparison.OrdinalIgnoreCase) ||
@@ -1349,23 +1897,49 @@ Write-Output ""VALID=$valid;BAD=$bad;TOTAL=$($cats.Count)""
                                   title.Contains("UEFI", StringComparison.OrdinalIgnoreCase) ||
                                   title.Contains("Firmware", StringComparison.OrdinalIgnoreCase);
 
+                    var (applicable, needsUpdate, instVer, matchedHwid) = EvaluateVantageXmlRules(pDoc, localDevices, oem.CurrentBiosVersion);
+
+                    string stateCode;
+                    bool isNew;
+                    if (isBios && ParseLenovoBiosVersion(version) is { } cb && ParseLenovoBiosVersion(oem.CurrentBiosVersion) is { } ob && cb.Prefix == ob.Prefix)
+                    {
+                        instVer = oem.CurrentBiosVersion;
+                        stateCode = cb.Build > ob.Build ? "UPDATE" : (cb.Build == ob.Build ? "INSTALLED" : "OLDER");
+                        isNew = cb.Build > ob.Build;
+                    }
+                    else if (!string.IsNullOrWhiteSpace(instVer))
+                    {
+                        int cmp = CompareVersionStrings(version, instVer);
+                        stateCode = cmp > 0 ? "UPDATE" : (cmp == 0 ? "INSTALLED" : "OLDER");
+                        isNew = cmp > 0 || (needsUpdate && cmp >= 0);
+                    }
+                    else
+                    {
+                        stateCode = needsUpdate ? "UPDATE" : "CATALOG";
+                        isNew = needsUpdate;
+                    }
+
                     bag.Add(new DriverUpdateItem
                     {
                         Id = $"lnv_{id}",
-                        Title = isBios ? $"⚠️ [BIOS] {title}" : title,
-                        DeviceClass = def.Category,
+                        Title = title,
+                        DeviceClass = NormalizeDriverCategory(def.Category),
                         Version = version,
+                        InstalledVersion = instVer,
                         ReleaseDate = DateTime.TryParse(releaseDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt) ? dt.ToString("yyyy-MM-dd") : releaseDate,
                         SizeText = sizeText,
-                        HardwareId = $"LENOVO:{mtm}",
+                        SizeBytes = szBytes,
+                        HardwareId = string.IsNullOrWhiteSpace(matchedHwid) ? $"LENOVO:{cleanMtm}" : matchedHwid,
                         DownloadUrl = dlUrl,
+                        ProductPageUrl = productPage,
                         ExpectedSha256 = Regex.IsMatch(crcOrSha, @"^[0-9a-fA-F]{64}$") ? crcOrSha.ToLowerInvariant() : "",
                         ReadmeUrl = readmeUrl,
                         Source = DriverSourceType.LenovoVantage,
                         IsWhql = !isBios,
                         IsBiosOrFirmware = isBios,
-                        IsMandatory = false,
-                        Selected = false // Never auto-select BIOS or OEM installers
+                        IsVerifiedNewUpdate = isNew,
+                        InstallStateCode = stateCode,
+                        Selected = false
                     });
                 }
                 catch { }
@@ -1373,14 +1947,10 @@ Write-Output ""VALID=$valid;BAD=$bad;TOTAL=$($cats.Count)""
             });
 
             await Task.WhenAll(tasks);
-            items = bag
-                .OrderBy(x => x.IsBiosOrFirmware ? 1 : 0)
-                .ThenByDescending(x => DateTime.TryParse(x.ReleaseDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt) ? dt : DateTime.MinValue)
-                .ToList();
-
+            items = bag.ToList();
             log?.Invoke(L.T(
-                $"[Lenovo Vantage] تم جلب {items.Count} حزمة رسمية للموديل {mtm} (تحديثات BIOS محمية وغير محددة تلقائياً).",
-                $"[Lenovo Vantage] Loaded {items.Count} official package(s) for {mtm} (BIOS items safeguarded & unchecked)."));
+                $"[Lenovo Vantage] تم تحليل {items.Count} حزمة رسمية للموديل {cleanMtm} (الجديدة فعلياً: {items.Count(x => x.InstallStateCode == "UPDATE")}).",
+                $"[Lenovo Vantage] Analyzed {items.Count} official package(s) for {cleanMtm} (new updates: {items.Count(x => x.InstallStateCode == "UPDATE")})."));
         }
         catch (Exception ex)
         {
@@ -1389,22 +1959,61 @@ Write-Output ""VALID=$valid;BAD=$bad;TOTAL=$($cats.Count)""
         return items;
     }
 
-    private static async Task<List<DriverUpdateItem>> TryFetchLenovoPcSupportApiAsync(string mtm, Action<string>? log)
+    private static long ParseSizeTextToBytes(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return 0;
+        var m = Regex.Match(raw, @"(\d+(?:\.\d+)?)\s*(GB|MB|KB|B)", RegexOptions.IgnoreCase);
+        if (!m.Success || !double.TryParse(m.Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double v))
+            return 0;
+        return m.Groups[2].Value.ToUpperInvariant() switch
+        {
+            "GB" => (long)(v * 1073741824.0),
+            "MB" => (long)(v * 1048576.0),
+            "KB" => (long)(v * 1024.0),
+            _ => (long)v
+        };
+    }
+
+    private static async Task<List<DriverUpdateItem>> TryFetchLenovoPcSupportApiAsync(
+        string mtm,
+        IReadOnlyList<LocalHardwareDeviceItem> localDevices,
+        GpuOemProfile oem,
+        Action<string>? log)
     {
         var items = new List<DriverUpdateItem>();
+        string cleanMtm = (mtm ?? "").Trim().ToUpperInvariant();
+        if (cleanMtm.Length != 4) return items;
+
+        string url = $"https://pcsupport.lenovo.com/us/en/api/v4/downloads/drivers?productId={Uri.EscapeDataString(cleanMtm)}";
+        string productPage = $"https://pcsupport.lenovo.com/us/en/products/{cleanMtm.ToLowerInvariant()}/downloads/driver-list";
+        string json = "";
+
+        for (int attempt = 1; attempt <= 2; attempt++)
+        {
+            try
+            {
+                using var req = new HttpRequestMessage(HttpMethod.Get, url)
+                {
+                    Version = HttpVersion.Version11,
+                    VersionPolicy = HttpVersionPolicy.RequestVersionExact
+                };
+                req.Headers.Referrer = new Uri("https://pcsupport.lenovo.com/");
+                using var resp = await CatalogHttp.SendAsync(req);
+                if (!resp.IsSuccessStatusCode) continue;
+                json = await resp.Content.ReadAsStringAsync();
+                if (!string.IsNullOrWhiteSpace(json)) break;
+            }
+            catch (Exception ex)
+            {
+                if (attempt == 2)
+                    log?.Invoke(L.T($"[Lenovo PC Support] تعذّر جلب القائمة ({ex.Message}).", $"[Lenovo PC Support] API fetch failed ({ex.Message})."));
+                await Task.Delay(500);
+            }
+        }
+        if (string.IsNullOrWhiteSpace(json)) return items;
+
         try
         {
-            string url = $"https://pcsupport.lenovo.com/us/en/api/v4/downloads/drivers?productId={Uri.EscapeDataString(mtm)}";
-            using var req = new HttpRequestMessage(HttpMethod.Get, url)
-            {
-                Version = HttpVersion.Version11,
-                VersionPolicy = HttpVersionPolicy.RequestVersionExact
-            };
-            req.Headers.Referrer = new Uri("https://pcsupport.lenovo.com/");
-            using var resp = await CatalogHttp.SendAsync(req);
-            if (!resp.IsSuccessStatusCode) return items;
-
-            string json = await resp.Content.ReadAsStringAsync();
             using var doc = JsonDocument.Parse(json);
             if (!doc.RootElement.TryGetProperty("body", out var body) ||
                 !body.TryGetProperty("DownloadItems", out var dlItems) ||
@@ -1413,39 +2022,71 @@ Write-Output ""VALID=$valid;BAD=$bad;TOTAL=$($cats.Count)""
 
             foreach (var d in dlItems.EnumerateArray())
             {
-                bool win11Ok = true;
-                if (d.TryGetProperty("OperatingSystemKeys", out var osArr) &&
-                    osArr.ValueKind == JsonValueKind.Array && osArr.GetArrayLength() > 0)
-                {
-                    win11Ok = osArr.EnumerateArray().Any(o =>
-                        (o.GetString() ?? "").Contains("Windows 11", StringComparison.OrdinalIgnoreCase));
-                }
-                if (!win11Ok) continue;
-
                 string id = d.TryGetProperty("ID", out var idEl) ? idEl.ToString() : Guid.NewGuid().ToString("N");
                 string title = d.TryGetProperty("Title", out var tEl) ? (tEl.GetString() ?? "") : "";
-                string cat = d.TryGetProperty("Category", out var cEl) && cEl.TryGetProperty("Name", out var cnEl)
+                string catRaw = d.TryGetProperty("Category", out var cEl) && cEl.TryGetProperty("Name", out var cnEl)
                     ? (cnEl.GetString() ?? "Driver") : "Driver";
                 string ver = d.TryGetProperty("SummaryInfo", out var sEl) && sEl.TryGetProperty("Version", out var vEl)
                     ? (vEl.GetString() ?? "") : "";
 
+                bool isBios = catRaw.Contains("BIOS", StringComparison.OrdinalIgnoreCase) ||
+                              catRaw.Contains("UEFI", StringComparison.OrdinalIgnoreCase) ||
+                              catRaw.Contains("Firmware", StringComparison.OrdinalIgnoreCase) ||
+                              title.Contains("BIOS", StringComparison.OrdinalIgnoreCase) ||
+                              title.Contains("UEFI", StringComparison.OrdinalIgnoreCase) ||
+                              title.Contains("Firmware", StringComparison.OrdinalIgnoreCase);
+
+                // NEVER drop BIOS/UEFI/Firmware by OS filter — user wants full visibility of BIOS updates!
+                if (!isBios &&
+                    d.TryGetProperty("OperatingSystemKeys", out var osArr) &&
+                    osArr.ValueKind == JsonValueKind.Array && osArr.GetArrayLength() > 0)
+                {
+                    bool win11Ok = osArr.EnumerateArray().Any(o =>
+                    {
+                        string osStr = o.GetString() ?? "";
+                        return osStr.Contains("Windows 11", StringComparison.OrdinalIgnoreCase) ||
+                               osStr.Contains("OS Independent", StringComparison.OrdinalIgnoreCase) ||
+                               osStr.Contains("All", StringComparison.OrdinalIgnoreCase);
+                    });
+                    if (!win11Ok) continue;
+                }
+
                 if (!d.TryGetProperty("Files", out var files) || files.ValueKind != JsonValueKind.Array) continue;
-                JsonElement? mainFile = null;
+                JsonElement? mainExe = null;
+                JsonElement? armExe = null;
+                JsonElement? mainZip = null;
                 string readmeUrl = "";
 
                 foreach (var f in files.EnumerateArray())
                 {
                     string fType = f.TryGetProperty("TypeString", out var ftEl) ? (ftEl.GetString() ?? "") : "";
                     string fUrl = f.TryGetProperty("URL", out var fuEl) ? (fuEl.GetString() ?? "") : "";
-                    if (string.IsNullOrWhiteSpace(fUrl)) continue;
-                    if (fType.Equals("exe", StringComparison.OrdinalIgnoreCase) && mainFile == null) mainFile = f;
-                    else if (fType.Equals("zip", StringComparison.OrdinalIgnoreCase) && mainFile == null) mainFile = f;
+                    if (string.IsNullOrWhiteSpace(fUrl) || fUrl.Contains("~hmac=", StringComparison.OrdinalIgnoreCase))
+                    {
+                        if ((fType.Equals("txt readme", StringComparison.OrdinalIgnoreCase) || fType.Equals("html", StringComparison.OrdinalIgnoreCase)) && string.IsNullOrEmpty(readmeUrl) && !string.IsNullOrWhiteSpace(fUrl))
+                            readmeUrl = fUrl;
+                        continue;
+                    }
+                    bool isArm = fUrl.Contains("arm64", StringComparison.OrdinalIgnoreCase);
+                    if (fType.Equals("exe", StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (!isArm && mainExe == null) mainExe = f;
+                        else if (armExe == null) armExe = f;
+                    }
+                    else if (fType.Equals("zip", StringComparison.OrdinalIgnoreCase) && mainZip == null)
+                    {
+                        mainZip = f;
+                    }
                     else if ((fType.Equals("txt readme", StringComparison.OrdinalIgnoreCase) || fType.Equals("html", StringComparison.OrdinalIgnoreCase)) && string.IsNullOrEmpty(readmeUrl))
+                    {
                         readmeUrl = fUrl;
+                    }
                 }
-                if (mainFile == null) continue;
 
-                var mf = mainFile.Value;
+                var chosen = mainExe ?? mainZip ?? armExe;
+                if (chosen == null) continue;
+
+                var mf = chosen.Value;
                 string dlUrl = mf.TryGetProperty("URL", out var uEl) ? (uEl.GetString() ?? "") : "";
                 string szText = mf.TryGetProperty("Size", out var szEl) ? (szEl.GetString() ?? "") : "";
                 string sha = mf.TryGetProperty("SHA256", out var shEl) ? (shEl.GetString() ?? "").Trim() : "";
@@ -1453,45 +2094,40 @@ Write-Output ""VALID=$valid;BAD=$bad;TOTAL=$($cats.Count)""
                 if (mf.TryGetProperty("Date", out var dEl) && dEl.TryGetProperty("Unix", out var uxEl) && uxEl.TryGetInt64(out long unixMs))
                     relDate = DateTimeOffset.FromUnixTimeMilliseconds(unixMs).ToString("yyyy-MM-dd");
 
-                bool isBios = cat.Contains("BIOS", StringComparison.OrdinalIgnoreCase) ||
-                              cat.Contains("UEFI", StringComparison.OrdinalIgnoreCase) ||
-                              cat.Contains("Firmware", StringComparison.OrdinalIgnoreCase) ||
-                              title.Contains("BIOS", StringComparison.OrdinalIgnoreCase) ||
-                              title.Contains("UEFI", StringComparison.OrdinalIgnoreCase) ||
-                              title.Contains("Firmware", StringComparison.OrdinalIgnoreCase);
-
-                items.Add(new DriverUpdateItem
+                var item = new DriverUpdateItem
                 {
                     Id = $"lnvsup_{id}",
-                    Title = isBios ? $"⚠️ [BIOS] {title}" : title,
-                    DeviceClass = cat,
+                    Title = title,
+                    DeviceClass = NormalizeDriverCategory(catRaw),
                     Version = ver,
                     ReleaseDate = relDate,
                     SizeText = szText,
-                    HardwareId = $"LENOVO:{mtm}",
+                    SizeBytes = ParseSizeTextToBytes(szText),
+                    HardwareId = $"LENOVO:{cleanMtm}",
                     DownloadUrl = dlUrl,
+                    ProductPageUrl = productPage,
                     ExpectedSha256 = Regex.IsMatch(sha, @"^[0-9a-fA-F]{64}$") ? sha.ToLowerInvariant() : "",
                     ReadmeUrl = readmeUrl,
                     Source = DriverSourceType.LenovoSupport,
                     IsWhql = !isBios,
                     IsBiosOrFirmware = isBios,
+                    IsVerifiedNewUpdate = false,
+                    InstallStateCode = "CATALOG",
                     Selected = false
-                });
+                };
+
+                // Immediately classify BIOS & GPU & matching local drivers
+                ReconcileOemItemAgainstLocal(item, localDevices, oem);
+                items.Add(item);
             }
 
-            items = items
-                .OrderBy(x => x.IsBiosOrFirmware ? 1 : 0)
-                .ThenByDescending(x => DateTime.TryParse(x.ReleaseDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt) ? dt : DateTime.MinValue)
-                .Take(45)
-                .ToList();
-
             log?.Invoke(L.T(
-                $"[Lenovo PC Support] تم العثور على {items.Count} حزمة رسمية للموديل {mtm}.",
-                $"[Lenovo PC Support] Found {items.Count} official package(s) for {mtm}."));
+                $"[Lenovo PC Support] تم جلب {items.Count} حزمة رسمية للموديل {cleanMtm} (منها {items.Count(x => x.IsBiosOrFirmware)} BIOS/Firmware).",
+                $"[Lenovo PC Support] Loaded {items.Count} official package(s) for {cleanMtm} ({items.Count(x => x.IsBiosOrFirmware)} BIOS/Firmware)."));
         }
         catch (Exception ex)
         {
-            log?.Invoke(L.T($"[Lenovo PC Support] تعذّر جلب القائمة ({ex.Message}).", $"[Lenovo PC Support] API fetch failed ({ex.Message})."));
+            log?.Invoke(L.T($"[Lenovo PC Support] تعذّر قراءة البيانات ({ex.Message}).", $"[Lenovo PC Support] Parse error ({ex.Message})."));
         }
         return items;
     }

@@ -22,10 +22,16 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     private readonly string _logFile;
     private readonly bool _isInsider;
 
+    private readonly ObservableCollection<DriftItem> _driftItems = new();
+    private readonly ICollectionView _driftView;
     private readonly ObservableCollection<InstalledAppItem> _apps = new();
     private readonly ICollectionView _appsView;
     private readonly ObservableCollection<SystemTweakItem> _tweaks = new();
     private readonly ICollectionView _tweaksView;
+    private bool _driftSortDesc;
+    private bool _appsSortDesc = true;
+    private bool _tweaksSortDesc;
+    private long _lastHudToggleTicks;
 
     private UpdateCheckResult? _pendingUpdate;
     private SystemHealthSnapshot? _lastHealthSnap;
@@ -61,6 +67,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
         _settings = BackupAndProfileService.LoadSettings(RuntimePaths.SettingsPath);
         _settings.ScheduledCleanup ??= new ScheduledCleanupSettings();
+        _settings.PeriodicChecks ??= new PeriodicUpdateCheckSettings();
         _settings.SeenFeatureIds ??= new List<string>();
         _settings.AutoCheckedNewTweakIds ??= new List<string>();
         _settings.HardwareOverlay ??= new HardwareOverlaySettings();
@@ -69,13 +76,19 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         _logFile = Path.Combine(RuntimePaths.LogsDir, $"Run_{DateTime.Now:yyyyMMdd_HHmmss}.log");
         _isInsider = EdgeAndPoliciesService.TestWindowsInsiderEnrolled();
 
+        _driftView = CollectionViewSource.GetDefaultView(_driftItems);
+        dgDrift.ItemsSource = _driftView;
+        GridSortHelper.ApplySort(_driftView, "StatusSortRank", _driftSortDesc, "Item", false);
+
         _appsView = CollectionViewSource.GetDefaultView(_apps);
         _appsView.Filter = FilterAppPredicate;
         dgApps.ItemsSource = _appsView;
+        GridSortHelper.ApplySort(_appsView, "InstallDateSortKey", _appsSortDesc, "Friendly", false);
 
         _tweaksView = CollectionViewSource.GetDefaultView(_tweaks);
         _tweaksView.Filter = FilterTweakPredicate;
         dgTweaks.ItemsSource = _tweaksView;
+        GridSortHelper.ApplySort(_tweaksView, "Category", _tweaksSortDesc, "Title", false);
 
         InitSchedulePickers();
         ApplyTheme(_settings.Theme != "Light");
@@ -148,6 +161,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         colAppDelete.Header = L.T("حذف", "Remove");
         colAppName.Header = L.T("التطبيق المثبّت", "Installed App");
         colAppRisk.Header = L.T("الخطورة", "Risk");
+        colAppDate.Header = L.T("تاريخ التثبيت", "Install Date");
         colAppNote.Header = L.T("التأثير", "Impact");
         colAppPkg.Header = L.T("معرّف الحزمة", "Package ID");
 
@@ -156,6 +170,10 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         colTweakTitle.Header = L.T("التعديل", "Tweak");
         colTweakStatus.Header = L.T("الحالة", "Status");
         colTweakNote.Header = L.T("الشرح", "Description");
+
+        GridSortHelper.UpdateDirectionButton(btnDriftSortDir, _driftSortDesc);
+        GridSortHelper.UpdateDirectionButton(btnAppsSortDir, _appsSortDesc);
+        GridSortHelper.UpdateDirectionButton(btnTweaksSortDir, _tweaksSortDesc);
 
         // Repopulate weekday names while preserving selected index
         int savedDayIdx = cmbSchedDayOfWeek.SelectedIndex >= 0
@@ -394,12 +412,12 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             btnDetectTweaks, btnApplyTweaksOnly, btnUndoSelectedTweaks, btnRestartExplorer,
             btnRunDeepCleanup, btnHealthSnapshot, btnRefreshHwNow, btnInstallPawnIo, btnCaptureBaseline, btnSleepStudyReport, btnSchedSave,
             btnCheckUpdatesNow, btnApplySelfUpdate, btnCreateBackupNow, btnRestoreBackup,
-            btnRunEverythingAll, btnLaunchOrInstallUniGetUI, btnQuickUniGetHeader,
+            btnRunEverythingAll,
             btnFreeRamNow, btnSaveRamWatcher,
-            btnSoftScanTop, btnSoftUpdateSel, btnSoftUpdateAll, btnSoftDeepUninstall, btnSoftTogglePin, btnSoftRepairWinGet,
+            btnSoftScanTop, btnSoftUpdateSel, btnSoftUpdateAll, btnSoftDeepUninstall, btnSoftMoreTools,
             btnCatalogSearch, btnCatalogInstallSelected, btnInstallStarterPacks,
             btnRunCloudBackupNow, btnOpenCloudRestoreWizard, btnCloudFetchLatest, btnGoogleDriveConnect, btnGitHubGistConnect,
-            btnDrvScanTop, btnDrvCatalogSearch, btnDrvInstallSelected, btnDrvSearchHwid, btnDrvLaunchSdio, btnDrvBackupAll, btnDrvBackupCustom, btnDrvRestore, btnDrvScanStore, btnDrvCleanStore
+            btnDrvScanTop, btnDrvCatalogSearch, btnDrvInstallSelected, btnOemDownloadSel, btnDrvSearchHwid, btnDrvLaunchSdio, btnDrvBackupAll, btnDrvBackupCustom, btnDrvRestore, btnDrvScanStore, btnDrvCleanStore
         };
         var activeButtons = new HashSet<FrameworkElement>();
         foreach (var entry in _activeScans.Values)
@@ -535,12 +553,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         rowLogDrawer.MinHeight = _logExpanded ? 60 : 0;
         rowLogDrawer.Height = new GridLength(_logExpanded ? Math.Clamp(logH, 60, 440) : 0);
         rowPoliciesTop.Height = new GridLength(Math.Clamp(polH, 100, 520));
-        rowAppsTop.Height = new GridLength(Math.Clamp(ls.AppsTopHeight, 50, 240));
-        rowTweaksTop.Height = new GridLength(Math.Clamp(ls.TweaksTopHeight, 64, 320));
-        rowSoftTop.Height = new GridLength(Math.Clamp(ls.SoftTopHeight, 62, 320));
-        rowDrvUpdatesTop.Height = new GridLength(Math.Clamp(ls.DrvUpdatesTopHeight, 62, 280));
         rowDrvDevicesTop.Height = new GridLength(Math.Clamp(ls.DrvDevicesTopHeight, 96, 440));
-        rowDrvStoreTop.Height = new GridLength(Math.Clamp(ls.DrvStoreTopHeight, 70, 360));
 
         double oemRatio = Math.Clamp(ls.DrvOemColRatio, 0.35, 3.5);
         colDrvOem.Width = new GridLength(oemRatio, GridUnitType.Star);
@@ -557,12 +570,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         if (colSidebar.ActualWidth > 0) ls.SidebarWidth = Math.Round(colSidebar.ActualWidth, 0);
         if (_logExpanded && rowLogDrawer.ActualHeight > 0) ls.LogDrawerHeight = Math.Round(rowLogDrawer.ActualHeight, 0);
         if (rowPoliciesTop.ActualHeight > 0) ls.PoliciesTopHeight = Math.Round(rowPoliciesTop.ActualHeight, 0);
-        if (rowAppsTop.ActualHeight > 0) ls.AppsTopHeight = Math.Round(rowAppsTop.ActualHeight, 0);
-        if (rowTweaksTop.ActualHeight > 0) ls.TweaksTopHeight = Math.Round(rowTweaksTop.ActualHeight, 0);
-        if (rowSoftTop.ActualHeight > 0) ls.SoftTopHeight = Math.Round(rowSoftTop.ActualHeight, 0);
-        if (rowDrvUpdatesTop.ActualHeight > 0) ls.DrvUpdatesTopHeight = Math.Round(rowDrvUpdatesTop.ActualHeight, 0);
         if (rowDrvDevicesTop.ActualHeight > 0) ls.DrvDevicesTopHeight = Math.Round(rowDrvDevicesTop.ActualHeight, 0);
-        if (rowDrvStoreTop.ActualHeight > 0) ls.DrvStoreTopHeight = Math.Round(rowDrvStoreTop.ActualHeight, 0);
         if (colDrvOem.ActualWidth > 0 && colDrvSdio.ActualWidth > 0)
             ls.DrvOemColRatio = Math.Round(colDrvOem.ActualWidth / colDrvSdio.ActualWidth, 2);
         if (colCleanupGpu.ActualWidth > 0 && colCleanupFans.ActualWidth > 0)
@@ -763,8 +771,8 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     // ==================== NAVIGATION & SHELL ====================
     private FrameworkElement GetActiveNavButton()
     {
-        if (navApps?.IsChecked == true) return navApps;
         if (navTweaks?.IsChecked == true) return navTweaks;
+        if (navHardware?.IsChecked == true) return navHardware;
         if (navCleanup?.IsChecked == true) return navCleanup;
         if (navSoftware?.IsChecked == true) return navSoftware;
         if (navDrivers?.IsChecked == true) return navDrivers;
@@ -779,19 +787,19 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         FrameworkElement targetPage;
         FrameworkElement activeNav;
         int targetIndex;
-        if (navApps.IsChecked == true) { targetPage = pageApps; activeNav = navApps; targetIndex = 1; }
-        else if (navTweaks.IsChecked == true) { targetPage = pageTweaks; activeNav = navTweaks; targetIndex = 2; }
+        if (navTweaks.IsChecked == true) { targetPage = pageTweaks; activeNav = navTweaks; targetIndex = 1; }
+        else if (navHardware.IsChecked == true) { targetPage = pageHardware; activeNav = navHardware; targetIndex = 2; }
         else if (navCleanup.IsChecked == true) { targetPage = pageCleanup; activeNav = navCleanup; targetIndex = 3; }
         else if (navSoftware.IsChecked == true) { targetPage = pageSoftware; activeNav = navSoftware; targetIndex = 4; }
-        else if (navDrivers.IsChecked == true) { targetPage = pageDrivers; activeNav = navDrivers; targetIndex = 6; }
-        else if (navProfile.IsChecked == true) { targetPage = pageProfile; activeNav = navProfile; targetIndex = 5; }
+        else if (navDrivers.IsChecked == true) { targetPage = pageDrivers; activeNav = navDrivers; targetIndex = 5; }
+        else if (navProfile.IsChecked == true) { targetPage = pageProfile; activeNav = navProfile; targetIndex = 6; }
         else { targetPage = pagePolicies; activeNav = navPolicies; targetIndex = 0; }
 
         _activePageIndex = targetIndex;
 
         pagePolicies.Visibility = ReferenceEquals(targetPage, pagePolicies) ? Visibility.Visible : Visibility.Collapsed;
-        pageApps.Visibility = ReferenceEquals(targetPage, pageApps) ? Visibility.Visible : Visibility.Collapsed;
         pageTweaks.Visibility = ReferenceEquals(targetPage, pageTweaks) ? Visibility.Visible : Visibility.Collapsed;
+        pageHardware.Visibility = ReferenceEquals(targetPage, pageHardware) ? Visibility.Visible : Visibility.Collapsed;
         pageCleanup.Visibility = ReferenceEquals(targetPage, pageCleanup) ? Visibility.Visible : Visibility.Collapsed;
         pageSoftware.Visibility = ReferenceEquals(targetPage, pageSoftware) ? Visibility.Visible : Visibility.Collapsed;
         pageDrivers.Visibility = ReferenceEquals(targetPage, pageDrivers) ? Visibility.Visible : Visibility.Collapsed;
@@ -809,9 +817,17 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
                 FluentMotion.AnimateNavPill(navActivePill, activeNav, navRailHost);
             UpdateHwTimerInterval();
             RefreshNewFeatureExperience(animateBanner: true);
-            if (ReferenceEquals(targetPage, pageCleanup))
+            if (ReferenceEquals(targetPage, pageHardware))
                 _ = PollHardwareTelemetryOnceAsync();
         }
+    }
+
+    private void ProfSubTab_Checked(object sender, RoutedEventArgs e)
+    {
+        if (pnlProfBackup == null) return;
+        pnlProfBackup.Visibility = rbProfTabBackup.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        pnlProfSafety.Visibility = rbProfTabSafety.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        pnlProfAbout.Visibility = rbProfTabAbout.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
     }
 
     // ==================== RELEASE HIGHLIGHTS & PERSISTENT CURRENT-RELEASE NEW SPOTLIGHT ====================
@@ -1004,12 +1020,12 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     {
         RadioButton targetNav = pageIndex switch
         {
-            1 => navApps,
-            2 => navTweaks,
+            1 => navTweaks,
+            2 => navHardware,
             3 => navCleanup,
             4 => navSoftware,
-            5 => navProfile,
-            6 => navDrivers,
+            5 => navDrivers,
+            6 => navProfile,
             _ => navPolicies
         };
         targetNav.IsChecked = true;
@@ -1029,14 +1045,33 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
                 else if (focusHighlight.TargetTag == "ram_booster_card")
                     cardRamBooster.BringIntoView();
                 else if (focusHighlight.TargetTag == "cloud_backup_card")
+                {
+                    rbProfTabBackup.IsChecked = true;
                     cardCloudBackup.BringIntoView();
+                }
                 else if (focusHighlight.TargetTag == "software_manager_hero")
+                {
+                    rbSoftTabInstalled.IsChecked = true;
                     hdrSoftwareHero.BringIntoView();
+                }
+                else if (focusHighlight.TargetTag == "software_appx")
+                {
+                    rbSoftTabAppx.IsChecked = true;
+                    hdrSoftwareHero.BringIntoView();
+                }
                 else if (focusHighlight.TargetTag == "deep_uninstaller_bar")
+                {
+                    rbSoftTabInstalled.IsChecked = true;
                     cardDeepUninstallerBar.BringIntoView();
+                }
                 else if (focusHighlight.TargetTag == "drivers_hero")
                 {
                     rbDrvTabUpdates.IsChecked = true;
+                    hdrDriversHero.BringIntoView();
+                }
+                else if (focusHighlight.TargetTag == "drivers_oem_catalog")
+                {
+                    rbDrvTabOemCatalog.IsChecked = true;
                     hdrDriversHero.BringIntoView();
                 }
                 else if (focusHighlight.TargetTag == "drivers_oem_card")
@@ -1054,7 +1089,10 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
                 else if (focusHighlight.TargetTag == "pawnio_banner" && brdPawnIoBanner.Visibility == Visibility.Visible)
                     brdPawnIoBanner.BringIntoView();
                 else if (focusHighlight.TargetTag == "whats_new_card")
+                {
+                    rbProfTabAbout.IsChecked = true;
                     cardAboutWhatsNew.BringIntoView();
+                }
                 else if (focusHighlight.TargetTag == "tweaks_toolbar")
                     cardTweaksToolbar.BringIntoView();
                 else if (!string.IsNullOrWhiteSpace(focusHighlight.TweakId))
@@ -1392,11 +1430,6 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             : Wpf.Ui.Controls.SymbolRegular.ChevronUp20;
     }
 
-    private void BtnUniGet_Click(object sender, RoutedEventArgs e)
-    {
-        SwitchToPage(4);
-    }
-
     // ==================== AUTHOR & QUICK DIAGNOSTIC SHORTCUTS ====================
     private void CopyAuthorEmailToClipboard()
     {
@@ -1425,7 +1458,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     private void UpdateHwTimerInterval()
     {
         if (_hwTimer == null) return;
-        bool onMonitorTab = pageCleanup != null && pageCleanup.Visibility == Visibility.Visible;
+        bool onMonitorTab = pageHardware != null && pageHardware.Visibility == Visibility.Visible;
         _hwTimer.Interval = onMonitorTab ? TimeSpan.FromSeconds(2.2) : TimeSpan.FromSeconds(5.5);
     }
 
@@ -1483,7 +1516,10 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         _lastHwSnap = snap;
 
         // 1. System Identity & Uptime Strip
-        txtSysCpuBanner.Text = $"{snap.CpuName} ({snap.LogicalCores}T)  •  {snap.OsVersionText}";
+        string biosPart = !string.IsNullOrWhiteSpace(_lastGpuOemProfile?.CurrentBiosVersion)
+            ? $"  •  BIOS {_lastGpuOemProfile.CurrentBiosVersion}"
+            : "";
+        txtSysCpuBanner.Text = $"{snap.CpuName} ({snap.LogicalCores}T)  •  {snap.OsVersionText}{biosPart}";
         txtSysUptimeBanner.Text = L.T($"مدة التشغيل: {snap.UptimeText}", $"Uptime: {snap.UptimeText}");
         txtCardProcs.Text = L.T($"العمليات: {snap.Processes}", $"Procs: {snap.Processes}");
         string aiState = snap.WSAIFabric == "غير موجودة" && L.IsEn
@@ -1873,7 +1909,9 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
     private void PopulateDrift(List<DriftItem> list, bool logResult = true)
     {
-        dgDrift.ItemsSource = list;
+        _driftItems.Clear();
+        foreach (var d in list) _driftItems.Add(d);
+        ApplyDriftSort();
         int drifted = list.Count(x => x.StatusCode == "DRIFT");
         txtBadgeDriftNav.Text = drifted > 0 ? $"! {drifted}" : $"{list.Count} ✓";
         badgeDriftNav.SetResourceReference(Border.BackgroundProperty, drifted > 0 ? "DangerSoft" : "SuccessSoft");
@@ -1885,6 +1923,60 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
                   $"[Drift Audit] Detected {drifted} drifted or disabled lock(s).")
             : L.T("[فحص الأقفال] ممتاز! جميع الأقفال الـ 12 سليمة وEdge محذوف.",
                   "[Drift Audit] All 12 locks are healthy and Edge is removed."));
+    }
+
+    private void ApplyDriftSort()
+    {
+        GridSortHelper.ApplySort(_driftView, GridSortHelper.SelectedTag(cmbDriftSort, "StatusSortRank"), _driftSortDesc, "Item", false);
+        GridSortHelper.UpdateDirectionButton(btnDriftSortDir, _driftSortDesc);
+    }
+
+    private void DriftSort_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        ApplyDriftSort();
+    }
+
+    private void DriftSortDir_Click(object sender, RoutedEventArgs e)
+    {
+        _driftSortDesc = !_driftSortDesc;
+        ApplyDriftSort();
+    }
+
+    private void ApplyAppsSort()
+    {
+        GridSortHelper.ApplySort(_appsView, GridSortHelper.SelectedTag(cmbAppsSort, "InstallDateSortKey"), _appsSortDesc, "Friendly", false);
+        GridSortHelper.UpdateDirectionButton(btnAppsSortDir, _appsSortDesc);
+    }
+
+    private void AppsSort_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        ApplyAppsSort();
+    }
+
+    private void AppsSortDir_Click(object sender, RoutedEventArgs e)
+    {
+        _appsSortDesc = !_appsSortDesc;
+        ApplyAppsSort();
+    }
+
+    private void ApplyTweaksSort()
+    {
+        GridSortHelper.ApplySort(_tweaksView, GridSortHelper.SelectedTag(cmbTweaksSort, "Category"), _tweaksSortDesc, "Title", false);
+        GridSortHelper.UpdateDirectionButton(btnTweaksSortDir, _tweaksSortDesc);
+    }
+
+    private void TweaksSort_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        ApplyTweaksSort();
+    }
+
+    private void TweaksSortDir_Click(object sender, RoutedEventArgs e)
+    {
+        _tweaksSortDesc = !_tweaksSortDesc;
+        ApplyTweaksSort();
     }
 
     private void PopulateApps(AppScanResult scan, bool autoSelectSafe)
@@ -1938,8 +2030,6 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         txtAppsStats.Text = L.T(
             $"الإجمالي: {tot}  |  آمن: {safe}  |  حذر: {caut}  |  خطر: {dang}  |  غير معروف: {unk}  |  المحدد للحذف: {sel}",
             $"Total: {tot}  |  Safe: {safe}  |  Caution: {caut}  |  Danger: {dang}  |  Unknown: {unk}  |  Selected: {sel}");
-        txtBadgeAppsNav.Text = sel.ToString();
-        badgeAppsNav.Visibility = sel > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private bool FilterAppPredicate(object obj)
@@ -2289,11 +2379,16 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
     private void CardSidebarLiveHealth_Click(object sender, MouseButtonEventArgs e)
     {
+        e.Handled = true;
         BtnToggleHwOverlay_Click(sender, e);
     }
 
     private void BtnToggleHwOverlay_Click(object sender, RoutedEventArgs e)
     {
+        long now = Environment.TickCount64;
+        if (now - _lastHudToggleTicks < 350) return;
+        _lastHudToggleTicks = now;
+
         if (_hwOverlayWindow != null && _hwOverlayWindow.IsLoaded)
         {
             _hwOverlayWindow.Close();
@@ -3157,7 +3252,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             var btnOpenWeb = new Wpf.Ui.Controls.Button
             {
                 Content = L.T("فتح الصفحة على GitHub", "Open on GitHub"),
-                Icon = new Wpf.Ui.Controls.SymbolIcon(Wpf.Ui.Controls.SymbolRegular.GlobeArrowUp20),
+                Icon = new Wpf.Ui.Controls.SymbolIcon(Wpf.Ui.Controls.SymbolRegular.Globe24),
                 Appearance = Wpf.Ui.Controls.ControlAppearance.Secondary,
                 Margin = new Thickness(0, 0, 8, 0),
                 Padding = new Thickness(12, 6, 12, 6)

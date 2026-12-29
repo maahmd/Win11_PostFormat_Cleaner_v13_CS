@@ -28,6 +28,64 @@ public static class AppxScannerService
         public string? Name { get; set; }
         public bool IsFramework { get; set; }
         public bool NonRemovable { get; set; }
+        public string? InstallDate { get; set; }
+    }
+
+    private static DateTime? ParseAppxInstallDate(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+        if (DateTime.TryParseExact(raw.Trim(), "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var dt) &&
+            dt.Year >= 2000 && dt.Year <= DateTime.Now.Year + 1)
+            return dt;
+        return null;
+    }
+
+    public static async Task<Dictionary<string, DateTime>> GetAppxInstallDateMapAsync()
+    {
+        var map = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
+        const string ps = @"
+            $ProgressPreference = 'SilentlyContinue'
+            $ErrorActionPreference = 'SilentlyContinue'
+            $out = @(
+                foreach ($p in @(Get-AppxPackage)) {
+                    if ($p -and $p.Name -and $p.InstallLocation -and (Test-Path -LiteralPath $p.InstallLocation)) {
+                        $dt = (Get-Item -LiteralPath $p.InstallLocation).CreationTime.ToString('yyyy-MM-dd')
+                        [PSCustomObject]@{ Name = [string]$p.Name; InstallDate = $dt }
+                    }
+                }
+            )
+            if ($out.Count -eq 0) { '[]' } else { ConvertTo-Json -InputObject @($out) -Compress -Depth 2 }
+        ";
+        try
+        {
+            var r = await ProcessHelper.RunPowerShellAsync(ps, 35_000);
+            string json = (r.StdOut ?? "").Trim();
+            int idx = json.IndexOf('[');
+            if (idx < 0) idx = json.IndexOf('{');
+            if (idx > 0) json = json[idx..];
+            if (json.StartsWith("["))
+            {
+                var list = JsonSerializer.Deserialize<List<RawAppxDto>>(json, JsonOpts);
+                if (list != null)
+                {
+                    foreach (var it in list)
+                    {
+                        var dt = ParseAppxInstallDate(it.InstallDate);
+                        if (!string.IsNullOrWhiteSpace(it.Name) && dt.HasValue)
+                            map[it.Name] = dt.Value;
+                    }
+                }
+            }
+            else if (json.StartsWith("{"))
+            {
+                var single = JsonSerializer.Deserialize<RawAppxDto>(json, JsonOpts);
+                var dt = ParseAppxInstallDate(single?.InstallDate);
+                if (!string.IsNullOrWhiteSpace(single?.Name) && dt.HasValue)
+                    map[single.Name] = dt.Value;
+            }
+        }
+        catch { }
+        return map;
     }
 
     private static (string Version, Dictionary<string, DbEntry> Map) LoadDatabase(string dbPath)
@@ -103,10 +161,15 @@ public static class AppxScannerService
                 foreach ($p in (@(Get-AppxPackage) + @(Get-AppxPackage -AllUsers))) {
                     if ($p -and $p.Name -and (-not $seen.ContainsKey($p.Name))) {
                         $seen[$p.Name] = $true
+                        $idt = ''
+                        if ($p.InstallLocation -and (Test-Path -LiteralPath $p.InstallLocation)) {
+                            try { $idt = (Get-Item -LiteralPath $p.InstallLocation).CreationTime.ToString('yyyy-MM-dd') } catch {}
+                        }
                         [PSCustomObject]@{
                             Name         = [string]$p.Name
                             IsFramework  = [bool]$p.IsFramework
                             NonRemovable = [bool]$p.NonRemovable
+                            InstallDate  = [string]$idt
                         }
                     }
                 }
@@ -192,7 +255,8 @@ public static class AppxScannerService
                     NoteAr = noteAr,
                     NoteEn = noteEn,
                     IsFramework = p.IsFramework,
-                    NonRemovable = p.NonRemovable
+                    NonRemovable = p.NonRemovable,
+                    InstallDate = ParseAppxInstallDate(p.InstallDate)
                 });
             }
             else if (p.IsFramework || Regex.IsMatch(name, @"(VCLibs|UI\.Xaml|NET\.Native|WindowsAppRuntime|Services\.Store\.Engagement|WinJS|DirectX|WebView)", RegexOptions.IgnoreCase))
@@ -202,7 +266,8 @@ public static class AppxScannerService
                     Name = name, FriendlyAr = name, FriendlyEn = name, RiskCode = "DANGER", RiskArStored = "خطر",
                     NoteAr = "حرج: مكتبة تشغيل (Runtime/Framework) تعتمد عليها البرامج",
                     NoteEn = "CRITICAL: Runtime/Framework library required by apps",
-                    IsFramework = true, NonRemovable = p.NonRemovable
+                    IsFramework = true, NonRemovable = p.NonRemovable,
+                    InstallDate = ParseAppxInstallDate(p.InstallDate)
                 });
             }
             else if (p.NonRemovable || Regex.IsMatch(name, @"^(Windows\.|MicrosoftWindows\.Client\.|Microsoft\.Windows\.(Shell|Start|Search|Cloud|Assigned|Apprep|Calling|Capture|OOBE|Pinning|Print|Secure|XGpu))", RegexOptions.IgnoreCase))
@@ -212,7 +277,8 @@ public static class AppxScannerService
                     Name = name, FriendlyAr = name, FriendlyEn = name, RiskCode = "DANGER", RiskArStored = "خطر",
                     NoteAr = "حرج: مكوّن أساسي في ويندوز (محمي من النظام)",
                     NoteEn = "CRITICAL: Core Windows component (system protected)",
-                    IsFramework = false, NonRemovable = true
+                    IsFramework = false, NonRemovable = true,
+                    InstallDate = ParseAppxInstallDate(p.InstallDate)
                 });
             }
             else if (Regex.IsMatch(name, @"(Extension|Codec|LanguageExperiencePack|LocalExperiencePack|Printer|Print)", RegexOptions.IgnoreCase))
@@ -222,7 +288,8 @@ public static class AppxScannerService
                     Name = name, FriendlyAr = name, FriendlyEn = name, RiskCode = "DANGER", RiskArStored = "خطر",
                     NoteAr = "كوديك وسائط أو حزمة لغة أو دعم طابعات للنظام",
                     NoteEn = "Media codec, language pack, or system print support",
-                    IsFramework = false, NonRemovable = p.NonRemovable
+                    IsFramework = false, NonRemovable = p.NonRemovable,
+                    InstallDate = ParseAppxInstallDate(p.InstallDate)
                 });
             }
             else if (Regex.IsMatch(name, @"(Lenovo|E046963F\.|E0469640\.|NVIDIA|Intel|AMD|Realtek|Dolby|Nahimic|XRite|X-Rite|Synaptics|Killer|ASUS|B9ECED6F\.|HP\.|AD2F1837\.|Dell\.|DellInc\.|Acer|SAMSUNGELECTRONICS|9426MICRO-STAR|LGElectronics)", RegexOptions.IgnoreCase))
@@ -232,7 +299,8 @@ public static class AppxScannerService
                     Name = name, FriendlyAr = name, FriendlyEn = name, RiskCode = "CAUTION", RiskArStored = "حذر",
                     NoteAr = "أداة هاردوير أو تعريفات مصنّع — أبقِها إن كنت تستخدمها",
                     NoteEn = "OEM hardware or driver utility — keep if you use it",
-                    IsFramework = false, NonRemovable = p.NonRemovable
+                    IsFramework = false, NonRemovable = p.NonRemovable,
+                    InstallDate = ParseAppxInstallDate(p.InstallDate)
                 });
             }
             else if (Regex.IsMatch(name, @"(Spotify|Disney|TikTok|Instagram|Facebook|PrimeVideo|Netflix|CandyCrush|LinkedIn|AdobeNotification|Clipchamp|Solitaire|Bing)", RegexOptions.IgnoreCase))
@@ -242,7 +310,8 @@ public static class AppxScannerService
                     Name = name, FriendlyAr = name, FriendlyEn = name, RiskCode = "SAFE", RiskArStored = "آمن",
                     NoteAr = "تطبيق ترويجي مثبّت مسبقاً — آمن للإزالة",
                     NoteEn = "Preinstalled promotional app — safe to remove",
-                    IsFramework = false, NonRemovable = p.NonRemovable
+                    IsFramework = false, NonRemovable = p.NonRemovable,
+                    InstallDate = ParseAppxInstallDate(p.InstallDate)
                 });
             }
             else
@@ -252,13 +321,16 @@ public static class AppxScannerService
                     Name = name, FriendlyAr = name, FriendlyEn = name, RiskCode = "UNKNOWN", RiskArStored = "غير معروف",
                     NoteAr = "تطبيق متجر خارجي أو جديد — راجعه قبل الحذف",
                     NoteEn = "Third-party or new Store app — review before removing",
-                    IsFramework = false, NonRemovable = p.NonRemovable
+                    IsFramework = false, NonRemovable = p.NonRemovable,
+                    InstallDate = ParseAppxInstallDate(p.InstallDate)
                 });
             }
         }
 
-        static int OrderRank(string code) => code switch { "SAFE" => 1, "CAUTION" => 2, "UNKNOWN" => 3, _ => 4 };
-        res.Apps = list.OrderBy(a => OrderRank(a.RiskCode)).ThenBy(a => a.Friendly, StringComparer.CurrentCultureIgnoreCase).ToList();
+        res.Apps = list
+            .OrderByDescending(a => a.InstallDateSortKey)
+            .ThenBy(a => a.Friendly, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
         return res;
     }
 

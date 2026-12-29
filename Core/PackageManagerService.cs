@@ -29,6 +29,22 @@ public static class PackageManagerService
     private const int ErrorNoApplicableUpgrade = unchecked((int)0x8A15002B);
     private const int ErrorRebootRequired = unchecked((int)0x8A150109);
     private const int ErrorNoAppsFound = unchecked((int)0x8A150014);
+    private const int ErrorUserCanceled = unchecked((int)0x800704C7);
+
+    [System.Runtime.InteropServices.DllImport("advapi32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern int RegQueryInfoKey(
+        Microsoft.Win32.SafeHandles.SafeRegistryHandle hKey,
+        StringBuilder? lpClass,
+        ref uint lpcchClass,
+        IntPtr lpReserved,
+        out uint lpcSubKeys,
+        out uint lpcbMaxSubKeyLen,
+        out uint lpcbMaxClassLen,
+        out uint lpcValues,
+        out uint lpcbMaxValueNameLen,
+        out uint lpcbMaxValueLen,
+        out uint lpcbSecurityDescriptor,
+        out long lpftLastWriteTime);
 
     private static readonly JsonSerializerOptions JsonOpts = new()
     {
@@ -39,18 +55,20 @@ public static class PackageManagerService
     private static readonly Regex ProgressPctRegex = new(@"(\d{1,3})\s*%", RegexOptions.Compiled);
     private static readonly Regex ProgressSizeRegex = new(@"(\d+(?:\.\d+)?)\s*(KB|MB|GB)\s*/\s*(\d+(?:\.\d+)?)\s*(KB|MB|GB)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private static readonly Regex WhitespaceSplitRegex = new(@"\s{2,}", RegexOptions.Compiled);
+    private static readonly Regex AnsiEscapeRegex = new(@"\x1B\[[0-9;]*[A-Za-z]", RegexOptions.Compiled);
 
     private static readonly HashSet<string> KnownSources = new(StringComparer.OrdinalIgnoreCase)
     {
         "winget", "msstore"
     };
 
+    // NOTE: StringComparer.OrdinalIgnoreCase — NEVER add duplicate case-insensitive keys (e.g. "Id" and "ID").
     private static readonly Dictionary<string, string> HeaderKeywords = new(StringComparer.OrdinalIgnoreCase)
     {
         // Name
         { "Name", "Name" }, { "SearchName", "Name" }, { "الاسم", "Name" }, { "اسم", "Name" },
         // Id
-        { "Id", "Id" }, { "ID", "Id" }, { "SearchId", "Id" }, { "المعرف", "Id" }, { "المعرّف", "Id" },
+        { "Id", "Id" }, { "SearchId", "Id" }, { "المعرف", "Id" }, { "المعرّف", "Id" },
         // Version
         { "Version", "Version" }, { "SearchVersion", "Version" }, { "الإصدار", "Version" }, { "الاصدار", "Version" },
         // Available
@@ -411,6 +429,8 @@ public static class PackageManagerService
                     if (string.IsNullOrWhiteSpace(uninstallStr) && string.IsNullOrWhiteSpace(quietUninstall))
                         continue;
 
+                    DateTime? installDate = ResolveInstallDate(k, installLoc);
+
                     results.Add(new ManagedPackageItem
                     {
                         Id = "",
@@ -422,14 +442,59 @@ public static class PackageManagerService
                         UninstallString = uninstallStr,
                         QuietUninstallString = quietUninstall,
                         UninstallRegistryKeyPath = $@"{hiveName}\{subPath}\{keyName}",
-                        EstimatedSizeMB = estMb
+                        EstimatedSizeMB = estMb,
+                        InstallDate = installDate
                     });
                 }
             }
             catch { }
         }
 
-        return results.OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        return results.OrderByDescending(a => a.InstallDateSortKey).ThenBy(a => a.Name, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    private static DateTime? ResolveInstallDate(RegistryKey k, string installLoc)
+    {
+        try
+        {
+            string? raw = k.GetValue("InstallDate")?.ToString()?.Trim();
+            if (!string.IsNullOrWhiteSpace(raw))
+            {
+                string[] fmts = { "yyyyMMdd", "yyyy-MM-dd", "yyyy/MM/dd", "MM/dd/yyyy", "dd/MM/yyyy" };
+                if (DateTime.TryParseExact(raw, fmts, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var parsed) &&
+                    parsed.Year >= 2000 && parsed.Year <= DateTime.Now.Year + 1)
+                    return parsed;
+                if (DateTime.TryParse(raw, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var parsedAny) &&
+                    parsedAny.Year >= 2000 && parsedAny.Year <= DateTime.Now.Year + 1)
+                    return parsedAny;
+            }
+        }
+        catch { }
+
+        try
+        {
+            if (!string.IsNullOrWhiteSpace(installLoc) && Directory.Exists(installLoc))
+            {
+                var dt = Directory.GetCreationTime(installLoc);
+                if (dt.Year >= 2000 && dt.Year <= DateTime.Now.Year + 1)
+                    return dt;
+            }
+        }
+        catch { }
+
+        try
+        {
+            uint classLen = 0;
+            if (RegQueryInfoKey(k.Handle, null, ref classLen, IntPtr.Zero, out _, out _, out _, out _, out _, out _, out _, out long ft) == 0 && ft > 0)
+            {
+                var dt = DateTime.FromFileTime(ft);
+                if (dt.Year >= 2000 && dt.Year <= DateTime.Now.Year + 1)
+                    return dt;
+            }
+        }
+        catch { }
+
+        return null;
     }
 
     // ==================== PIN / IGNORE STORE ====================
@@ -503,14 +568,22 @@ public static class PackageManagerService
 
     public static async Task<List<ManagedPackageItem>> ScanInstalledAndUpdatesAsync(
         Action<string>? log,
-        bool saveLatestUbundle = true)
+        bool saveLatestUbundle = true,
+        bool refreshSources = true)
     {
-        log?.Invoke(L.T("جارٍ فحص البرامج المثبّتة والتحديثات المتاحة (WinGet + Microsoft Store + Registry)...",
-                        "Scanning installed apps and available updates (WinGet + Microsoft Store + Registry)..."));
+        log?.Invoke(L.T("جارٍ فحص البرامج المثبّتة والتحديثات المتاحة (WinGet + Microsoft Store + Registry + AppX)...",
+                        "Scanning installed apps and available updates (WinGet + Microsoft Store + Registry + AppX)..."));
 
         var arpApps = ReadRegistryInstalledApps();
         var pinnedIds = await LoadAllPinnedOrIgnoredIdsAsync();
+        var appxDatesTask = AppxScannerService.GetAppxInstallDateMapAsync();
         var byId = new Dictionary<string, ManagedPackageItem>(StringComparer.OrdinalIgnoreCase);
+
+        // 0. Best-effort WinGet source index refresh so newly published updates (like App Installer) appear immediately
+        if (refreshSources)
+        {
+            try { await RunWinGetStreamingAsync("source update --accept-source-agreements", 25_000); } catch { }
+        }
 
         // 1. Structured JSON via winget export (100% immune to Arabic/localized column widths)
         string exportPath = Path.Combine(EnsureElevatedWinGetTempDir(), $"export_{Guid.NewGuid():N}.json");
@@ -549,7 +622,7 @@ public static class PackageManagerService
 
         // 2. winget list (adds friendly names & Store packages not returned by export)
         var listRes = await RunWinGetStreamingAsync("list --accept-source-agreements", 90_000);
-        if (listRes.ExitCode == 0 || listRes.ExitCode == ErrorNoAppsFound)
+        if (!string.IsNullOrWhiteSpace(listRes.StdOut))
         {
             foreach (var row in ParseWinGetTable(listRes.StdOut, expectAvailableCol: false))
             {
@@ -557,7 +630,6 @@ public static class PackageManagerService
                 string src = NormalizeSource(row.Source);
                 if (string.IsNullOrWhiteSpace(row.Source))
                 {
-                    // Skip unmapped ARP entries without source so Registry ARP handles them cleanly with full uninstall metadata
                     if (!byId.ContainsKey(row.Id)) continue;
                     src = byId[row.Id].Source;
                 }
@@ -576,18 +648,20 @@ public static class PackageManagerService
                 }
                 else
                 {
-                    if (!string.IsNullOrWhiteSpace(row.Name)) existing.Name = row.Name;
-                    if (string.IsNullOrWhiteSpace(existing.InstalledVersion)) existing.InstalledVersion = row.Version;
+                    if (!string.IsNullOrWhiteSpace(row.Name) && !row.Name.Equals(row.Id, StringComparison.OrdinalIgnoreCase))
+                        existing.Name = row.Name;
+                    if (string.IsNullOrWhiteSpace(existing.InstalledVersion))
+                        existing.InstalledVersion = row.Version;
                 }
             }
         }
 
-        // 3. winget upgrade --include-unknown (detect available updates!)
-        var updRes = await RunWinGetStreamingAsync("upgrade --include-unknown --accept-source-agreements", 90_000);
-        int updatesCount = 0;
-        if (updRes.ExitCode == 0 || updRes.ExitCode == ErrorNoAppsFound)
+        // 3. Multi-source update detection: merge BOTH `winget upgrade --include-unknown` AND `winget list --upgrade-available --include-unknown`
+        //    plus an explicit probe for `Microsoft.AppInstaller` (so UniGetUI-visible Store/MSIX updates are NEVER missed!)
+        void MergeUpgradeRows(string rawOutput)
         {
-            foreach (var row in ParseWinGetTable(updRes.StdOut, expectAvailableCol: true))
+            if (string.IsNullOrWhiteSpace(rawOutput)) return;
+            foreach (var row in ParseWinGetTable(rawOutput, expectAvailableCol: true))
             {
                 if (string.IsNullOrWhiteSpace(row.Id) || string.IsNullOrWhiteSpace(row.Available)) continue;
                 string src = NormalizeSource(row.Source);
@@ -606,16 +680,37 @@ public static class PackageManagerService
                     };
                     byId[row.Id] = item;
                 }
+                else if (!string.IsNullOrWhiteSpace(row.Name) &&
+                         (string.IsNullOrWhiteSpace(item.Name) || item.Name.Equals(item.Id, StringComparison.OrdinalIgnoreCase)))
+                {
+                    item.Name = row.Name;
+                }
 
                 item.AvailableVersion = row.Available;
                 item.HasUpdate = !item.IsPinnedOrIgnored;
                 if (!string.IsNullOrWhiteSpace(row.Version) && string.IsNullOrWhiteSpace(item.InstalledVersion))
                     item.InstalledVersion = row.Version;
-                if (item.HasUpdate) updatesCount++;
             }
         }
 
-        // 4. Enrich WinGet items with Registry ARP metadata (InstallLocation, Publisher, UninstallString, Size)
+        var updRes = await RunWinGetStreamingAsync("upgrade --include-unknown --accept-source-agreements", 90_000);
+        MergeUpgradeRows(updRes.StdOut);
+
+        var listUpdRes = await RunWinGetStreamingAsync("list --upgrade-available --include-unknown --accept-source-agreements", 90_000);
+        MergeUpgradeRows(listUpdRes.StdOut);
+
+        // Explicit probe for Microsoft.AppInstaller if not already flagged
+        if (!byId.Values.Any(p => p.Id.Equals("Microsoft.AppInstaller", StringComparison.OrdinalIgnoreCase) && p.HasUpdate))
+        {
+            var appInstRes = await RunWinGetStreamingAsync(
+                "list --id Microsoft.AppInstaller --exact --upgrade-available --accept-source-agreements",
+                30_000);
+            MergeUpgradeRows(appInstRes.StdOut);
+        }
+
+        int updatesCount = byId.Values.Count(p => p.HasUpdate && !p.IsPinnedOrIgnored);
+
+        // 4. Enrich WinGet items with Registry ARP metadata (InstallLocation, Publisher, UninstallString, Size, InstallDate)
         var merged = byId.Values.ToList();
         var matchedArp = new HashSet<ManagedPackageItem>();
         foreach (var pkg in merged)
@@ -630,6 +725,7 @@ public static class PackageManagerService
                 pkg.QuietUninstallString = match.QuietUninstallString;
                 pkg.UninstallRegistryKeyPath = match.UninstallRegistryKeyPath;
                 pkg.EstimatedSizeMB = match.EstimatedSizeMB;
+                pkg.InstallDate ??= match.InstallDate;
                 if (string.IsNullOrWhiteSpace(pkg.Name) || pkg.Name.Equals(pkg.Id, StringComparison.OrdinalIgnoreCase))
                     pkg.Name = match.Name;
                 if (string.IsNullOrWhiteSpace(pkg.InstalledVersion))
@@ -637,16 +733,37 @@ public static class PackageManagerService
             }
         }
 
-        // 5. Append unmatched Win32 desktop apps so Deep Uninstaller sees EVERY installed app
+        // 5. Enrich Store/MSIX packages with AppX install folder dates
+        try
+        {
+            var appxDates = await appxDatesTask;
+            foreach (var pkg in merged)
+            {
+                if (pkg.InstallDate.HasValue) continue;
+                if (!string.IsNullOrWhiteSpace(pkg.Id) && appxDates.TryGetValue(pkg.Id, out var d1))
+                    pkg.InstallDate = d1;
+                else if (!string.IsNullOrWhiteSpace(pkg.Name))
+                {
+                    var hit = appxDates.FirstOrDefault(kv =>
+                        kv.Key.Equals(pkg.Name, StringComparison.OrdinalIgnoreCase) ||
+                        (pkg.Id.Length >= 6 && kv.Key.Contains(pkg.Id, StringComparison.OrdinalIgnoreCase)) ||
+                        (pkg.Name.Length >= 6 && kv.Key.Contains(pkg.Name.Replace(" ", ""), StringComparison.OrdinalIgnoreCase)));
+                    if (hit.Value != default) pkg.InstallDate = hit.Value;
+                }
+            }
+        }
+        catch { }
+
+        // 6. Append unmatched Win32 desktop apps so Deep Uninstaller sees EVERY installed app
         foreach (var arp in arpApps)
         {
             if (!matchedArp.Contains(arp))
                 merged.Add(arp);
         }
 
+        // Default order: newest installed first, then alphabetical name
         var ordered = merged
-            .OrderByDescending(p => p.HasUpdate)
-            .ThenBy(p => p.Source == "local" ? 1 : 0)
+            .OrderByDescending(p => p.InstallDateSortKey)
             .ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
@@ -775,16 +892,33 @@ public static class PackageManagerService
 
         var res = await RunWinGetStreamingAsync(args, 420_000, onLine: log, onProgress: onProgress);
 
-        // Critical elevated-admin fix discovered in UniGetUI: retry per-user apps (0x8A15007D) non-elevated
-        if (res.ExitCode == ErrorPerUserElevatedNotSupported)
+        // Critical elevated-admin fix discovered in UniGetUI: retry per-user apps (0x8A15007D) or AppInstaller (0x800704C7) non-elevated
+        if (res.ExitCode == ErrorPerUserElevatedNotSupported ||
+            (pkg.Id.Equals("Microsoft.AppInstaller", StringComparison.OrdinalIgnoreCase) && res.ExitCode == ErrorUserCanceled))
         {
             log?.Invoke(L.T(
-                $"[معالجة تلقائية] التطبيق {pkg.Name} يتطلب التثبيت بصلاحية المستخدم العادي (0x8A15007D) — جارٍ إعادة المحاولة بأمان...",
-                $"[Auto-Fix] {pkg.Name} requires non-elevated per-user install (0x8A15007D) — retrying cleanly..."));
+                $"[معالجة تلقائية] إعادة محاولة تثبيت/تحديث {pkg.Name} بصلاحية المستخدم العادي (0x{res.ExitCode:X8})...",
+                $"[Auto-Fix] Retrying {pkg.Name} non-elevated (0x{res.ExitCode:X8})..."));
             int code = await RunWinGetNonElevatedFallbackAsync(args, log);
-            return (code == 0 || code == ErrorNoApplicableUpgrade || code == ErrorRebootRequired,
-                    code == ErrorRebootRequired,
-                    code);
+            if (code == 0 || code == ErrorNoApplicableUpgrade || code == ErrorRebootRequired)
+                return (true, code == ErrorRebootRequired, code);
+
+            // Final official Microsoft fallback for App Installer / WinGet self-update
+            if (pkg.Id.Equals("Microsoft.AppInstaller", StringComparison.OrdinalIgnoreCase))
+            {
+                log?.Invoke(L.T(
+                    "[معالجة App Installer] جارٍ التحديث المباشر من رابط مايكروسوفت الرسمي (https://aka.ms/getwinget)...",
+                    "[App Installer Fix] Updating directly via official Microsoft link (https://aka.ms/getwinget)..."));
+                var psFix = await ProcessHelper.RunPowerShellAsync(
+                    "Add-AppxPackage -Path 'https://aka.ms/getwinget' -ForceApplicationShutdown -ErrorAction Stop",
+                    180_000);
+                if (psFix.ExitCode == 0)
+                {
+                    log?.Invoke(L.T("[تم] تم تحديث App Installer (WinGet) بنجاح من مايكروسوفت!", "[Done] App Installer (WinGet) updated from Microsoft!"));
+                    return (true, false, 0);
+                }
+            }
+            return (false, false, code);
         }
 
         if (res.ExitCode == ErrorRebootRequired)
@@ -835,52 +969,86 @@ public static class PackageManagerService
         return ok;
     }
 
-    // ==================== ARABIC & ENGLISH LOCALE-SAFE WINGET PARSER ====================
+    // ==================== ARABIC & ENGLISH MULTI-TABLE WINGET PARSER (UNIGETUI PARITY) ====================
 
     public sealed record ParsedWinGetRow(string Name, string Id, string Version, string Available, string Source);
+
+    private static bool IsTableSeparatorLine(string line)
+    {
+        string t = line.TrimEnd();
+        if (t.Length < 8) return false;
+        int dashes = 0;
+        foreach (char c in t)
+        {
+            if (c == '-') dashes++;
+            else if (c != ' ') return false;
+        }
+        return dashes >= 8;
+    }
+
+    private static bool IsFooterOrNoticeLine(string row)
+    {
+        return row.Contains("have pins", StringComparison.OrdinalIgnoreCase) ||
+               row.Contains("explicit pin", StringComparison.OrdinalIgnoreCase) ||
+               row.Contains("upgrades available", StringComparison.OrdinalIgnoreCase) ||
+               row.Contains("upgrade available", StringComparison.OrdinalIgnoreCase) ||
+               row.Contains("require explicit targeting", StringComparison.OrdinalIgnoreCase) ||
+               row.Contains("version numbers that cannot be determined", StringComparison.OrdinalIgnoreCase) ||
+               row.Contains("--include-unknown", StringComparison.OrdinalIgnoreCase) ||
+               row.Contains("تحديثات متوفرة", StringComparison.OrdinalIgnoreCase) ||
+               row.Contains("ترقيات متوفرة", StringComparison.OrdinalIgnoreCase);
+    }
 
     public static List<ParsedWinGetRow> ParseWinGetTable(string rawOutput, bool expectAvailableCol)
     {
         var results = new List<ParsedWinGetRow>();
+        var seenIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         if (string.IsNullOrWhiteSpace(rawOutput)) return results;
 
         var lines = rawOutput
             .Split('\n')
-            .Select(l => l.Contains('\r') ? l.Split('\r').Last() : l)
-            .Select(l => l.TrimEnd('\r'))
+            .Select(l => AnsiEscapeRegex.Replace(l.Contains('\r') ? l.Split('\r').Last() : l, "").TrimEnd('\r'))
             .ToList();
 
-        int sepIdx = -1;
-        for (int i = 1; i < lines.Count; i++)
+        List<(string Kind, int Start)>? activeCols = null;
+
+        for (int i = 0; i < lines.Count; i++)
         {
-            string s = lines[i];
-            if (s.Length >= 8 && s.Count(c => c == '-') >= 8 && s.All(c => c is '-' or ' '))
+            string line = lines[i];
+            if (IsTableSeparatorLine(line))
             {
-                sepIdx = i;
-                break;
+                // Multi-table support: every separator starts a fresh table (e.g. explicit-targeting table!)
+                string header = i > 0 ? lines[i - 1] : "";
+                activeCols = ParseHeaderColumns(header);
+                continue;
             }
-        }
-        if (sepIdx < 1) return results;
 
-        string header = lines[sepIdx - 1];
-        var colBounds = ParseHeaderColumns(header);
+            if (activeCols == null) continue;
 
-        for (int i = sepIdx + 1; i < lines.Count; i++)
-        {
-            string row = lines[i];
-            if (string.IsNullOrWhiteSpace(row)) continue;
+            if (string.IsNullOrWhiteSpace(line))
+            {
+                activeCols = null;
+                continue;
+            }
 
-            // Stop at footer summaries (e.g. "5 upgrades available." / "يتوفر 5 تحديثات")
-            if (!row.Contains(' ') && !row.Contains('\t')) continue;
+            if (!line.Contains(' ') && !line.Contains('\t'))
+            {
+                activeCols = null;
+                continue;
+            }
 
-            if (row.Contains("have pins", StringComparison.OrdinalIgnoreCase) ||
-                row.Contains("explicit pin", StringComparison.OrdinalIgnoreCase) ||
-                row.Contains("upgrades available", StringComparison.OrdinalIgnoreCase) ||
-                row.Contains("تحديثات متوفرة", StringComparison.OrdinalIgnoreCase))
+            if (IsFooterOrNoticeLine(line))
+            {
+                activeCols = null;
+                continue;
+            }
+
+            // Skip a new header line immediately preceding a separator
+            if (i + 1 < lines.Count && IsTableSeparatorLine(lines[i + 1]))
                 continue;
 
-            var parsed = ParseRowSafely(row, colBounds, expectAvailableCol);
-            if (parsed != null && IsPlausiblePackageId(parsed.Id))
+            var parsed = ParseRowSafely(line, activeCols, expectAvailableCol);
+            if (parsed != null && IsPlausiblePackageId(parsed.Id) && seenIds.Add(parsed.Id))
                 results.Add(parsed);
         }
 
@@ -890,18 +1058,23 @@ public static class PackageManagerService
     private static List<(string Kind, int Start)> ParseHeaderColumns(string header)
     {
         var cols = new List<(string Kind, int Start)>();
-        var matches = Regex.Matches(header, @"\S+(?:\s\S+)?");
-        foreach (Match m in matches)
+        if (string.IsNullOrWhiteSpace(header)) return cols;
+
+        // First match explicit known 2-word Arabic header phrase so it stays intact
+        string masked = header;
+        var multiMatch = Regex.Match(masked, @"الإصدار\s+المتوفر");
+        if (multiMatch.Success)
+        {
+            cols.Add(("Available", multiMatch.Index));
+            masked = masked.Remove(multiMatch.Index, multiMatch.Length).Insert(multiMatch.Index, new string(' ', multiMatch.Length));
+        }
+
+        // Then match every single word header independently (NEVER swallow "Available Source" together!)
+        foreach (Match m in Regex.Matches(masked, @"\S+"))
         {
             string token = m.Value.Trim();
             if (HeaderKeywords.TryGetValue(token, out string? kind))
                 cols.Add((kind, m.Index));
-            else
-            {
-                string first = token.Split(' ')[0];
-                if (HeaderKeywords.TryGetValue(first, out string? fk))
-                    cols.Add((fk, m.Index));
-            }
         }
         return cols.OrderBy(c => c.Start).ToList();
     }
@@ -911,7 +1084,81 @@ public static class PackageManagerService
         List<(string Kind, int Start)> cols,
         bool expectAvailableCol)
     {
-        // Primary strategy: Right-to-left token anchoring (100% immune to Arabic UTF-8 display width shifts!)
+        // Strategy 1: Header column character slicing (handles single-space column gaps cleanly!)
+        if (cols.Count >= 3)
+        {
+            string Slice(string kind)
+            {
+                int idx = cols.FindIndex(c => c.Kind == kind);
+                if (idx < 0) return "";
+                int start = cols[idx].Start;
+                if (start >= row.Length) return "";
+                int len = idx + 1 < cols.Count ? Math.Min(cols[idx + 1].Start, row.Length) - start : row.Length - start;
+                return len > 0 ? row.Substring(start, len).Trim() : "";
+            }
+
+            string sName = Slice("Name");
+            string sId = Slice("Id");
+            string sVer = Slice("Version");
+            string sAvail = Slice("Available");
+            string sSrc = Slice("Source");
+
+            if (IsPlausiblePackageId(sId) &&
+                (!expectAvailableCol || !string.IsNullOrWhiteSpace(sAvail)))
+            {
+                // Clean any trailing whitespace collision between Available & Source when single-space shifted
+                if (expectAvailableCol && string.IsNullOrWhiteSpace(sSrc))
+                {
+                    var avTokens = sAvail.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                    if (avTokens.Length >= 2 && KnownSources.Contains(avTokens[^1]))
+                    {
+                        sSrc = avTokens[^1];
+                        sAvail = string.Join(" ", avTokens.Take(avTokens.Length - 1));
+                    }
+                }
+                return new ParsedWinGetRow(sName, sId, sVer, sAvail, sSrc);
+            }
+        }
+
+        // Strategy 2: Right-to-left single-whitespace token anchoring (handles Arabic UTF-8 display width shifts AND single-space gaps!)
+        var tok = row.Trim().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        if (tok.Length >= 3)
+        {
+            int end = tok.Length - 1;
+            string source = "";
+            if (KnownSources.Contains(tok[end]))
+            {
+                source = tok[end];
+                end--;
+            }
+
+            string PopVersion(ref int idx)
+            {
+                if (idx < 0) return "";
+                string v = tok[idx];
+                idx--;
+                // WinGet approximate versions like "< 1.29.0" or "> 2024.1"
+                if (idx >= 0 && tok[idx] is "<" or ">")
+                {
+                    v = tok[idx] + " " + v;
+                    idx--;
+                }
+                return v;
+            }
+
+            int cursor = end;
+            string avail = expectAvailableCol ? PopVersion(ref cursor) : "";
+            string ver = PopVersion(ref cursor);
+            if (cursor >= 1 && IsPlausiblePackageId(tok[cursor]))
+            {
+                string id = tok[cursor];
+                string name = string.Join(" ", tok.Take(cursor));
+                if (!expectAvailableCol || !string.IsNullOrWhiteSpace(avail))
+                    return new ParsedWinGetRow(name.Trim(), id.Trim(), ver.Trim(), avail.Trim(), source);
+            }
+        }
+
+        // Strategy 3: Multi-space split fallback
         var parts = WhitespaceSplitRegex.Split(row.Trim()).Where(p => !string.IsNullOrWhiteSpace(p)).ToArray();
         if (parts.Length >= 3)
         {
@@ -922,46 +1169,13 @@ public static class PackageManagerService
                 source = parts[endIdx];
                 endIdx--;
             }
-
-            if (expectAvailableCol && endIdx >= 3)
-            {
-                string avail = parts[endIdx];
-                string ver = parts[endIdx - 1];
-                string id = parts[endIdx - 2];
-                string name = string.Join(" ", parts.Take(endIdx - 2));
-                if (IsPlausiblePackageId(id))
-                    return new ParsedWinGetRow(name.Trim(), id.Trim(), ver.Trim(), avail.Trim(), source);
-            }
-            else if (!expectAvailableCol && endIdx >= 2)
-            {
-                string ver = parts[endIdx];
-                string id = parts[endIdx - 1];
-                string name = string.Join(" ", parts.Take(endIdx - 1));
-                if (IsPlausiblePackageId(id))
-                    return new ParsedWinGetRow(name.Trim(), id.Trim(), ver.Trim(), "", source);
-            }
+            if (expectAvailableCol && endIdx >= 3 && IsPlausiblePackageId(parts[endIdx - 2]))
+                return new ParsedWinGetRow(string.Join(" ", parts.Take(endIdx - 2)).Trim(), parts[endIdx - 2].Trim(), parts[endIdx - 1].Trim(), parts[endIdx].Trim(), source);
+            if (!expectAvailableCol && endIdx >= 2 && IsPlausiblePackageId(parts[endIdx - 1]))
+                return new ParsedWinGetRow(string.Join(" ", parts.Take(endIdx - 1)).Trim(), parts[endIdx - 1].Trim(), parts[endIdx].Trim(), "", source);
         }
 
-        // Secondary strategy: Character column slice boundaries from header line
-        if (cols.Count < 3) return null;
-        string Slice(string kind)
-        {
-            int idx = cols.FindIndex(c => c.Kind == kind);
-            if (idx < 0) return "";
-            int start = cols[idx].Start;
-            if (start >= row.Length) return "";
-            int len = idx + 1 < cols.Count ? Math.Min(cols[idx + 1].Start, row.Length) - start : row.Length - start;
-            return len > 0 ? row.Substring(start, len).Trim() : "";
-        }
-
-        string sName = Slice("Name");
-        string sId = Slice("Id");
-        string sVer = Slice("Version");
-        string sAvail = Slice("Available");
-        string sSrc = Slice("Source");
-
-        if (string.IsNullOrWhiteSpace(sId)) return null;
-        return new ParsedWinGetRow(sName, sId, sVer, sAvail, sSrc);
+        return null;
     }
 
     private static bool IsPlausiblePackageId(string id)

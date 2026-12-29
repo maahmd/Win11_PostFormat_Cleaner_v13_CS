@@ -79,9 +79,18 @@ public sealed class ManagedPackageItem : INotifyPropertyChanged
 
     public bool IsStoreApp { get; set; }
     public double? EstimatedSizeMB { get; set; }
+    public DateTime? InstallDate { get; set; }
+
+    public string InstallDateText => InstallDate.HasValue ? InstallDate.Value.ToString("yyyy-MM-dd") : "—";
+    public long InstallDateSortKey => InstallDate?.Ticks ?? 0;
+    public double SizeSortKey => EstimatedSizeMB ?? -1;
+    public string SizeDisplayText => EstimatedSizeMB.HasValue
+        ? (EstimatedSizeMB.Value >= 1024 ? $"{EstimatedSizeMB.Value / 1024.0:F2} GB" : $"{EstimatedSizeMB.Value:F1} MB")
+        : "—";
+    public int StatusSortRank => HasUpdate ? 0 : (IsPinnedOrIgnored ? 2 : (Source.Equals("local", StringComparison.OrdinalIgnoreCase) ? 3 : 1));
 
     public string VersionTransitionText => HasUpdate && !string.IsNullOrWhiteSpace(AvailableVersion)
-        ? $"{(string.IsNullOrWhiteSpace(InstalledVersion) ? "?" : InstalledVersion)} -> {AvailableVersion}"
+        ? $"\u2066{(string.IsNullOrWhiteSpace(InstalledVersion) ? "?" : InstalledVersion)} -> {AvailableVersion}\u2069"
         : (string.IsNullOrWhiteSpace(InstalledVersion) ? "—" : InstalledVersion);
 
     public string SourceBadgeText => Source.ToLowerInvariant() switch

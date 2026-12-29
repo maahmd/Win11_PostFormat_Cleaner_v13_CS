@@ -24,6 +24,7 @@ public partial class MainWindow
         AttachDynamicMenu(dgCatalogResults, BuildCatalogMenu);
         AttachDynamicMenu(dgStarterPacks, BuildStarterPackMenu);
         AttachDynamicMenu(dgDriverUpdates, BuildDriverUpdateMenu);
+        AttachDynamicMenu(dgOemCatalog, BuildOemCatalogMenu);
         AttachDynamicMenu(dgLocalDevices, BuildLocalDeviceMenu);
         AttachDynamicMenu(dgDriverStore, BuildDriverStoreMenu);
     }
@@ -348,6 +349,12 @@ public partial class MainWindow
                     }));
             }
 
+            if (!string.IsNullOrWhiteSpace(drv.ProductPageUrl))
+            {
+                menu.Items.Add(MakeMenuItem(L.T("🌐 فتح صفحة التحميل الرسمية", "🌐 Open Official Support Page"),
+                    () => ProcessHelper.LaunchDetached(drv.ProductPageUrl)));
+            }
+
             if (!string.IsNullOrWhiteSpace(drv.ReadmeUrl))
             {
                 menu.Items.Add(MakeMenuItem(L.T("📖 فتح ملف الملاحظات (Readme)", "📖 Open Official Readme"),
@@ -374,6 +381,43 @@ public partial class MainWindow
         menu.Items.Add(MakeMenuItem(L.T("🔄 فحص شامل لكل التعريفات", "🔄 Scan All Drivers"), () => BtnDrvScanAll_Click(this, new RoutedEventArgs())));
         menu.Items.Add(MakeMenuItem(L.T("☑️ تحديد الكل (باستثناء BIOS)", "☑️ Select All (Skip BIOS)"), () => BtnDrvSelectAll_Click(this, new RoutedEventArgs())));
         menu.Items.Add(MakeMenuItem(L.T("⬜ إلغاء الكل", "⬜ Clear All"), () => BtnDrvClearAll_Click(this, new RoutedEventArgs())));
+    }
+
+    // ==================== 7b. OEM CATALOG (dgOemCatalog) ====================
+    private void BuildOemCatalogMenu(ContextMenu menu)
+    {
+        if (dgOemCatalog.SelectedItem is DriverUpdateItem drv)
+        {
+            menu.Items.Add(MakeMenuItem(
+                L.T("⬇️ تنزيل / تثبيت هذه الحزمة", "⬇️ Download / Install This Package"),
+                async () => await InstallDriverItemsAsync(new List<DriverUpdateItem> { drv })));
+
+            string webUrl = !string.IsNullOrWhiteSpace(drv.ProductPageUrl)
+                ? drv.ProductPageUrl
+                : (_lastGpuOemProfile?.OemSupportUrl ?? "https://pcsupport.lenovo.com/");
+            menu.Items.Add(MakeMenuItem(
+                L.T("🌐 فتح الموقع الرسمي (للتحديث براحتك)", "🌐 Open Official Website"),
+                () => ProcessHelper.LaunchDetached(webUrl)));
+
+            if (!string.IsNullOrWhiteSpace(drv.ReadmeUrl))
+            {
+                menu.Items.Add(MakeMenuItem(L.T("📖 فتح ملف الملاحظات (Readme)", "📖 Open Official Readme"),
+                    () => ProcessHelper.LaunchDetached(drv.ReadmeUrl)));
+            }
+
+            if (!string.IsNullOrWhiteSpace(drv.DownloadUrl))
+            {
+                menu.Items.Add(MakeMenuItem(L.T("🔗 نسخ رابط التحميل الرسمي", "🔗 Copy Official Download URL"),
+                    () => CopyTextWithLog(drv.DownloadUrl, "رابط الحزمة", "Package URL")));
+            }
+
+            menu.Items.Add(new Separator());
+            menu.Items.Add(MakeMenuItem(L.T("📋 نسخ اسم الحزمة", "📋 Copy Package Title"),
+                () => CopyTextWithLog(drv.Title, "اسم الحزمة", "Package title")));
+            menu.Items.Add(new Separator());
+        }
+
+        menu.Items.Add(MakeMenuItem(L.T("🔄 فحص شامل لكل المصادر", "🔄 Scan All Sources"), () => BtnDrvScanAll_Click(this, new RoutedEventArgs())));
     }
 
     // ==================== 8. LOCAL HARDWARE DEVICES (dgLocalDevices) ====================

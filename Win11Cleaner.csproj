@@ -9,11 +9,11 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>Win11Cleaner</AssemblyName>
     <RootNamespace>Win11Cleaner</RootNamespace>
-    <Version>15.0.0</Version>
-    <InformationalVersion>15.0.0</InformationalVersion>
+    <Version>16.0.0</Version>
+    <InformationalVersion>16.0.0</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
-    <AssemblyVersion>15.0.0.0</AssemblyVersion>
-    <FileVersion>15.0.0.0</FileVersion>
+    <AssemblyVersion>16.0.0.0</AssemblyVersion>
+    <FileVersion>16.0.0.0</FileVersion>
     <Authors>Mohamad Saad (maahmd@gmail.com)</Authors>
     <Company>Mohamad Saad</Company>
     <Copyright>Copyright © 2026 Mohamad Saad (maahmd@gmail.com)</Copyright>
