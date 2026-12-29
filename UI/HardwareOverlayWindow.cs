@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -40,10 +41,15 @@ public sealed class HardwareOverlayWindow : Window
     private readonly TextBlock _txtGameBadge;
     private readonly TextBlock _txtCpuVal;
     private readonly TextBlock _txtCpuSub;
+    private readonly TextBlock _txtGpuLabel;
     private readonly TextBlock _txtGpuVal;
     private readonly TextBlock _txtGpuSub;
     private readonly TextBlock _txtRamVal;
     private readonly TextBlock _txtFanSub;
+
+    // Dual-GPU selection state (-1 = Auto detect active GPU, >= 0 = pinned GPU index)
+    private int _manualGpuIndex = -1;
+    private int _lastGpuCount;
 
     // Compact 1-line bar elements
     private readonly TextBlock _txtCompactFps;
@@ -143,18 +149,26 @@ public sealed class HardwareOverlayWindow : Window
         rootStack.Children.Add(header);
 
         // ==================== EXPANDED 2x2 MINI-DASHBOARD ====================
-        _expandedPanel = new StackPanel { Width = 348 };
+        _expandedPanel = new StackPanel { Width = 368 };
 
         var grid2x2 = new UniformGrid { Columns = 2, Rows = 2 };
 
         // Tile 1: FPS + FrameTime + 1% Low
-        (_txtFpsBig, _txtFpsSub, var tileFps) = MakeMetricTile("🎮 FPS", "—", L.T("بانتظار لعبة 3D", "Waiting for 3D game"), "#2210B981", "#34D399");
+        (_, _txtFpsBig, _txtFpsSub, var tileFps) = MakeMetricTile("🎮 FPS", "—", L.T("بانتظار لعبة 3D", "Waiting for 3D game"), "#2210B981", "#34D399");
         // Tile 2: CPU Temp + Load + Power Draw (W)
-        (_txtCpuVal, _txtCpuSub, var tileCpu) = MakeMetricTile("🔥 CPU", "— °C", "Load: —%  •  ⚡ — W", "#223B82F6", "#60A5FA");
-        // Tile 3: GPU Temp + Load
-        (_txtGpuVal, _txtGpuSub, var tileGpu) = MakeMetricTile("🖥️ GPU", "— °C", "Load: —%", "#228B5CF6", "#C4B5FD");
+        (_, _txtCpuVal, _txtCpuSub, var tileCpu) = MakeMetricTile("🔥 CPU", "— °C", "Load: —%  •  ⚡ — W", "#223B82F6", "#60A5FA");
+        // Tile 3: Active GPU Temp + Load + Power Draw (W) — click label to switch on dual-GPU PCs
+        (_txtGpuLabel, _txtGpuVal, _txtGpuSub, var tileGpu) = MakeMetricTile("🖥️ GPU", "— °C", "Load: —%  •  ⚡ — W", "#228B5CF6", "#C4B5FD");
+        _txtGpuLabel.PreviewMouseLeftButtonDown += (_, e) =>
+        {
+            if (_lastGpuCount <= 1) return;
+            e.Handled = true;
+            _manualGpuIndex++;
+            if (_manualGpuIndex >= _lastGpuCount) _manualGpuIndex = -1;
+            _ = RefreshTelemetryOnceAsync();
+        };
         // Tile 4: RAM + Fans
-        (_txtRamVal, _txtFanSub, var tileRam) = MakeMetricTile("🧠 RAM & ❄️ Fan", "— GB", "Fan: —", "#2206B6D4", "#67E8F9");
+        (_, _txtRamVal, _txtFanSub, var tileRam) = MakeMetricTile("🧠 RAM & ❄️ Fan", "— GB", "Fan: —", "#2206B6D4", "#67E8F9");
 
         tileFps.Margin = new Thickness(0, 0, 5, 5);
         tileCpu.Margin = new Thickness(5, 0, 0, 5);
@@ -393,27 +407,62 @@ public sealed class HardwareOverlayWindow : Window
             else
                 _txtCompactCpu.Text = $"🔥 CPU {hw.CpuLoadPercent:F0}%";
 
-            // 3. Primary GPU (prefer discrete NVIDIA/AMD with highest load/temp)
-            var gpu = hw.Gpus
-                .OrderByDescending(g => g.Vendor is "NVIDIA" or "AMD" ? 1 : 0)
-                .ThenByDescending(g => g.LoadPercent ?? 0)
-                .ThenByDescending(g => g.TemperatureC ?? 0)
-                .FirstOrDefault();
+            // 3. Active GPU (smart auto-detection for dual-GPU laptops/PCs, or manually pinned via clicking the GPU label)
+            _lastGpuCount = hw.Gpus.Count;
+            GpuTelemetryItem? gpu = (_manualGpuIndex >= 0 && _manualGpuIndex < hw.Gpus.Count)
+                ? hw.Gpus[_manualGpuIndex]
+                : SelectActiveGpu(hw.Gpus);
 
             if (gpu != null)
             {
-                _txtGpuVal.Text = gpu.TemperatureC.HasValue ? $"{gpu.TemperatureC.Value:F0}°C" : (gpu.LoadPercent.HasValue ? $"{gpu.LoadPercent.Value:F0}%" : "—");
+                string shortTag = GetShortGpuTag(gpu);
+                if (hw.Gpus.Count > 1)
+                {
+                    string modeSuffix = _manualGpuIndex < 0 ? L.T("فعّال", "Active") : $"{_manualGpuIndex + 1}/{hw.Gpus.Count}";
+                    _txtGpuLabel.Text = $"🖥️ {shortTag} ({modeSuffix}) ⇄";
+                    _txtGpuLabel.Cursor = Cursors.Hand;
+                    _txtGpuLabel.ToolTip = L.T(
+                        $"{gpu.Name}\nاضغط هنا للتبديل بين الكرت الفعّال تلقائياً أو تثبيت أحد الكرتين",
+                        $"{gpu.Name}\nClick to cycle Auto (Active GPU) / GPU 1 / GPU 2");
+                }
+                else
+                {
+                    _txtGpuLabel.Text = $"🖥️ GPU • {shortTag}";
+                    _txtGpuLabel.Cursor = Cursors.Arrow;
+                    _txtGpuLabel.ToolTip = gpu.Name;
+                }
+
+                if (gpu.TemperatureC.HasValue && gpu.PowerWatts.HasValue)
+                    _txtGpuVal.Text = $"{gpu.TemperatureC.Value:F0}°C • {gpu.PowerWatts.Value:F0}W";
+                else if (gpu.TemperatureC.HasValue)
+                    _txtGpuVal.Text = $"{gpu.TemperatureC.Value:F0}°C";
+                else if (gpu.PowerWatts.HasValue)
+                    _txtGpuVal.Text = $"{(gpu.LoadPercent ?? 0):F0}% • {gpu.PowerWatts.Value:F0}W";
+                else if (gpu.LoadPercent.HasValue)
+                    _txtGpuVal.Text = $"{gpu.LoadPercent.Value:F0}%";
+                else
+                    _txtGpuVal.Text = "—";
+
                 _txtGpuVal.Foreground = TempBrush(gpu.TemperatureC, "#C4B5FD");
                 string gLoad = gpu.LoadPercent.HasValue ? $"Load: {gpu.LoadPercent.Value:F0}%" : "Idle";
+                string gPwr = gpu.PowerWatts.HasValue ? $" • ⚡{gpu.PowerWatts.Value:F1}W" : " • ⚡—W";
                 string gVram = gpu.VramUsedMB.HasValue ? $" • {gpu.VramUsedMB.Value / 1024.0:F1}GB" : "";
-                string gPwr = gpu.PowerWatts.HasValue ? $" • {gpu.PowerWatts.Value:F0}W" : "";
-                _txtGpuSub.Text = gLoad + gVram + gPwr;
-                _txtCompactGpu.Text = gpu.TemperatureC.HasValue
-                    ? $"🖥️ GPU {gpu.TemperatureC.Value:F0}°C" + (gpu.LoadPercent.HasValue ? $" ({gpu.LoadPercent.Value:F0}%)" : "")
-                    : $"🖥️ GPU {(gpu.LoadPercent.HasValue ? $"{gpu.LoadPercent.Value:F0}%" : "—")}";
+                _txtGpuSub.Text = gLoad + gPwr + gVram;
+                _txtGpuSub.ToolTip = $"{gpu.Name}\n{gLoad}{gPwr}{gVram}";
+
+                if (gpu.TemperatureC.HasValue && gpu.PowerWatts.HasValue)
+                    _txtCompactGpu.Text = $"🖥️ {shortTag} {gpu.TemperatureC.Value:F0}°C • {(gpu.LoadPercent ?? 0):F0}% • ⚡{gpu.PowerWatts.Value:F0}W";
+                else if (gpu.TemperatureC.HasValue)
+                    _txtCompactGpu.Text = $"🖥️ {shortTag} {gpu.TemperatureC.Value:F0}°C" + (gpu.LoadPercent.HasValue ? $" ({gpu.LoadPercent.Value:F0}%)" : "");
+                else if (gpu.PowerWatts.HasValue)
+                    _txtCompactGpu.Text = $"🖥️ {shortTag} {(gpu.LoadPercent ?? 0):F0}% • ⚡{gpu.PowerWatts.Value:F0}W";
+                else
+                    _txtCompactGpu.Text = $"🖥️ {shortTag} {(gpu.LoadPercent.HasValue ? $"{gpu.LoadPercent.Value:F0}%" : "—")}";
             }
             else
             {
+                _txtGpuLabel.Text = "🖥️ GPU";
+                _txtGpuLabel.Cursor = Cursors.Arrow;
                 _txtGpuVal.Text = "—";
                 _txtGpuSub.Text = cpuTempStr;
                 _txtCompactGpu.Text = "🖥️ GPU —";
@@ -445,7 +494,66 @@ public sealed class HardwareOverlayWindow : Window
         return BrushHex("#34D399");
     }
 
-    private static (TextBlock MainVal, TextBlock SubVal, Border Card) MakeMetricTile(
+    private static bool IsDiscreteGpu(GpuTelemetryItem g)
+    {
+        if (g.Vendor == "NVIDIA") return true;
+        if (g.Vendor == "Intel")
+            return g.Name.Contains("Arc A", StringComparison.OrdinalIgnoreCase) ||
+                   g.Name.Contains("Arc B", StringComparison.OrdinalIgnoreCase) ||
+                   g.Name.Contains("Arc Pro", StringComparison.OrdinalIgnoreCase);
+        if (g.Vendor == "AMD")
+            return !(g.Name.Contains("Radeon(TM) Graphics", StringComparison.OrdinalIgnoreCase) ||
+                     g.Name.Equals("AMD Radeon Graphics", StringComparison.OrdinalIgnoreCase) ||
+                     g.Name.Contains("Vega", StringComparison.OrdinalIgnoreCase) ||
+                     g.Name.Contains("680M", StringComparison.OrdinalIgnoreCase) ||
+                     g.Name.Contains("780M", StringComparison.OrdinalIgnoreCase) ||
+                     g.Name.Contains("890M", StringComparison.OrdinalIgnoreCase) ||
+                     g.Name.Contains("760M", StringComparison.OrdinalIgnoreCase) ||
+                     g.Name.Contains("660M", StringComparison.OrdinalIgnoreCase));
+        return false;
+    }
+
+    private static GpuTelemetryItem? SelectActiveGpu(List<GpuTelemetryItem> gpus)
+    {
+        if (gpus.Count == 0) return null;
+        if (gpus.Count == 1) return gpus[0];
+
+        var activelyRendering = gpus
+            .Where(g =>
+                (g.LoadPercent ?? 0) >= 8.0 ||
+                (g.PowerWatts ?? 0) >= 15.0 ||
+                (IsDiscreteGpu(g) && (g.PowerWatts ?? 0) >= 10.0 && (g.LoadPercent ?? 0) >= 3.0))
+            .ToList();
+
+        if (activelyRendering.Count > 0)
+        {
+            return activelyRendering
+                .OrderByDescending(g => IsDiscreteGpu(g) ? 1 : 0)
+                .ThenByDescending(g => g.LoadPercent ?? 0)
+                .ThenByDescending(g => g.PowerWatts ?? 0)
+                .ThenByDescending(g => g.TemperatureC ?? 0)
+                .First();
+        }
+
+        return gpus
+            .OrderByDescending(g => (g.LoadPercent ?? 0) > 0.5 ? 1 : 0)
+            .ThenByDescending(g => g.LoadPercent ?? 0)
+            .ThenByDescending(g => (g.PowerWatts ?? 0) > 0.5 ? 1 : 0)
+            .ThenByDescending(g => g.TemperatureC.HasValue ? 1 : 0)
+            .ThenByDescending(g => IsDiscreteGpu(g) ? 1 : 0)
+            .First();
+    }
+
+    private static string GetShortGpuTag(GpuTelemetryItem gpu)
+    {
+        string name = gpu.Name ?? "";
+        var m = Regex.Match(name, @"\b(RTX\s*\d+\w*|GTX\s*\d+\w*|RX\s*\d+\w*|Arc\s*[AB]\d+\w*|Iris\s*Xe|UHD|890M|780M|760M|680M|660M)\b", RegexOptions.IgnoreCase);
+        if (m.Success)
+            return Regex.Replace(m.Value.Trim(), @"\s+", " ").ToUpperInvariant();
+        return string.IsNullOrWhiteSpace(gpu.Vendor) ? "GPU" : gpu.Vendor;
+    }
+
+    private static (TextBlock Label, TextBlock MainVal, TextBlock SubVal, Border Card) MakeMetricTile(
         string label,
         string initVal,
         string initSub,
@@ -453,13 +561,15 @@ public sealed class HardwareOverlayWindow : Window
         string accentHex)
     {
         var stack = new StackPanel();
-        stack.Children.Add(new TextBlock
+        var lbl = new TextBlock
         {
             Text = label,
             FontSize = 10.5,
             FontWeight = FontWeights.Bold,
-            Foreground = BrushHex("#94A3B8")
-        });
+            Foreground = BrushHex("#94A3B8"),
+            TextTrimming = TextTrimming.CharacterEllipsis
+        };
+        stack.Children.Add(lbl);
         var main = new TextBlock
         {
             Text = initVal,
@@ -487,7 +597,7 @@ public sealed class HardwareOverlayWindow : Window
             BorderThickness = new Thickness(1),
             Child = stack
         };
-        return (main, sub, card);
+        return (lbl, main, sub, card);
     }
 
     private static TextBlock MakeCompactPill(string text, string colorHex, bool last = false) =>

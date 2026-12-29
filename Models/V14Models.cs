@@ -388,7 +388,7 @@ public sealed class CloudBackupManifest
 {
     public string BackupId { get; set; } = Guid.NewGuid().ToString("N");
     public string SchemaVersion { get; set; } = "14.0";
-    public string AppVersion { get; set; } = "14.0.0";
+    public string AppVersion { get; set; } = App.AppVersion;
     public string CreatedAtUtc { get; set; } = DateTime.UtcNow.ToString("O");
     public string CreatedAtLocal { get; set; } = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
     public string MachineName { get; set; } = Environment.MachineName;

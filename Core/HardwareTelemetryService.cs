@@ -331,6 +331,7 @@ public static class HardwareTelemetryService
     {
         var seenFans = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         int storageOrder = 0;
+        double? cpuIntegratedGpuPowerWatts = null;
 
         foreach (var hw in computer.Hardware)
         {
@@ -385,6 +386,15 @@ public static class HardwareTelemetryService
                         ?? cpuPowerSensors.FirstOrDefault();
                     if (pkgPower?.Value is float pw)
                         snap.CpuPowerWatts = Math.Round(pw, 1);
+
+                    var igpuPwr = cpuPowerSensors.FirstOrDefault(s =>
+                        s.Value is > 0f and < 200f &&
+                        !s.Name.Contains("Package", StringComparison.OrdinalIgnoreCase) &&
+                        (s.Name.Contains("Graphics", StringComparison.OrdinalIgnoreCase) ||
+                         s.Name.Contains("iGPU", StringComparison.OrdinalIgnoreCase) ||
+                         s.Name.Contains("GT", StringComparison.OrdinalIgnoreCase)));
+                    if (igpuPwr?.Value is float ipw)
+                        cpuIntegratedGpuPowerWatts = Math.Round(ipw, 1);
 
                     var clocks = allSensors
                         .Where(s => s.SensorType == SensorType.Clock &&
@@ -445,7 +455,17 @@ public static class HardwareTelemetryService
                     if (vramUsed?.Value is float vu) gpu.VramUsedMB = Math.Round(vu, 0);
                     if (vramTotal?.Value is float vt) gpu.VramTotalMB = Math.Round(vt, 0);
 
-                    var pwr = allSensors.FirstOrDefault(s => s.SensorType == SensorType.Power && s.Value is > 0f and < 1000f);
+                    var gpuPowerSensors = allSensors
+                        .Where(s => s.SensorType == SensorType.Power && s.Value is > 0f and < 1000f)
+                        .ToList();
+                    var pwr =
+                        gpuPowerSensors.FirstOrDefault(s => s.Name.Contains("Package", StringComparison.OrdinalIgnoreCase) ||
+                                                            s.Name.Contains("Total", StringComparison.OrdinalIgnoreCase) ||
+                                                            s.Name.Contains("Board", StringComparison.OrdinalIgnoreCase) ||
+                                                            s.Name.Contains("PPT", StringComparison.OrdinalIgnoreCase))
+                        ?? gpuPowerSensors.FirstOrDefault(s => s.Name.Contains("GPU", StringComparison.OrdinalIgnoreCase) ||
+                                                               s.Name.Contains("Core", StringComparison.OrdinalIgnoreCase))
+                        ?? gpuPowerSensors.FirstOrDefault();
                     if (pwr?.Value is float gp) gpu.PowerWatts = Math.Round(gp, 1);
 
                     var clk = allSensors.FirstOrDefault(s =>
@@ -582,6 +602,20 @@ public static class HardwareTelemetryService
                         snap.Battery.PowerRateWatts = Math.Round(dr, 1);
                     }
                     break;
+                }
+            }
+        }
+
+        if (cpuIntegratedGpuPowerWatts.HasValue)
+        {
+            foreach (var g in snap.Gpus)
+            {
+                if (!g.PowerWatts.HasValue &&
+                    g.Vendor == "Intel" &&
+                    !g.Name.Contains("Arc A", StringComparison.OrdinalIgnoreCase) &&
+                    !g.Name.Contains("Arc B", StringComparison.OrdinalIgnoreCase))
+                {
+                    g.PowerWatts = cpuIntegratedGpuPowerWatts;
                 }
             }
         }

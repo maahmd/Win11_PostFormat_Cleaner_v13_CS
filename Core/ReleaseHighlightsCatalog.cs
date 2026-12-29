@@ -115,8 +115,8 @@ public static class ReleaseHighlightsCatalog
             TitleEn = "Pinnable Floating Game FPS & Thermal Overlay HUD (100% Anti-Cheat Safe via Windows ETW)",
             ShortChipAr = "🎮 شاشة FPS والحرارة المنبثقة",
             ShortChipEn = "🎮 Floating FPS & Thermal HUD",
-            DescAr = "نافذة شفافة منبثقة تعرض إطارات الألعاب الحية (FPS + زمن الإطار ms + 1% Low) لـ DirectX و Vulkan و OpenGL عبر ETW بدون أي حقن DLL، مع حرارة وسحب الواط للمعالج (CPU W) وحرارة كرت الشاشة والرام والمراوح، وزر تثبيت بالأعلى 📌 أو تركها حرّة.",
-            DescEn = "Floating translucent HUD tracking real-time DX9/11/12, Vulkan & OpenGL FPS, frame-time (ms), 1% Low, CPU/GPU temps, CPU power draw (W), RAM & fans via external ETW (zero DLL hooks), with Always-on-Top Pin/Unpin toggle.",
+            DescAr = "نافذة شفافة منبثقة تعرض إطارات الألعاب الحية (FPS + زمن الإطار ms + 1% Low) لـ DirectX و Vulkan و OpenGL عبر ETW بدون أي حقن DLL، مع حرارة وسحب الواط للمعالج (CPU W) ولكرت الشاشة الفعّال (Active GPU W مع تبديل ذكي للأجهزة ذات الكرتين) والرام والمراوح، وزر تثبيت بالأعلى 📌 أو تركها حرّة.",
+            DescEn = "Floating translucent HUD tracking real-time DX9/11/12, Vulkan & OpenGL FPS, frame-time (ms), 1% Low, CPU & active dual-GPU temps and power draw (W) with smart active-GPU switching, RAM & fans via external ETW (zero DLL hooks), and Always-on-Top Pin/Unpin toggle.",
             HighlightOnFreshUpgrade = true
         },
         new()
