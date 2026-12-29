@@ -44,6 +44,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     private bool _suppressDangerCheck;
     private bool _schedTaskExists;
     private HardwareOverlayWindow? _hwOverlayWindow;
+    private CancellationTokenSource? _updateDownloadCts;
 
     public MainWindow()
     {
@@ -442,6 +443,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     // ==================== STARTUP & SHUTDOWN ====================
     private void Window_Closed(object? sender, EventArgs e)
     {
+        try { _updateDownloadCts?.Cancel(); _updateDownloadCts?.Dispose(); } catch { }
         try { _hwOverlayWindow?.Close(); } catch { }
         try { GameFpsMonitorService.Stop(); } catch { }
         try { _hwTimer.Stop(); } catch { }
@@ -2769,25 +2771,38 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
         await RunBusyAsync(L.T("جارٍ تنزيل والتحقق من التحديث...", "Downloading and verifying update..."), async () =>
         {
-            bool ok = await UpdaterService.DownloadAndApplySelfUpdateAsync(
-                _pendingUpdate,
-                AppendLog,
-                (pct, msg, speed) =>
-                {
-                    SetProgress(pct, 100, msg, indeterminate: false, speedBadge: speed);
-                    Dispatcher.InvokeAsync(() =>
-                    {
-                        txtUpdateBannerMsg.Visibility = Visibility.Visible;
-                        txtUpdateBannerMsg.Text = msg;
-                    });
-                });
-            if (ok)
+            _updateDownloadCts?.Cancel();
+            _updateDownloadCts?.Dispose();
+            _updateDownloadCts = new CancellationTokenSource();
+            var dlToken = _updateDownloadCts.Token;
+            try
             {
-                System.Windows.MessageBox.Show(
-                    L.T("تم التحقق من التحديث! سيُغلق التطبيق ويُعاد تشغيله تلقائياً بالإصدار الجديد.",
-                        "Update verified! The app will close and relaunch automatically with the new version."),
-                    L.T("جاري التحديث", "Updating"), MessageBoxButton.OK, MessageBoxImage.Information);
-                Application.Current.Shutdown();
+                bool ok = await UpdaterService.DownloadAndApplySelfUpdateAsync(
+                    _pendingUpdate,
+                    AppendLog,
+                    (pct, msg, speed) =>
+                    {
+                        SetProgress(pct, 100, msg, indeterminate: false, speedBadge: speed);
+                        Dispatcher.InvokeAsync(() =>
+                        {
+                            txtUpdateBannerMsg.Visibility = Visibility.Visible;
+                            txtUpdateBannerMsg.Text = msg;
+                        });
+                    },
+                    dlToken);
+                if (ok)
+                {
+                    System.Windows.MessageBox.Show(
+                        L.T("تم التحقق من التحديث! سيُغلق التطبيق ويُعاد تشغيله تلقائياً بالإصدار الجديد.",
+                            "Update verified! The app will close and relaunch automatically with the new version."),
+                        L.T("جاري التحديث", "Updating"), MessageBoxButton.OK, MessageBoxImage.Information);
+                    Application.Current.Shutdown();
+                }
+            }
+            finally
+            {
+                try { _updateDownloadCts?.Dispose(); } catch { }
+                _updateDownloadCts = null;
             }
         });
     }

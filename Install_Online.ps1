@@ -1,4 +1,4 @@
-# Install_Online.ps1 - Online Launcher for Win11Cleaner v14.0.0 (C# Self-Contained EXE)
+# Install_Online.ps1 - Online Launcher for Win11Cleaner v14.0.2 (C# Self-Contained EXE)
 # Author: Mohamad Saad (maahmd@gmail.com)
 # Usage after fresh Windows install:
 #   irm "https://raw.githubusercontent.com/maahmd/Win11_PostFormat_Cleaner_v13_CS/main/Install_Online.ps1" | iex
@@ -38,11 +38,26 @@ try {
 
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $ProgressPreference = 'SilentlyContinue'
-$headers = @{ "User-Agent" = "Win11Cleaner-Bootstrap/14.0.0" }
+$headers = @{ "User-Agent" = "Win11Cleaner-Bootstrap/14.0.2" }
+
+function Invoke-WithRetry {
+    param([scriptblock]$Action, [string]$Label, [int]$MaxAttempts = 10)
+    for ($i = 1; $i -le $MaxAttempts; $i++) {
+        try {
+            return & $Action
+        } catch {
+            if ($i -ge $MaxAttempts) { throw }
+            Write-Host "Temporary network error while $Label ($($_.Exception.Message)). Retrying ($i/$MaxAttempts) in 3s..." -ForegroundColor Yellow
+            Start-Sleep -Seconds 3
+        }
+    }
+}
 
 Write-Host ""
 Write-Host "Fetching latest GitHub Release from $Repo..." -ForegroundColor Cyan
-$rel = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/latest" -Headers $headers -ErrorAction Stop
+$rel = Invoke-WithRetry -Label "fetching release metadata" -Action {
+    Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/latest" -Headers $headers -TimeoutSec 30 -ErrorAction Stop
+}
 
 if ($choice -eq "1") {
     $assetName = "Setup_Win11Cleaner.exe"
@@ -53,6 +68,7 @@ if ($choice -eq "1") {
     New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
     $destExe    = Join-Path $InstallDir "Win11Cleaner.exe"
 }
+$partExe = "$destExe.part"
 
 $targetAsset = $rel.assets | Where-Object { $_.name -eq $assetName } | Select-Object -First 1
 $shaAsset    = $rel.assets | Where-Object { $_.name -eq "SHA256SUMS.txt" } | Select-Object -First 1
@@ -60,31 +76,74 @@ if (-not $targetAsset) {
     throw "$assetName was not found in release $($rel.tag_name)!"
 }
 
-Write-Host "Downloading $assetName ($($rel.tag_name))..." -ForegroundColor Cyan
-Invoke-WebRequest -Uri $targetAsset.browser_download_url -OutFile $destExe -UseBasicParsing -ErrorAction Stop
+$curlExe = Join-Path $env:SystemRoot "System32\curl.exe"
+if (-not (Test-Path $curlExe)) {
+    $curlCmd = Get-Command "curl.exe" -ErrorAction SilentlyContinue
+    if ($curlCmd) { $curlExe = $curlCmd.Source }
+}
 
+$expectedSha = $null
 if ($shaAsset) {
-    $shaResp = Invoke-WebRequest -Uri $shaAsset.browser_download_url -UseBasicParsing -ErrorAction Stop
+    $shaResp = Invoke-WithRetry -Label "fetching SHA256SUMS.txt" -Action {
+        Invoke-WebRequest -Uri $shaAsset.browser_download_url -Headers $headers -TimeoutSec 30 -UseBasicParsing -ErrorAction Stop
+    }
     $sums = if ($shaResp.Content -is [byte[]]) { [System.Text.Encoding]::UTF8.GetString($shaResp.Content) } else { [string]$shaResp.Content }
-    $actual = (Get-FileHash -LiteralPath $destExe -Algorithm SHA256).Hash.ToLowerInvariant()
-
-    $expected = $null
     $escapedName = [regex]::Escape($assetName)
     foreach ($line in ($sums -split "`r?`n")) {
         if ($line -match "^\s*([0-9a-fA-F]{64})\s+\*?$escapedName\s*$") {
-            $expected = $matches[1].ToLowerInvariant()
+            $expectedSha = $matches[1].ToLowerInvariant()
             break
         }
     }
-
-    $hashOk = if ($expected) { $actual -eq $expected } else { $sums -match $actual }
-    if (-not $hashOk) {
-        Remove-Item -LiteralPath $destExe -Force -ErrorAction SilentlyContinue
-        throw "SHA-256 verification FAILED for $assetName! File removed for safety."
-    }
-    Write-Host "[OK] SHA-256 Verified: $($actual.Substring(0,16))..." -ForegroundColor Green
 }
 
+Write-Host "Downloading $assetName ($($rel.tag_name)) with automatic resume (never gives up on slow internet)..." -ForegroundColor Cyan
+for ($integrityTry = 1; $integrityTry -le 2; $integrityTry++) {
+    if (Test-Path $curlExe) {
+        $attempt = 0
+        while ($true) {
+            $attempt++
+            & $curlExe -L -C - --http1.1 --connect-timeout 30 --speed-limit 512 --speed-time 45 --progress-bar -A "Win11Cleaner-Bootstrap/14.0.2" -o $partExe $targetAsset.browser_download_url
+            $code = $LASTEXITCODE
+            if ($code -eq 0) { break }
+            if ($code -eq 33) {
+                Write-Host "Partial file reached end of server range; verifying checksum..." -ForegroundColor Cyan
+                break
+            }
+            Write-Host "Connection dropped (code $code) - keeping downloaded progress and resuming in 4s (attempt #$attempt)..." -ForegroundColor Yellow
+            Start-Sleep -Seconds 4
+        }
+    } else {
+        $attempt = 0
+        while ($true) {
+            $attempt++
+            try {
+                Invoke-WebRequest -Uri $targetAsset.browser_download_url -Headers $headers -OutFile $partExe -UseBasicParsing -ErrorAction Stop
+                break
+            } catch {
+                Write-Host "Connection dropped ($($_.Exception.Message)) - retrying in 4s (attempt #$attempt)..." -ForegroundColor Yellow
+                Start-Sleep -Seconds 4
+            }
+        }
+    }
+
+    if ($expectedSha) {
+        $actual = (Get-FileHash -LiteralPath $partExe -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($actual -eq $expectedSha) {
+            Write-Host "[OK] SHA-256 Verified: $($actual.Substring(0,16))..." -ForegroundColor Green
+            break
+        }
+        Remove-Item -LiteralPath $partExe -Force -ErrorAction SilentlyContinue
+        if ($integrityTry -eq 1) {
+            Write-Host "Resumed file checksum mismatch - restarting a clean download automatically..." -ForegroundColor Yellow
+            continue
+        }
+        throw "SHA-256 verification FAILED for $assetName! File removed for safety."
+    }
+    break
+}
+
+Move-Item -LiteralPath $partExe -Destination $destExe -Force
 Unblock-File -LiteralPath $destExe -ErrorAction SilentlyContinue
 Write-Host "Launching $assetName as Administrator..." -ForegroundColor Green
 Start-Process -FilePath $destExe -Verb RunAs

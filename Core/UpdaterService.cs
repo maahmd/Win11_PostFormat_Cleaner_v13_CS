@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.IO;
+using System.Net;
 using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -10,14 +12,69 @@ namespace Win11Cleaner.Core;
 
 public static class UpdaterService
 {
-    private static readonly HttpClient FastHttp = CreateClient(TimeSpan.FromSeconds(18));
-    private static readonly HttpClient DownloadHttp = CreateClient(TimeSpan.FromMinutes(12));
+    private static readonly HttpClient FastHttp = CreateFastClient();
+    private static readonly HttpClient DownloadHttp = CreateDownloadClient();
 
-    private static HttpClient CreateClient(TimeSpan timeout)
+    private static HttpClient CreateFastClient()
     {
-        var c = new HttpClient { Timeout = timeout };
+        var handler = new SocketsHttpHandler
+        {
+            PooledConnectionLifetime = TimeSpan.FromMinutes(2),
+            ConnectTimeout = TimeSpan.FromSeconds(25),
+            AllowAutoRedirect = true,
+            MaxAutomaticRedirections = 10
+        };
+        var c = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(30) };
         c.DefaultRequestHeaders.UserAgent.ParseAdd($"Win11Cleaner/{App.AppVersion}");
         return c;
+    }
+
+    private static HttpClient CreateDownloadClient()
+    {
+        var handler = new SocketsHttpHandler
+        {
+            AutomaticDecompression = DecompressionMethods.None,
+            AllowAutoRedirect = true,
+            MaxAutomaticRedirections = 10,
+            ConnectTimeout = TimeSpan.FromSeconds(30),
+            PooledConnectionLifetime = TimeSpan.FromMinutes(2),
+            KeepAlivePingPolicy = HttpKeepAlivePingPolicy.Always,
+            KeepAlivePingDelay = TimeSpan.FromSeconds(20),
+            KeepAlivePingTimeout = TimeSpan.FromSeconds(15),
+            EnableMultipleHttp2Connections = false
+        };
+        var c = new HttpClient(handler)
+        {
+            Timeout = Timeout.InfiniteTimeSpan // Never abort slow connections for total duration
+        };
+        c.DefaultRequestHeaders.UserAgent.ParseAdd($"Win11Cleaner/{App.AppVersion}");
+        return c;
+    }
+
+    private static async Task<string> GetStringWithRetryAsync(string url, int maxAttempts, CancellationToken ct)
+    {
+        Exception? lastEx = null;
+        for (int attempt = 1; attempt <= Math.Max(1, maxAttempts); attempt++)
+        {
+            try
+            {
+                using var req = new HttpRequestMessage(HttpMethod.Get, url)
+                {
+                    Version = HttpVersion.Version11,
+                    VersionPolicy = HttpVersionPolicy.RequestVersionExact
+                };
+                using var resp = await FastHttp.SendAsync(req, ct);
+                resp.EnsureSuccessStatusCode();
+                return await resp.Content.ReadAsStringAsync(ct);
+            }
+            catch (Exception ex) when (!ct.IsCancellationRequested)
+            {
+                lastEx = ex;
+                if (attempt >= maxAttempts) break;
+                await Task.Delay(TimeSpan.FromSeconds(Math.Min(10, 2 * attempt)), ct);
+            }
+        }
+        throw lastEx ?? new IOException($"Failed to fetch {url}");
     }
 
     public static string ComputeSha256Lower(string filePath)
@@ -51,7 +108,7 @@ public static class UpdaterService
             try
             {
                 string rawUrl = $"https://raw.githubusercontent.com/{repo}/{branch}/Data/apps_db.json";
-                string remoteDb = await FastHttp.GetStringAsync(rawUrl);
+                string remoteDb = await GetStringWithRetryAsync(rawUrl, 3, CancellationToken.None);
                 using var doc = JsonDocument.Parse(remoteDb);
                 if (doc.RootElement.TryGetProperty("apps", out _))
                 {
@@ -77,7 +134,7 @@ public static class UpdaterService
         try
         {
             string apiUrl = $"https://api.github.com/repos/{repo}/releases/latest";
-            string json = await FastHttp.GetStringAsync(apiUrl);
+            string json = await GetStringWithRetryAsync(apiUrl, 3, CancellationToken.None);
             using var doc = JsonDocument.Parse(json);
             var root = doc.RootElement;
 
@@ -156,10 +213,275 @@ public static class UpdaterService
         return L.T($"المتبقي ~{mins}د {secs}ث", $"~{mins}m {secs}s left");
     }
 
+    private static void CleanupOldPartialUpdates(string filePrefix, string keepPartFile)
+    {
+        try
+        {
+            string tempDir = Path.GetTempPath();
+            foreach (string old in Directory.EnumerateFiles(tempDir, $"{filePrefix}_v*.exe.part"))
+            {
+                if (!old.Equals(keepPartFile, StringComparison.OrdinalIgnoreCase))
+                {
+                    try { File.Delete(old); } catch { }
+                }
+            }
+        }
+        catch { }
+    }
+
+    /// <summary>
+    /// Downloads a file with infinite patience using HTTP/1.1 Range requests.
+    /// Automatically preserves partial bytes on disk, reconnects endlessly after EOF/drops/stalls,
+    /// and never times out due to slow total download duration.
+    /// </summary>
+    private static async Task<long> DownloadWithInfiniteResumeAsync(
+        string downloadUrl,
+        string partFile,
+        string versionLabel,
+        Action<string>? log,
+        Action<int, string, string?>? progress,
+        CancellationToken ct)
+    {
+        long downloaded = File.Exists(partFile) ? new FileInfo(partFile).Length : 0;
+        long? totalBytes = null;
+        int retryCount = 0;
+        int notFoundCount = 0;
+        var totalSw = Stopwatch.StartNew();
+        long sessionStartBytes = downloaded;
+
+        if (downloaded > 0)
+        {
+            log?.Invoke(L.T(
+                $"[استكمال تنزيل] وُجد جزء محمّل مسبقاً للإصدار v{versionLabel} (\u2066{downloaded / 1048576.0:F2} MB\u2069) — سيتم الاستكمال من حيث توقف!",
+                $"[Resume] Found existing partial download for v{versionLabel} ({downloaded / 1048576.0:F2} MB) — resuming from where it stopped!"));
+        }
+
+        while (!ct.IsCancellationRequested)
+        {
+            long bytesThisAttempt = 0;
+            try
+            {
+                using var req = new HttpRequestMessage(HttpMethod.Get, downloadUrl)
+                {
+                    Version = HttpVersion.Version11,
+                    VersionPolicy = HttpVersionPolicy.RequestVersionExact
+                };
+                if (downloaded > 0)
+                    req.Headers.Range = new RangeHeaderValue(downloaded, null);
+
+                using var headerCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                headerCts.CancelAfter(TimeSpan.FromSeconds(45));
+
+                using var resp = await DownloadHttp.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, headerCts.Token);
+
+                if (resp.StatusCode == HttpStatusCode.RequestedRangeNotSatisfiable)
+                {
+                    long? remoteLen = resp.Content.Headers.ContentRange?.Length;
+                    if (remoteLen is > 0 && downloaded == remoteLen.Value)
+                    {
+                        totalBytes = remoteLen.Value;
+                        break;
+                    }
+
+                    log?.Invoke(L.T(
+                        "[استكمال تنزيل] الملف المؤقت غير متطابق مع حجم السيرفر — سيتم البدء من الصفر بنظافة.",
+                        "[Resume] Partial file size mismatch — restarting download cleanly from 0."));
+                    try { if (File.Exists(partFile)) File.Delete(partFile); } catch { }
+                    downloaded = 0;
+                    sessionStartBytes = 0;
+                    totalBytes = null;
+                    continue;
+                }
+
+                if (resp.StatusCode == HttpStatusCode.NotFound)
+                {
+                    notFoundCount++;
+                    if (notFoundCount >= 3)
+                        throw new InvalidOperationException("HTTP 404 Not Found — release asset is missing on GitHub.");
+                    await Task.Delay(TimeSpan.FromSeconds(4), ct);
+                    continue;
+                }
+
+                FileMode fileMode;
+                if (resp.StatusCode == HttpStatusCode.PartialContent)
+                {
+                    totalBytes = resp.Content.Headers.ContentRange?.Length
+                                 ?? (resp.Content.Headers.ContentLength.HasValue ? downloaded + resp.Content.Headers.ContentLength.Value : totalBytes);
+                    fileMode = FileMode.OpenOrCreate;
+                }
+                else if (resp.StatusCode == HttpStatusCode.OK)
+                {
+                    if (downloaded > 0)
+                    {
+                        log?.Invoke(L.T(
+                            "[تنبيه] السيرفر بدأ الإرسال من البداية — جارٍ التحميل الكامل...",
+                            "[Notice] Server restarted stream from byte 0 — downloading full file..."));
+                    }
+                    totalBytes = resp.Content.Headers.ContentLength;
+                    downloaded = 0;
+                    sessionStartBytes = 0;
+                    fileMode = FileMode.Create;
+                }
+                else
+                {
+                    throw new HttpRequestException($"HTTP {(int)resp.StatusCode} {resp.ReasonPhrase}");
+                }
+
+                await using var netStream = await resp.Content.ReadAsStreamAsync(headerCts.Token);
+                await using var fileStream = new FileStream(partFile, fileMode, FileAccess.Write, FileShare.None, 65536, useAsync: true);
+                if (fileMode == FileMode.OpenOrCreate && downloaded > 0)
+                    fileStream.Seek(downloaded, SeekOrigin.Begin);
+
+                byte[] buffer = new byte[65536];
+                long windowBytes = 0;
+                long bytesSinceFlush = 0;
+                double smoothBytesPerSec = 0;
+                var sampleSw = Stopwatch.StartNew();
+                int lastReportedPct = -1;
+
+                try
+                {
+                    while (!ct.IsCancellationRequested)
+                    {
+                        using var stallCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                        stallCts.CancelAfter(TimeSpan.FromSeconds(45));
+
+                        int read = await netStream.ReadAsync(buffer.AsMemory(), stallCts.Token);
+                        if (read == 0)
+                        {
+                            await fileStream.FlushAsync(ct);
+                            if (totalBytes is > 0 && downloaded < totalBytes.Value)
+                                throw new IOException($"Stream ended prematurely at {downloaded}/{totalBytes.Value} bytes");
+                            break;
+                        }
+
+                        await fileStream.WriteAsync(buffer.AsMemory(0, read), ct);
+                        downloaded += read;
+                        bytesThisAttempt += read;
+                        windowBytes += read;
+                        bytesSinceFlush += read;
+
+                        if (bytesSinceFlush >= 524288) // Flush every 512 KB to disk so EOF never loses progress
+                        {
+                            await fileStream.FlushAsync(ct);
+                            bytesSinceFlush = 0;
+                        }
+
+                        if (bytesThisAttempt >= 65536)
+                        {
+                            retryCount = 0;
+                            notFoundCount = 0;
+                        }
+
+                        double elapsedMs = sampleSw.Elapsed.TotalMilliseconds;
+                        int rawPct = totalBytes is > 0
+                            ? (int)Math.Clamp((downloaded * 100L) / totalBytes.Value, 0, 100)
+                            : -1;
+
+                        bool shouldEmit = elapsedMs >= 250 || (rawPct >= 0 && rawPct != lastReportedPct && elapsedMs >= 90) || (totalBytes is > 0 && downloaded >= totalBytes.Value);
+                        if (!shouldEmit) continue;
+
+                        if (elapsedMs >= 50)
+                        {
+                            double instantSpeed = windowBytes / (elapsedMs / 1000.0);
+                            smoothBytesPerSec = smoothBytesPerSec <= 0
+                                ? instantSpeed
+                                : (smoothBytesPerSec * 0.65) + (instantSpeed * 0.35);
+                            windowBytes = 0;
+                            sampleSw.Restart();
+                        }
+
+                        double sessionBytes = Math.Max(0, downloaded - sessionStartBytes);
+                        double effectiveSpeed = smoothBytesPerSec > 0
+                            ? smoothBytesPerSec
+                            : (totalSw.Elapsed.TotalSeconds > 0.05 ? sessionBytes / totalSw.Elapsed.TotalSeconds : 0);
+
+                        string speedStr = FormatTransferSpeed(effectiveSpeed);
+                        double mbDone = downloaded / 1048576.0;
+
+                        if (totalBytes is > 0)
+                        {
+                            lastReportedPct = rawPct;
+                            double mbTotal = totalBytes.Value / 1048576.0;
+                            string etaStr = effectiveSpeed > 1024 && downloaded < totalBytes.Value
+                                ? FormatEta((totalBytes.Value - downloaded) / effectiveSpeed)
+                                : "";
+                            string etaPart = string.IsNullOrEmpty(etaStr) ? "" : $"  •  {etaStr}";
+                            string metricsLtr = $"\u2066{mbDone:F1} / {mbTotal:F1} MB ({rawPct}%)\u2069";
+                            string speedLtr = $"\u2066{speedStr}\u2069";
+                            string statusMsg = L.T(
+                                $"⬇️ جارٍ التنزيل: {metricsLtr}  •  السرعة: {speedLtr}{etaPart}",
+                                $"⬇️ Downloading: {mbDone:F1} / {mbTotal:F1} MB ({rawPct}%)  •  Speed: {speedStr}{etaPart}");
+                            progress?.Invoke(rawPct, statusMsg, speedStr);
+                        }
+                        else
+                        {
+                            string statusMsg = L.T(
+                                $"⬇️ جارٍ التنزيل: \u2066{mbDone:F1} MB\u2069  •  السرعة: \u2066{speedStr}\u2069",
+                                $"⬇️ Downloading: {mbDone:F1} MB  •  Speed: {speedStr}");
+                            progress?.Invoke(50, statusMsg, speedStr);
+                        }
+                    }
+                }
+                finally
+                {
+                    try { await fileStream.FlushAsync(CancellationToken.None); } catch { }
+                }
+
+                // Reached here without throwing -> download is complete!
+                break;
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (InvalidOperationException)
+            {
+                throw;
+            }
+            catch (Exception ex) when (!ct.IsCancellationRequested)
+            {
+                retryCount++;
+                int waitSec = bytesThisAttempt > 0
+                    ? 3
+                    : Math.Min(15, 2 + Math.Min(retryCount, 6) * 2);
+
+                int pct = totalBytes is > 0 ? (int)Math.Clamp((downloaded * 100L) / totalBytes.Value, 0, 100) : 0;
+                string doneMb = $"{downloaded / 1048576.0:F1}";
+                string totPart = totalBytes is > 0 ? $" / {totalBytes.Value / 1048576.0:F1} MB ({pct}%)" : " MB";
+
+                progress?.Invoke(
+                    pct,
+                    L.T(
+                        $"🔄 انقطع الاتصال عند \u2066{doneMb}{totPart}\u2069 — الاستكمال تلقائياً خلال {waitSec}ث (محاولة #{retryCount})...",
+                        $"🔄 Connection dropped at {doneMb}{totPart} — resuming in {waitSec}s (retry #{retryCount})..."),
+                    L.T("إعادة اتصال...", "Reconnecting..."));
+
+                if (retryCount <= 3 || retryCount == 5 || retryCount % 10 == 0)
+                {
+                    log?.Invoke(L.T(
+                        $"[إعادة اتصال #{retryCount}] تعثّر الاتصال مؤقتاً عند \u2066{doneMb}{totPart}\u2069 ({ex.Message}) — جارٍ الاستكمال تلقائياً خلال {waitSec}ث...",
+                        $"[Reconnect #{retryCount}] Temporary drop at {doneMb}{totPart} ({ex.Message}) — auto-resuming in {waitSec}s..."));
+                }
+
+                await Task.Delay(TimeSpan.FromSeconds(waitSec), ct);
+            }
+        }
+
+        totalSw.Stop();
+        double sessionDownloaded = Math.Max(0, downloaded - sessionStartBytes);
+        double avgSpeed = totalSw.Elapsed.TotalSeconds > 0.05 ? sessionDownloaded / totalSw.Elapsed.TotalSeconds : 0;
+        log?.Invoke(L.T(
+            $"[تم التنزيل] اكتمل تحميل \u2066{downloaded / 1048576.0:F2} MB\u2069 في \u2066{totalSw.Elapsed.TotalSeconds:F1}s\u2069 — متوسط السرعة: \u2066{FormatTransferSpeed(avgSpeed)}\u2069.",
+            $"[Downloaded] Finished {downloaded / 1048576.0:F2} MB in {totalSw.Elapsed.TotalSeconds:F1}s — avg speed: {FormatTransferSpeed(avgSpeed)}."));
+        return downloaded;
+    }
+
     public static async Task<bool> DownloadAndApplySelfUpdateAsync(
         UpdateCheckResult info,
         Action<string>? log,
-        Action<int, string, string?>? progress = null)
+        Action<int, string, string?>? progress = null,
+        CancellationToken ct = default)
     {
         bool useSetup = RuntimePaths.IsInstalledMode && !string.IsNullOrWhiteSpace(info.SetupDownloadUrl);
         string downloadUrl = useSetup ? info.SetupDownloadUrl : info.ExeDownloadUrl;
@@ -182,109 +504,55 @@ public static class UpdaterService
         }
 
         string filePrefix = useSetup ? "Setup_Win11Cleaner" : "Win11Cleaner";
-        string tempFile = Path.Combine(Path.GetTempPath(), $"{filePrefix}_v{info.RemoteVersion}_{Guid.NewGuid():N}.exe");
+        string partFile = Path.Combine(Path.GetTempPath(), $"{filePrefix}_v{info.RemoteVersion}.exe.part");
+        string tempFile = Path.Combine(Path.GetTempPath(), $"{filePrefix}_v{info.RemoteVersion}.exe");
+        CleanupOldPartialUpdates(filePrefix, partFile);
+
         try
         {
             log?.Invoke(useSetup
-                ? L.T($"جارٍ تنزيل مثبّت التحديث v{info.RemoteVersion} (Setup_Win11Cleaner.exe) من GitHub Releases...", $"Downloading installer update v{info.RemoteVersion} (Setup_Win11Cleaner.exe)...")
-                : L.T($"جارٍ تنزيل الإصدار v{info.RemoteVersion} من GitHub Releases...", $"Downloading v{info.RemoteVersion} from GitHub Releases..."));
+                ? L.T($"جارٍ تنزيل مثبّت التحديث v{info.RemoteVersion} (Setup_Win11Cleaner.exe) مع دعم الاستكمال التلقائي للإنترنت البطيء...", $"Downloading installer update v{info.RemoteVersion} (Setup_Win11Cleaner.exe) with automatic resume...")
+                : L.T($"جارٍ تنزيل الإصدار v{info.RemoteVersion} مع دعم الاستكمال التلقائي للإنترنت البطيء...", $"Downloading v{info.RemoteVersion} with automatic resume..."));
             progress?.Invoke(0, L.T($"بدء تنزيل الإصدار v{info.RemoteVersion}...", $"Starting download of v{info.RemoteVersion}..."), "0 KB/s");
 
-            var totalSw = Stopwatch.StartNew();
-            long totalDownloaded = 0;
-
-            using (var resp = await DownloadHttp.GetAsync(downloadUrl, HttpCompletionOption.ResponseHeadersRead))
+            bool hashVerified = string.IsNullOrWhiteSpace(info.Sha256DownloadUrl);
+            for (int integrityTry = 1; integrityTry <= 2; integrityTry++)
             {
-                resp.EnsureSuccessStatusCode();
-                long? totalBytes = resp.Content.Headers.ContentLength;
-                await using var netStream = await resp.Content.ReadAsStreamAsync();
-                await using var fileStream = new FileStream(tempFile, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true);
+                await DownloadWithInfiniteResumeAsync(downloadUrl, partFile, info.RemoteVersion, log, progress, ct);
 
-                byte[] buffer = new byte[81920];
-                long downloaded = 0;
-                long windowBytes = 0;
-                double smoothBytesPerSec = 0;
-                var sampleSw = Stopwatch.StartNew();
-                int lastReportedPct = -1;
-                int read;
-
-                while ((read = await netStream.ReadAsync(buffer)) > 0)
+                if (string.IsNullOrWhiteSpace(info.Sha256DownloadUrl))
                 {
-                    await fileStream.WriteAsync(buffer.AsMemory(0, read));
-                    downloaded += read;
-                    windowBytes += read;
-
-                    double elapsedMs = sampleSw.Elapsed.TotalMilliseconds;
-                    int rawPct = totalBytes is > 0
-                        ? (int)Math.Clamp((downloaded * 100L) / totalBytes.Value, 0, 100)
-                        : -1;
-
-                    bool shouldEmit = elapsedMs >= 220 || (rawPct >= 0 && rawPct != lastReportedPct && elapsedMs >= 80) || (totalBytes is > 0 && downloaded >= totalBytes.Value);
-                    if (!shouldEmit) continue;
-
-                    if (elapsedMs >= 50)
-                    {
-                        double instantSpeed = windowBytes / (elapsedMs / 1000.0);
-                        smoothBytesPerSec = smoothBytesPerSec <= 0
-                            ? instantSpeed
-                            : (smoothBytesPerSec * 0.65) + (instantSpeed * 0.35);
-                        windowBytes = 0;
-                        sampleSw.Restart();
-                    }
-
-                    double effectiveSpeed = smoothBytesPerSec > 0
-                        ? smoothBytesPerSec
-                        : (totalSw.Elapsed.TotalSeconds > 0.05 ? downloaded / totalSw.Elapsed.TotalSeconds : 0);
-
-                    string speedStr = FormatTransferSpeed(effectiveSpeed);
-                    double mbDone = downloaded / (1024.0 * 1024.0);
-
-                    if (totalBytes is > 0)
-                    {
-                        lastReportedPct = rawPct;
-                        double mbTotal = totalBytes.Value / (1024.0 * 1024.0);
-                        string etaStr = effectiveSpeed > 1024 && downloaded < totalBytes.Value
-                            ? FormatEta((totalBytes.Value - downloaded) / effectiveSpeed)
-                            : "";
-                        string etaPart = string.IsNullOrEmpty(etaStr) ? "" : $"  •  {etaStr}";
-                        string metricsLtr = $"\u2066{mbDone:F1} / {mbTotal:F1} MB ({rawPct}%)\u2069";
-                        string speedLtr = $"\u2066{speedStr}\u2069";
-                        string statusMsg = L.T(
-                            $"⬇️ جارٍ التنزيل: {metricsLtr}  •  السرعة: {speedLtr}{etaPart}",
-                            $"⬇️ Downloading: {mbDone:F1} / {mbTotal:F1} MB ({rawPct}%)  •  Speed: {speedStr}{etaPart}");
-                        progress?.Invoke(rawPct, statusMsg, speedStr);
-                    }
-                    else
-                    {
-                        string statusMsg = L.T(
-                            $"⬇️ جارٍ التنزيل: \u2066{mbDone:F1} MB\u2069  •  السرعة: \u2066{speedStr}\u2069",
-                            $"⬇️ Downloading: {mbDone:F1} MB  •  Speed: {speedStr}");
-                        progress?.Invoke(50, statusMsg, speedStr);
-                    }
+                    hashVerified = true;
+                    break;
                 }
-                totalDownloaded = downloaded;
-            }
 
-            totalSw.Stop();
-            double avgSpeed = totalSw.Elapsed.TotalSeconds > 0.05 ? totalDownloaded / totalSw.Elapsed.TotalSeconds : 0;
-            log?.Invoke(L.T(
-                $"[تم التنزيل] اكتمل تحميل \u2066{totalDownloaded / (1024.0 * 1024.0):F2} MB\u2069 في \u2066{totalSw.Elapsed.TotalSeconds:F1}s\u2069 — متوسط السرعة: \u2066{FormatTransferSpeed(avgSpeed)}\u2069.",
-                $"[Downloaded] Finished {totalDownloaded / (1024.0 * 1024.0):F2} MB in {totalSw.Elapsed.TotalSeconds:F1}s — avg speed: {FormatTransferSpeed(avgSpeed)}."));
-
-            if (!string.IsNullOrWhiteSpace(info.Sha256DownloadUrl))
-            {
                 progress?.Invoke(100, L.T("اكتمل التنزيل (100%) — جارٍ التحقق من البصمة الأمنية SHA-256...", "Download 100% — Verifying SHA-256 checksum..."), null);
                 log?.Invoke(L.T("جارٍ التحقق من بصمة SHA-256 للملف المحمّل...", "Verifying SHA-256 checksum of downloaded file..."));
-                string sums = await FastHttp.GetStringAsync(info.Sha256DownloadUrl);
-                string actualSha = ComputeSha256Lower(tempFile);
-                if (!sums.Contains(actualSha, StringComparison.OrdinalIgnoreCase))
+                string sums = await GetStringWithRetryAsync(info.Sha256DownloadUrl, 8, ct);
+                string actualSha = ComputeSha256Lower(partFile);
+                if (sums.Contains(actualSha, StringComparison.OrdinalIgnoreCase))
                 {
-                    try { File.Delete(tempFile); } catch { }
-                    log?.Invoke(L.T("[خطأ أمني] فشل التحقق من بصمة SHA-256! تم إلغاء التحديث وحذف الملف.", "[Security Error] SHA-256 verification failed! Update canceled and file deleted."));
-                    return false;
+                    hashVerified = true;
+                    log?.Invoke(L.T($"[تم] تطابقت بصمة SHA-256 بنجاح ({actualSha[..12]}...).", $"[OK] SHA-256 verified ({actualSha[..12]}...)."));
+                    break;
                 }
-                log?.Invoke(L.T($"[تم] تطابقت بصمة SHA-256 بنجاح ({actualSha[..12]}...).", $"[OK] SHA-256 verified ({actualSha[..12]}...)."));
+
+                try { if (File.Exists(partFile)) File.Delete(partFile); } catch { }
+                if (integrityTry == 1)
+                {
+                    log?.Invoke(L.T(
+                        "[تنبيه] عدم تطابق بصمة الملف المستكمَل — جارٍ إعادة تنزيل نسخة نظيفة تلقائياً...",
+                        "[Notice] Resumed file checksum mismatch — automatically retrying a clean download from 0..."));
+                    continue;
+                }
+
+                log?.Invoke(L.T("[خطأ أمني] فشل التحقق من بصمة SHA-256! تم إلغاء التحديث وحذف الملف.", "[Security Error] SHA-256 verification failed! Update canceled and file deleted."));
+                return false;
             }
+
+            if (!hashVerified) return false;
+
+            File.Move(partFile, tempFile, overwrite: true);
 
             int pid = Environment.ProcessId;
             string escTemp = tempFile.Replace("'", "''");
@@ -355,10 +623,18 @@ Remove-Item -LiteralPath $MyInvocation.MyCommand.Path -Force -ErrorAction Silent
             });
             return true;
         }
+        catch (OperationCanceledException)
+        {
+            log?.Invoke(L.T(
+                "[إيقاف مؤقت] تم إيقاف التنزيل مع حفظ الجزء المحمّل — سيُستكمل تلقائياً عند المحاولة القادمة!",
+                "[Paused] Download paused — partial progress is saved and will resume automatically next time!"));
+            return false;
+        }
         catch (Exception ex)
         {
-            try { if (File.Exists(tempFile)) File.Delete(tempFile); } catch { }
-            log?.Invoke($"[خطأ] فشل تنزيل التحديث: {ex.Message}");
+            log?.Invoke(L.T(
+                $"[خطأ] تعذّر إكمال التحديث ({ex.Message}) — الجزء المحمّل محفوظ للاستكمال عند المحاولة القادمة.",
+                $"[Error] Update download interrupted ({ex.Message}) — partial file saved for resume."));
             return false;
         }
     }
