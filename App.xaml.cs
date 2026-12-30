@@ -16,7 +16,20 @@ public partial class App : Application
     private static string ResolveVersion()
     {
         var v = typeof(App).Assembly.GetName().Version;
-        return v != null ? $"{v.Major}.{v.Minor}.{Math.Max(0, v.Build)}" : "16.0.0";
+        return v != null ? $"{v.Major}.{v.Minor}.{Math.Max(0, v.Build)}" : "17.0.0";
+    }
+
+    public static int? ParseInitialTabFromArgs(string[] args)
+    {
+        foreach (var raw in args)
+        {
+            string a = raw.Trim().ToLowerInvariant();
+            if (a is "--open-updates" or "winmax://updates" or "winmax://updates/" || a.StartsWith("winmax://updates?"))
+                return 4;
+            if (a is "--open-drivers" or "winmax://drivers" or "winmax://drivers/" || a.StartsWith("winmax://drivers?"))
+                return 5;
+        }
+        return null;
     }
 
     private async void Application_Startup(object sender, StartupEventArgs e)
@@ -154,7 +167,10 @@ public partial class App : Application
             return;
         }
 
-        var win = new MainWindow();
+        int? initialTab = ParseInitialTabFromArgs(args);
+        PeriodicUpdateCheckService.EnsureToastProtocolAndShortcutRegistered();
+
+        var win = new MainWindow(initialTab);
         MainWindow = win;
         win.Show();
     }

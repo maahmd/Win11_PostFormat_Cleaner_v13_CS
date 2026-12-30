@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO;
+using System.Net.Http;
 using System.Security;
 using System.Security.Principal;
 using System.Text;
@@ -8,6 +9,7 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
 using Win11Cleaner.Models;
+using Win11Cleaner.UI;
 
 namespace Win11Cleaner.Core;
 
@@ -30,6 +32,8 @@ public static class PackageManagerService
     private const int ErrorRebootRequired = unchecked((int)0x8A150109);
     private const int ErrorNoAppsFound = unchecked((int)0x8A150014);
     private const int ErrorUserCanceled = unchecked((int)0x800704C7);
+
+    private static readonly HttpClient StoreHttp = new() { Timeout = TimeSpan.FromSeconds(8) };
 
     [System.Runtime.InteropServices.DllImport("advapi32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
     private static extern int RegQueryInfoKey(
@@ -79,6 +83,36 @@ public static class PackageManagerService
         { "Source", "Source" }, { "SearchSource", "Source" }, { "المصدر", "Source" }
     };
 
+    private sealed record OemStoreAppEntry(string Id, string Name, string Publisher, string DescAr, string DescEn, string Keywords);
+
+    private static readonly OemStoreAppEntry[] VerifiedOemStoreApps =
+    {
+        new("9NZ98VNK5X1S", "Intel® Application Optimization", "INTEL CORP", "تحسين أداء ألعاب Intel Core من الجيل 14 وأجهزة Legion", "Optimize gaming performance on supported Intel Core CPUs", "intel apo application optimization 14700 gaming legion"),
+        new("9P8K5G2MWW6Z", "Intel® Graphics Software", "Intel® Corporation", "لوحة تحكم كرت Intel المدمج وتحديثاته", "Intel integrated graphics control panel", "intel graphics software arc igpu"),
+        new("9MZNG5HZWZ1T", "Intel® Rapid Storage Technology Application", "INTEL CORP", "إدارة أقراص NVMe و RAID من Intel", "Manage Intel NVMe / RST storage controllers", "intel rapid storage rst nvme"),
+        new("9N6F0JV38PH1", "Thunderbolt™ Control Center", "INTEL CORP", "إدارة منافذ Thunderbolt الرسمية", "Manage Thunderbolt ports and docks", "intel thunderbolt control center"),
+        new("9PCWJKS4JSN1", "Killer™ Intelligence Center", "INTEL CORP", "تحسين شبكة Wi-Fi/LAN لبطاقات Killer", "Network prioritization for Intel Killer adapters", "intel killer intelligence center wifi"),
+        new("9NF8H0H7WMLT", "NVIDIA Control Panel", "NVIDIA Corp.", "لوحة تحكم كرت NVIDIA الرسمية", "Official NVIDIA GPU Control Panel", "nvidia control panel gpu rtx"),
+        new("9P2B8MCSVPLN", "Realtek Audio Control", "Realtek Semiconductor Corp", "إعدادات الصوت والسماعات الرسمية لبطاقة Realtek", "Official Realtek HD Audio control app", "realtek audio control sound console"),
+        new("9WZDNCRFJ4MV", "Lenovo Vantage", "LENOVO INC.", "إعدادات جهاز Lenovo والتحديثات الرسمية", "Official Lenovo Vantage utility", "lenovo vantage legion"),
+        new("9PCMMNB260TX", "Lenovo Hotkeys", "LENOVO INC", "اختصارات لوحة مفاتيح Lenovo (Fn Keys)", "Lenovo Fn hotkey OSD utility", "lenovo hotkeys fn"),
+        new("9N0866FS04W8", "Dolby Access", "Dolby Laboratories", "صوت Dolby Atmos المحيطي لأجهزة Legion", "Dolby Atmos spatial audio enhancer", "dolby access atmos audio"),
+        new("9N7R5S6B0ZZH", "MyASUS", "ASUSTeK COMPUTER INC.", "تطبيق ASUS الرسمي لإدارة الجهاز", "Official ASUS system management app", "asus myasus"),
+    };
+
+    private static Version ParseAppInstallerDirVersion(string dirPath)
+    {
+        try
+        {
+            string name = Path.GetFileName(dirPath);
+            var parts = name.Split('_');
+            if (parts.Length >= 2 && Version.TryParse(parts[1], out var v))
+                return v;
+        }
+        catch { }
+        return new Version(0, 0, 0, 0);
+    }
+
     public static string ResolveWinGetPath()
     {
         try
@@ -92,7 +126,7 @@ public static class PackageManagerService
             if (Directory.Exists(winApps))
             {
                 var latest = Directory.GetDirectories(winApps, "Microsoft.DesktopAppInstaller_*_x64__8wekyb3d8bbwe")
-                    .OrderByDescending(d => d, StringComparer.OrdinalIgnoreCase)
+                    .OrderByDescending(ParseAppInstallerDirVersion)
                     .FirstOrDefault();
                 if (latest != null)
                 {
@@ -116,7 +150,8 @@ public static class PackageManagerService
         string arguments,
         int timeoutMs = 300_000,
         Action<string>? onLine = null,
-        Action<int, string?>? onProgress = null)
+        Action<int, string?>? onProgress = null,
+        bool overrideTemp = false)
     {
         string exe = ResolveWinGetPath();
         var stdOutSb = new StringBuilder();
@@ -136,9 +171,12 @@ public static class PackageManagerService
                 StandardErrorEncoding = Encoding.UTF8
             };
 
-            string wingetTemp = EnsureElevatedWinGetTempDir();
-            psi.EnvironmentVariables["TEMP"] = wingetTemp;
-            psi.EnvironmentVariables["TMP"] = wingetTemp;
+            if (overrideTemp)
+            {
+                string wingetTemp = EnsureElevatedWinGetTempDir();
+                psi.EnvironmentVariables["TEMP"] = wingetTemp;
+                psi.EnvironmentVariables["TMP"] = wingetTemp;
+            }
 
             using var proc = new Process { StartInfo = psi };
             proc.Start();
@@ -422,6 +460,7 @@ public static class PackageManagerService
                     string installLoc = k.GetValue("InstallLocation")?.ToString()?.Trim().Trim('"') ?? "";
                     string uninstallStr = k.GetValue("UninstallString")?.ToString()?.Trim() ?? "";
                     string quietUninstall = k.GetValue("QuietUninstallString")?.ToString()?.Trim() ?? "";
+                    string displayIcon = k.GetValue("DisplayIcon")?.ToString()?.Trim() ?? "";
                     double? estMb = null;
                     if (k.GetValue("EstimatedSize") is int estKb && estKb > 0)
                         estMb = Math.Round(estKb / 1024.0, 1);
@@ -442,6 +481,7 @@ public static class PackageManagerService
                         UninstallString = uninstallStr,
                         QuietUninstallString = quietUninstall,
                         UninstallRegistryKeyPath = $@"{hiveName}\{subPath}\{keyName}",
+                        DisplayIconPath = displayIcon,
                         EstimatedSizeMB = estMb,
                         InstallDate = installDate
                     });
@@ -529,7 +569,7 @@ public static class PackageManagerService
         var set = LoadLocalIgnoredIds();
         try
         {
-            var r = await RunWinGetStreamingAsync("pin list --accept-source-agreements", 25_000);
+            var r = await RunWinGetStreamingAsync("pin list --accept-source-agreements --disable-interactivity", 25_000);
             if (r.ExitCode == 0)
             {
                 foreach (var row in ParseWinGetTable(r.StdOut, expectAvailableCol: false))
@@ -553,15 +593,36 @@ public static class PackageManagerService
         SaveLocalIgnoredIds(ignored);
 
         string args = pin
-            ? $"pin add --id \"{pkg.Id}\" --exact --blocking --accept-source-agreements"
-            : $"pin remove --id \"{pkg.Id}\" --exact --accept-source-agreements";
+            ? $"pin add --id \"{pkg.Id}\" --exact --blocking --accept-source-agreements --disable-interactivity"
+            : $"pin remove --id \"{pkg.Id}\" --exact --accept-source-agreements --disable-interactivity";
 
         var r = await RunWinGetStreamingAsync(args, 30_000);
         pkg.IsPinnedOrIgnored = pin;
         log?.Invoke(pin
-            ? L.T($"[تثبيت/تجاهل] تم تجاهل تحديثات {pkg.Name} ({pkg.Id}).", $"[Pinned] Pinned/ignored updates for {pkg.Name} ({pkg.Id}).")
-            : L.T($"[إلغاء التجاهل] تم إعادة تفعيل تحديثات {pkg.Name} ({pkg.Id}).", $"[Unpinned] Re-enabled updates for {pkg.Name} ({pkg.Id})."));
+            ? L.T($"[تثبيت/تجاهل] تم تجاهل تحديثات {pkg.Name} ({pkg.Id}) بشكل دائم.", $"[Ignored] Permanently ignored updates for {pkg.Name} ({pkg.Id}).")
+            : L.T($"[إلغاء التجاهل] تم إعادة تفعيل تحديثات {pkg.Name} ({pkg.Id}).", $"[Unignored] Re-enabled updates for {pkg.Name} ({pkg.Id})."));
         return r.ExitCode == 0 || pin;
+    }
+
+    private static async Task<string> RunWinGetUtf8FileFallbackAsync(string wingetArgs, int timeoutMs = 90_000)
+    {
+        string tempDir = EnsureElevatedWinGetTempDir();
+        string stamp = Guid.NewGuid().ToString("N")[..8];
+        string outFile = Path.Combine(tempDir, $"wg_utf8_{stamp}.txt");
+        try
+        {
+            string exe = ResolveWinGetPath();
+            string cmdArgs = $"/d /s /c \"chcp 65001 >nul & \"{exe}\" {wingetArgs} > \"{outFile}\" 2>&1\"";
+            await ProcessHelper.RunAsync("cmd.exe", cmdArgs, timeoutMs);
+            if (File.Exists(outFile))
+                return await File.ReadAllTextAsync(outFile, Encoding.UTF8);
+        }
+        catch { }
+        finally
+        {
+            try { if (File.Exists(outFile)) File.Delete(outFile); } catch { }
+        }
+        return "";
     }
 
     // ==================== FULL MERGED SCAN & UPDATES ====================
@@ -579,18 +640,18 @@ public static class PackageManagerService
         var appxDatesTask = AppxScannerService.GetAppxInstallDateMapAsync();
         var byId = new Dictionary<string, ManagedPackageItem>(StringComparer.OrdinalIgnoreCase);
 
-        // 0. Best-effort WinGet source index refresh so newly published updates (like App Installer) appear immediately
+        // 0. Best-effort WinGet source index refresh so newly published updates appear immediately
         if (refreshSources)
         {
-            try { await RunWinGetStreamingAsync("source update --accept-source-agreements", 25_000); } catch { }
+            try { await RunWinGetStreamingAsync("source update --accept-source-agreements --disable-interactivity", 25_000); } catch { }
         }
 
-        // 1. Structured JSON via winget export (100% immune to Arabic/localized column widths)
+        // 1. Structured JSON via winget export (100% immune to Arabic/localized column widths and 120-col truncation)
         string exportPath = Path.Combine(EnsureElevatedWinGetTempDir(), $"export_{Guid.NewGuid():N}.json");
         try
         {
             var expRes = await RunWinGetStreamingAsync(
-                $"export -o \"{exportPath}\" --include-versions --accept-source-agreements",
+                $"export -o \"{exportPath}\" --include-versions --accept-source-agreements --disable-interactivity",
                 90_000);
             if (File.Exists(exportPath))
             {
@@ -621,96 +682,127 @@ public static class PackageManagerService
         }
 
         // 2. winget list (adds friendly names & Store packages not returned by export)
-        var listRes = await RunWinGetStreamingAsync("list --accept-source-agreements", 90_000);
+        var listRes = await RunWinGetStreamingAsync("list --accept-source-agreements --disable-interactivity", 90_000);
         if (!string.IsNullOrWhiteSpace(listRes.StdOut))
         {
             foreach (var row in ParseWinGetTable(listRes.StdOut, expectAvailableCol: false))
             {
-                if (string.IsNullOrWhiteSpace(row.Id)) continue;
+                string cleanId = TrimTruncationEllipsis(row.Id);
+                if (string.IsNullOrWhiteSpace(cleanId)) continue;
                 string src = NormalizeSource(row.Source);
                 if (string.IsNullOrWhiteSpace(row.Source))
                 {
-                    if (!byId.ContainsKey(row.Id)) continue;
-                    src = byId[row.Id].Source;
+                    if (!byId.ContainsKey(cleanId)) continue;
+                    src = byId[cleanId].Source;
                 }
 
-                if (!byId.TryGetValue(row.Id, out var existing))
+                if (!byId.TryGetValue(cleanId, out var existing))
                 {
-                    byId[row.Id] = new ManagedPackageItem
+                    existing = FindByTruncatedIdOrName(byId, row.Id, row.Name);
+                }
+
+                if (existing == null)
+                {
+                    byId[cleanId] = new ManagedPackageItem
                     {
-                        Id = row.Id,
-                        Name = string.IsNullOrWhiteSpace(row.Name) ? row.Id : row.Name,
+                        Id = cleanId,
+                        Name = string.IsNullOrWhiteSpace(row.Name) ? cleanId : TrimTruncationEllipsis(row.Name),
                         InstalledVersion = row.Version,
                         Source = src,
                         IsStoreApp = src == "msstore",
-                        IsPinnedOrIgnored = pinnedIds.Contains(row.Id)
+                        IsPinnedOrIgnored = pinnedIds.Contains(cleanId)
                     };
                 }
                 else
                 {
                     if (!string.IsNullOrWhiteSpace(row.Name) && !row.Name.Equals(row.Id, StringComparison.OrdinalIgnoreCase))
-                        existing.Name = row.Name;
+                        existing.Name = TrimTruncationEllipsis(row.Name);
                     if (string.IsNullOrWhiteSpace(existing.InstalledVersion))
                         existing.InstalledVersion = row.Version;
                 }
             }
         }
 
-        // 3. Multi-source update detection: merge BOTH `winget upgrade --include-unknown` AND `winget list --upgrade-available --include-unknown`
-        //    plus an explicit probe for `Microsoft.AppInstaller` (so UniGetUI-visible Store/MSIX updates are NEVER missed!)
-        void MergeUpgradeRows(string rawOutput)
+        // 3. Multi-source update detection with 120-col ellipsis resolution & UTF-8 cmd fallback
+        int MergeUpgradeRows(string rawOutput)
         {
-            if (string.IsNullOrWhiteSpace(rawOutput)) return;
+            int added = 0;
+            if (string.IsNullOrWhiteSpace(rawOutput)) return 0;
             foreach (var row in ParseWinGetTable(rawOutput, expectAvailableCol: true))
             {
-                if (string.IsNullOrWhiteSpace(row.Id) || string.IsNullOrWhiteSpace(row.Available)) continue;
-                string src = NormalizeSource(row.Source);
-                if (src == "local") src = GuessSourceFromId(row.Id);
+                string cleanId = TrimTruncationEllipsis(row.Id);
+                if (string.IsNullOrWhiteSpace(cleanId) || string.IsNullOrWhiteSpace(row.Available)) continue;
 
-                if (!byId.TryGetValue(row.Id, out var item))
+                string src = NormalizeSource(row.Source);
+                if (src == "local") src = GuessSourceFromId(cleanId);
+
+                var item = byId.TryGetValue(cleanId, out var exact)
+                    ? exact
+                    : FindByTruncatedIdOrName(byId, row.Id, row.Name);
+
+                if (item == null)
                 {
                     item = new ManagedPackageItem
                     {
-                        Id = row.Id,
-                        Name = string.IsNullOrWhiteSpace(row.Name) ? row.Id : row.Name,
+                        Id = cleanId,
+                        Name = string.IsNullOrWhiteSpace(row.Name) ? cleanId : TrimTruncationEllipsis(row.Name),
                         InstalledVersion = row.Version,
                         Source = src,
                         IsStoreApp = src == "msstore",
-                        IsPinnedOrIgnored = pinnedIds.Contains(row.Id)
+                        IsPinnedOrIgnored = pinnedIds.Contains(cleanId)
                     };
-                    byId[row.Id] = item;
+                    byId[cleanId] = item;
                 }
                 else if (!string.IsNullOrWhiteSpace(row.Name) &&
                          (string.IsNullOrWhiteSpace(item.Name) || item.Name.Equals(item.Id, StringComparison.OrdinalIgnoreCase)))
                 {
-                    item.Name = row.Name;
+                    item.Name = TrimTruncationEllipsis(row.Name);
                 }
 
+                bool wasUpdated = item.HasUpdate;
                 item.AvailableVersion = row.Available;
-                item.HasUpdate = !item.IsPinnedOrIgnored;
+                item.HasUpdate = true;
+                if (pinnedIds.Contains(item.Id))
+                    item.IsPinnedOrIgnored = true;
                 if (!string.IsNullOrWhiteSpace(row.Version) && string.IsNullOrWhiteSpace(item.InstalledVersion))
                     item.InstalledVersion = row.Version;
+                if (!wasUpdated) added++;
             }
+            return added;
         }
 
-        var updRes = await RunWinGetStreamingAsync("upgrade --include-unknown --accept-source-agreements", 90_000);
-        MergeUpgradeRows(updRes.StdOut);
+        const string upgradeArgs = "upgrade --include-unknown --accept-source-agreements --disable-interactivity";
+        var updRes = await RunWinGetStreamingAsync(upgradeArgs, 90_000);
+        int foundFromUpgrade = MergeUpgradeRows(updRes.StdOut);
 
-        var listUpdRes = await RunWinGetStreamingAsync("list --upgrade-available --include-unknown --accept-source-agreements", 90_000);
-        MergeUpgradeRows(listUpdRes.StdOut);
+        var listUpdRes = await RunWinGetStreamingAsync("list --upgrade-available --include-unknown --accept-source-agreements --disable-interactivity", 90_000);
+        int foundFromList = MergeUpgradeRows(listUpdRes.StdOut);
+
+        // Fallback A: UTF-8 cmd.exe file redirect if direct pipe returned 0 updates while apps exist
+        if (foundFromUpgrade == 0 && foundFromList == 0 && byId.Count > 0)
+        {
+            string fallbackOut = await RunWinGetUtf8FileFallbackAsync(upgradeArgs, 90_000);
+            int fbCount = MergeUpgradeRows(fallbackOut);
+            if (fbCount > 0)
+            {
+                log?.Invoke(L.T(
+                    $"[WinGet] تم رصد {fbCount} تحديث متاح عبر القراءة الاحتياطية.",
+                    $"[WinGet] Detected {fbCount} update(s) via UTF-8 fallback parser."));
+            }
+        }
 
         // Explicit probe for Microsoft.AppInstaller if not already flagged
         if (!byId.Values.Any(p => p.Id.Equals("Microsoft.AppInstaller", StringComparison.OrdinalIgnoreCase) && p.HasUpdate))
         {
             var appInstRes = await RunWinGetStreamingAsync(
-                "list --id Microsoft.AppInstaller --exact --upgrade-available --accept-source-agreements",
+                "list --id Microsoft.AppInstaller --exact --upgrade-available --include-unknown --accept-source-agreements --disable-interactivity",
                 30_000);
             MergeUpgradeRows(appInstRes.StdOut);
         }
 
         int updatesCount = byId.Values.Count(p => p.HasUpdate && !p.IsPinnedOrIgnored);
 
-        // 4. Enrich WinGet items with Registry ARP metadata (InstallLocation, Publisher, UninstallString, Size, InstallDate)
+        // 4. Enrich WinGet items with Registry ARP metadata (InstallLocation, Publisher, UninstallString, DisplayIcon, Size, InstallDate)
         var merged = byId.Values.ToList();
         var matchedArp = new HashSet<ManagedPackageItem>();
         foreach (var pkg in merged)
@@ -724,6 +816,8 @@ public static class PackageManagerService
                 pkg.UninstallString = match.UninstallString;
                 pkg.QuietUninstallString = match.QuietUninstallString;
                 pkg.UninstallRegistryKeyPath = match.UninstallRegistryKeyPath;
+                if (string.IsNullOrWhiteSpace(pkg.DisplayIconPath))
+                    pkg.DisplayIconPath = match.DisplayIconPath;
                 pkg.EstimatedSizeMB = match.EstimatedSizeMB;
                 pkg.InstallDate ??= match.InstallDate;
                 if (string.IsNullOrWhiteSpace(pkg.Name) || pkg.Name.Equals(pkg.Id, StringComparison.OrdinalIgnoreCase))
@@ -761,6 +855,17 @@ public static class PackageManagerService
                 merged.Add(arp);
         }
 
+        // 7. Resolve small frozen WPF app icon for EVERY row (runs fast via SHGetFileInfo + cache)
+        foreach (var pkg in merged)
+        {
+            pkg.AppIcon = AppIconExtractor.ResolveIconForPackage(
+                pkg.Id,
+                pkg.DisplayIconPath,
+                pkg.InstallLocation,
+                pkg.UninstallString,
+                pkg.Source);
+        }
+
         // Default order: newest installed first, then alphabetical name
         var ordered = merged
             .OrderByDescending(p => p.InstallDateSortKey)
@@ -780,6 +885,47 @@ public static class PackageManagerService
             $"[تم] تم فحص {ordered.Count} برنامجاً ({byId.Count} عبر WinGet/Store) — التحديثات المتاحة: {updatesCount}.",
             $"[Done] Scanned {ordered.Count} app(s) ({byId.Count} via WinGet/Store) — Available updates: {updatesCount}."));
         return ordered;
+    }
+
+    private static string TrimTruncationEllipsis(string s)
+    {
+        if (string.IsNullOrWhiteSpace(s)) return "";
+        string t = s.Trim();
+        if (t.EndsWith('…')) t = t.TrimEnd('…').Trim();
+        if (t.EndsWith("...", StringComparison.Ordinal)) t = t[..^3].Trim();
+        return t;
+    }
+
+    private static ManagedPackageItem? FindByTruncatedIdOrName(
+        Dictionary<string, ManagedPackageItem> byId,
+        string rawId,
+        string rawName)
+    {
+        bool idTruncated = rawId.EndsWith('…') || rawId.EndsWith("...", StringComparison.Ordinal);
+        string cleanId = TrimTruncationEllipsis(rawId);
+        if (cleanId.Length >= 8)
+        {
+            var matchByPrefix = byId.Values.FirstOrDefault(p =>
+                p.Id.StartsWith(cleanId, StringComparison.OrdinalIgnoreCase));
+            if (matchByPrefix != null && (idTruncated || cleanId.Length >= 18))
+                return matchByPrefix;
+        }
+
+        string cleanName = TrimTruncationEllipsis(rawName);
+        if (cleanName.Length >= 3)
+        {
+            var exactName = byId.Values.FirstOrDefault(p =>
+                p.Name.Equals(cleanName, StringComparison.OrdinalIgnoreCase));
+            if (exactName != null) return exactName;
+
+            if (rawName.EndsWith('…') || rawName.EndsWith("...", StringComparison.Ordinal))
+            {
+                var prefName = byId.Values.FirstOrDefault(p =>
+                    p.Name.StartsWith(cleanName, StringComparison.OrdinalIgnoreCase));
+                if (prefName != null) return prefName;
+            }
+        }
+        return null;
     }
 
     private static ManagedPackageItem? FindBestArpMatch(
@@ -844,31 +990,172 @@ public static class PackageManagerService
         string clean = (query ?? "").Trim().Replace("\"", "");
         if (clean.Length < 2) return new List<ManagedPackageItem>();
 
-        log?.Invoke(L.T($"جارٍ البحث في كتالوج WinGet + Microsoft Store عن: {clean} ...",
-                        $"Searching WinGet + Microsoft Store catalog for: {clean} ..."));
-        var r = await RunWinGetStreamingAsync($"search --query \"{clean}\" --count 80 --accept-source-agreements", 60_000);
-        var rows = ParseWinGetTable(r.StdOut, expectAvailableCol: false);
+        log?.Invoke(L.T($"جارٍ البحث في WinGet ومتجر Microsoft عن: {clean} ...",
+                        $"Searching WinGet + Microsoft Store for: {clean} ..."));
 
-        var items = rows
-            .Where(x => !string.IsNullOrWhiteSpace(x.Id))
-            .Take(80)
-            .Select(x =>
-            {
-                string src = NormalizeSource(x.Source);
-                if (src == "local") src = GuessSourceFromId(x.Id);
-                return new ManagedPackageItem
-                {
-                    Id = x.Id,
-                    Name = string.IsNullOrWhiteSpace(x.Name) ? x.Id : x.Name,
-                    InstalledVersion = x.Version,
-                    Source = src,
-                    IsStoreApp = src == "msstore"
-                };
-            })
+        var results = new List<ManagedPackageItem>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        void AddUnique(ManagedPackageItem item)
+        {
+            if (string.IsNullOrWhiteSpace(item.Id)) return;
+            if (!seen.Add(item.Id)) return;
+            item.AppIcon ??= AppIconExtractor.GetDefaultIcon(item.Source);
+            results.Add(item);
+        }
+
+        // 1. Direct Microsoft Store URL or Product ID lookup (handles hidden OEM HSA apps like 9NZ98VNK5X1S)
+        string? directStoreId = ExtractStoreProductId(clean);
+        var oemMatches = VerifiedOemStoreApps.Where(o =>
+            o.Id.Equals(directStoreId ?? "", StringComparison.OrdinalIgnoreCase) ||
+            o.Name.Contains(clean, StringComparison.OrdinalIgnoreCase) ||
+            o.Keywords.Contains(clean, StringComparison.OrdinalIgnoreCase) ||
+            clean.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                 .All(tok => tok.Length >= 2 && (o.Name.Contains(tok, StringComparison.OrdinalIgnoreCase) ||
+                                                  o.Keywords.Contains(tok, StringComparison.OrdinalIgnoreCase))))
             .ToList();
 
-        log?.Invoke(L.T($"[نتائج البحث] تم العثور على {items.Count} نتيجة.", $"[Search] Found {items.Count} result(s)."));
-        return items;
+        foreach (var oem in oemMatches)
+        {
+            AddUnique(new ManagedPackageItem
+            {
+                Id = oem.Id,
+                Name = oem.Name,
+                Publisher = oem.Publisher,
+                Source = "msstore",
+                IsStoreApp = true,
+                InstalledVersion = L.T("متجر Microsoft (OEM)", "Microsoft Store (OEM)")
+            });
+        }
+
+        // 2. Run WinGet search + Live Microsoft Store Web API search + optional PDP lookup in parallel
+        var wingetTask = RunWinGetStreamingAsync(
+            $"search --query \"{clean}\" --source winget --count 40 --accept-source-agreements --disable-interactivity",
+            45_000);
+        var storeApiTask = SearchMicrosoftStoreWebApiAsync(clean);
+        var pdpTask = !string.IsNullOrWhiteSpace(directStoreId)
+            ? FetchStorePdpItemAsync(directStoreId)
+            : Task.FromResult<ManagedPackageItem?>(null);
+
+        await Task.WhenAll(wingetTask, storeApiTask, pdpTask);
+
+        if (pdpTask.Result != null)
+            AddUnique(pdpTask.Result);
+
+        foreach (var st in storeApiTask.Result)
+            AddUnique(st);
+
+        var r = wingetTask.Result;
+        foreach (var x in ParseWinGetTable(r.StdOut, expectAvailableCol: false).Take(50))
+        {
+            string cleanId = TrimTruncationEllipsis(x.Id);
+            if (string.IsNullOrWhiteSpace(cleanId)) continue;
+            string src = NormalizeSource(x.Source);
+            if (src == "local") src = GuessSourceFromId(cleanId);
+            AddUnique(new ManagedPackageItem
+            {
+                Id = cleanId,
+                Name = string.IsNullOrWhiteSpace(x.Name) ? cleanId : TrimTruncationEllipsis(x.Name),
+                InstalledVersion = x.Version,
+                Source = src,
+                IsStoreApp = src == "msstore"
+            });
+        }
+
+        // Fire background Store icon loads (non-blocking)
+        foreach (var item in results.Where(i => !string.IsNullOrWhiteSpace(i.RemoteIconUrl)).Take(25))
+            _ = AppIconExtractor.LoadRemoteIconAsync(item);
+
+        log?.Invoke(L.T($"[نتائج البحث] تم العثور على {results.Count} نتيجة.", $"[Search] Found {results.Count} result(s)."));
+        return results;
+    }
+
+    private static string? ExtractStoreProductId(string input)
+    {
+        var urlMatch = Regex.Match(input, @"apps\.microsoft\.com/(?:[a-z-]+/)?(?:detail|store/detail)/(?:[^/\s]+/)?([A-Za-z0-9]{12,14})", RegexOptions.IgnoreCase);
+        if (urlMatch.Success) return urlMatch.Groups[1].Value.ToUpperInvariant();
+        if (Regex.IsMatch(input.Trim(), @"^(?:9[A-Za-z0-9]{11}|XP[A-Za-z0-9]{12})$", RegexOptions.IgnoreCase))
+            return input.Trim().ToUpperInvariant();
+        return null;
+    }
+
+    private static async Task<List<ManagedPackageItem>> SearchMicrosoftStoreWebApiAsync(string query)
+    {
+        var list = new List<ManagedPackageItem>();
+        try
+        {
+            string url = $"https://apps.microsoft.com/api/products/search?gl=US&hl=en-us&query={Uri.EscapeDataString(query)}&cursor=";
+            using var resp = await StoreHttp.GetAsync(url);
+            if (!resp.IsSuccessStatusCode) return list;
+
+            string json = await resp.Content.ReadAsStringAsync();
+            var root = JsonNode.Parse(json);
+            if (root?["productsList"] is not JsonArray products) return list;
+
+            foreach (var p in products.Take(25))
+            {
+                if (p is not JsonObject obj) continue;
+                string id = obj["productId"]?.ToString() ?? "";
+                string title = obj["title"]?.ToString() ?? "";
+                if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(title)) continue;
+
+                string pub = obj["publisherName"]?.ToString() ?? "";
+                string price = obj["displayPrice"]?.ToString() ?? "";
+                if (string.IsNullOrWhiteSpace(price)) price = "MS Store";
+
+                string iconUrl = "";
+                if (obj["images"] is JsonArray imgs && imgs.Count > 0)
+                    iconUrl = imgs[0]?["url"]?.ToString() ?? "";
+
+                list.Add(new ManagedPackageItem
+                {
+                    Id = id,
+                    Name = title,
+                    Publisher = pub,
+                    InstalledVersion = price,
+                    Source = "msstore",
+                    IsStoreApp = true,
+                    RemoteIconUrl = iconUrl,
+                    AppIcon = AppIconExtractor.GetDefaultIcon("msstore")
+                });
+            }
+        }
+        catch { }
+        return list;
+    }
+
+    private static async Task<ManagedPackageItem?> FetchStorePdpItemAsync(string productId)
+    {
+        try
+        {
+            string url = $"https://apps.microsoft.com/api/pages/pdp?productId={Uri.EscapeDataString(productId)}&gl=US&hl=en-us";
+            using var resp = await StoreHttp.GetAsync(url);
+            if (!resp.IsSuccessStatusCode) return null;
+
+            string json = await resp.Content.ReadAsStringAsync();
+            var root = JsonNode.Parse(json);
+            var prod = root?["product"] ?? root;
+            string title = prod?["title"]?.ToString() ?? "";
+            if (string.IsNullOrWhiteSpace(title)) return null;
+
+            string pub = prod?["publisherName"]?.ToString() ?? "";
+            string iconUrl = prod?["iconUrl"]?.ToString() ?? "";
+            return new ManagedPackageItem
+            {
+                Id = productId.ToUpperInvariant(),
+                Name = title,
+                Publisher = pub,
+                InstalledVersion = L.T("متجر Microsoft", "Microsoft Store"),
+                Source = "msstore",
+                IsStoreApp = true,
+                RemoteIconUrl = iconUrl,
+                AppIcon = AppIconExtractor.GetDefaultIcon("msstore")
+            };
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     public static async Task<(bool Ok, bool NeedsReboot, int ExitCode)> InstallOrUpdatePackageAsync(
@@ -882,7 +1169,9 @@ public static class PackageManagerService
             return (false, false, -1);
 
         string verb = isUpgrade ? "upgrade" : "install";
-        string srcArg = pkg.Source is "winget" or "msstore" ? $"--source {pkg.Source}" : "";
+        bool looksLikeStoreId = pkg.Source.Equals("msstore", StringComparison.OrdinalIgnoreCase)
+            || Regex.IsMatch(pkg.Id, @"^(?:9[A-Z0-9]{11}|XP[A-Z0-9]{12})$", RegexOptions.IgnoreCase);
+        string srcArg = pkg.Source is "winget" or "msstore" ? $"--source {pkg.Source}" : (looksLikeStoreId ? "--source msstore" : "");
         string modeArg = interactive ? "--interactive" : "--silent --disable-interactivity";
         string args = $"{verb} --id \"{pkg.Id}\" --exact {srcArg} {modeArg} --accept-source-agreements --accept-package-agreements";
 
@@ -890,7 +1179,7 @@ public static class PackageManagerService
             $"[{verb.ToUpperInvariant()}] {pkg.Name} ({pkg.Id}) ...",
             $"[{verb.ToUpperInvariant()}] {pkg.Name} ({pkg.Id}) ..."));
 
-        var res = await RunWinGetStreamingAsync(args, 420_000, onLine: log, onProgress: onProgress);
+        var res = await RunWinGetStreamingAsync(args, 420_000, onLine: log, onProgress: onProgress, overrideTemp: true);
 
         // Critical elevated-admin fix discovered in UniGetUI: retry per-user apps (0x8A15007D) or AppInstaller (0x800704C7) non-elevated
         if (res.ExitCode == ErrorPerUserElevatedNotSupported ||
@@ -931,6 +1220,22 @@ public static class PackageManagerService
         {
             log?.Invoke(L.T($"[تم] اكتملت العملية بنجاح: {pkg.Name}", $"[Done] Succeeded: {pkg.Name}"));
             return (true, false, res.ExitCode);
+        }
+
+        // Hidden/hardware-gated OEM Microsoft Store apps (e.g. Intel® Application Optimization 9NZ98VNK5X1S)
+        // return DataNotFound (0x8A150014) in WinGet CLI; launch native Microsoft Store mini-installer popup directly!
+        if (!isUpgrade && looksLikeStoreId)
+        {
+            try
+            {
+                string storeUri = $"ms-windows-store://pdp/?ProductId={pkg.Id}&mode=mini";
+                ProcessHelper.LaunchDetached(storeUri);
+                log?.Invoke(L.T(
+                    $"[متجر Microsoft] تم فتح نافذة التثبيت المباشر للتطبيق: {pkg.Name} ({pkg.Id}).",
+                    $"[Microsoft Store] Opened direct Store mini-installer for: {pkg.Name} ({pkg.Id})."));
+                return (true, false, 0);
+            }
+            catch { }
         }
 
         log?.Invoke(L.T($"[تنبيه] فشلت العملية لـ {pkg.Name} (رمز: 0x{res.ExitCode:X8}).",
@@ -1181,8 +1486,14 @@ public static class PackageManagerService
     private static bool IsPlausiblePackageId(string id)
     {
         if (string.IsNullOrWhiteSpace(id) || id.Length < 4 || id.Contains(' ')) return false;
-        if (id.All(c => c is '-' or '=' or '.' or '_')) return false;
-        return id.Contains('.') || Regex.IsMatch(id, @"^[A-Z0-9]{12}$");
+        if (id.All(c => c is '-' or '=' or '.' or '_' or '…')) return false;
+        string cleaned = TrimTruncationEllipsis(id);
+        if (cleaned.Length < 4) return false;
+        return cleaned.Contains('.') ||
+               cleaned.Contains('-') ||
+               cleaned.Contains('_') ||
+               Regex.IsMatch(cleaned, @"^[A-Z0-9]{12,14}$", RegexOptions.IgnoreCase) ||
+               (id.EndsWith('…') && cleaned.Length >= 8);
     }
 
     private static string NormalizeSource(string? src)
@@ -1194,7 +1505,7 @@ public static class PackageManagerService
     }
 
     private static string GuessSourceFromId(string id) =>
-        Regex.IsMatch(id ?? "", @"^[A-Z0-9]{12}$") ? "msstore" : "winget";
+        Regex.IsMatch(id ?? "", @"^(?:9[A-Z0-9]{11}|XP[A-Z0-9]{12})$", RegexOptions.IgnoreCase) ? "msstore" : "winget";
 
     // ==================== .UBUNDLE & WINGET JSON IMPORT / EXPORT ====================
 
@@ -1409,43 +1720,121 @@ public static class PackageManagerService
 
         return new List<StarterPackAppItem>
         {
-            // Browsers
+            // 1. المتصفحات (Browsers)
             App("Brave.Brave", "winget", "Brave Browser", "المتصفحات", "Browsers", "متصفح سريع ومانع إعلانات مدمج", "Fast privacy browser with built-in ad blocker", true),
-            App("Mozilla.Firefox", "winget", "Mozilla Firefox", "المتصفحات", "Browsers", "متصفح مفتوح المصدر ومستقل", "Open-source independent web browser"),
             App("Google.Chrome", "winget", "Google Chrome", "المتصفحات", "Browsers", "متصفح جوجل الرسمي", "Official Google Chrome browser"),
+            App("Mozilla.Firefox", "winget", "Mozilla Firefox", "المتصفحات", "Browsers", "متصفح مفتوح المصدر ومستقل", "Open-source independent web browser"),
+            App("LibreWolf.LibreWolf", "winget", "LibreWolf", "المتصفحات", "Browsers", "نسخة Firefox مركّزة على الخصوصية القصوى", "Privacy-hardened Firefox fork"),
+            App("Vivaldi.Vivaldi", "winget", "Vivaldi", "المتصفحات", "Browsers", "متصفح غني بالتخصيص والتبويبات", "Highly customizable power-user browser"),
+            App("TorProject.TorBrowser", "winget", "Tor Browser", "المتصفحات", "Browsers", "متصفح الخصوصية والشبكة المجهولة", "Anonymous privacy browser"),
+            App("Microsoft.EdgeWebView2Runtime", "winget", "Edge WebView2 Runtime", "المتصفحات", "Browsers", "مكوّن أساسي لعرض واجهات تطبيقات ويندوز", "Essential web runtime for Windows apps"),
 
-            // Essentials & Archivers
-            App("7zip.7zip", "winget", "7-Zip", "الأساسيات والضغط", "Essentials", "أقوى أداة مجانية لفك وضغط الملفات", "Lightweight open-source file archiver", true),
-            App("voidtools.Everything", "winget", "Everything Search", "الأساسيات والضغط", "Essentials", "بحث فوري بجزء من الثانية بملفات الكمبيوتر", "Instant filename search engine", true),
-            App("Microsoft.PowerToys", "winget", "Microsoft PowerToys", "الأساسيات والضغط", "Essentials", "حزمة أدوات مايكروسوفت الاحترافية", "Official Microsoft power-user utilities"),
-            App("AntibodySoftware.WizTree", "winget", "WizTree", "الأساسيات والضغط", "Essentials", "تحليل أسرع لمساحة القرص والمجلدات الكبيرة", "Ultra-fast disk space analyzer", true),
-            App("SumatraPDF.SumatraPDF", "winget", "SumatraPDF", "الأساسيات والضغط", "Essentials", "قارئ PDF خفيف وسريع جداً", "Ultra-lightweight fast PDF reader"),
-            App("Notepad++.Notepad++", "winget", "Notepad++", "الأساسيات والضغط", "Essentials", "محرر نصوص وأكواد سريع", "Fast text & code editor"),
-            App("Bitwarden.Bitwarden", "winget", "Bitwarden", "الأساسيات والضغط", "Essentials", "مدير كلمات مرور مفتوح المصدر وآمن", "Open-source password manager"),
-            App("ShareX.ShareX", "winget", "ShareX", "الأساسيات والضغط", "Essentials", "التقاط شاشة وتصوير احترافي بدون إعلانات", "Advanced screenshot & capture tool"),
-            App("Microsoft.VCRedist.2015+.x64", "winget", "VC++ 2015–2022 (x64)", "الأساسيات والضغط", "Essentials", "مكتبات أساسية لتشغيل الألعاب والبرامج", "Essential gaming & app runtime", true),
-            App("Microsoft.VCRedist.2015+.x86", "winget", "VC++ 2015–2022 (x86)", "الأساسيات والضغط", "Essentials", "مكتبات 32-بت للألعاب والبرامج", "Essential 32-bit gaming runtime", true),
+            // 2. الضغط والملفات (Compression & Files)
+            App("7zip.7zip", "winget", "7-Zip", "الضغط والملفات", "Compression & Files", "أقوى أداة مجانية لفك وضغط الملفات", "Lightweight open-source file archiver", true),
+            App("M2Team.NanaZip", "winget", "NanaZip", "الضغط والملفات", "Compression & Files", "7-Zip بواجهة ويندوز 11 الحديثة والقائمة الجديدة", "Modern Win11 fork of 7-Zip"),
+            App("voidtools.Everything", "winget", "Everything Search", "الضغط والملفات", "Compression & Files", "بحث فوري بجزء من الثانية بملفات الكمبيوتر", "Instant filename search engine", true),
+            App("AntibodySoftware.WizTree", "winget", "WizTree", "الضغط والملفات", "Compression & Files", "تحليل أسرع لمساحة القرص والمجلدات الكبيرة", "Ultra-fast disk space analyzer", true),
+            App("CodeSector.TeraCopy", "winget", "TeraCopy", "الضغط والملفات", "Compression & Files", "نسخ ونقل ملفات أسرع مع تحقق من السلامة", "Faster verified file copy utility"),
+            App("Rufus.Rufus", "winget", "Rufus", "الضغط والملفات", "Compression & Files", "حرق ملفات ISO على الفلاشة", "Bootable USB creator"),
+            App("Ventoy.Ventoy", "winget", "Ventoy", "الضغط والملفات", "Compression & Files", "إنشاء فلاشة إقلاع متعددة الأنظمة", "Multi-boot ISO USB creator"),
+            App("LocalSend.LocalSend", "winget", "LocalSend", "الضغط والملفات", "Compression & Files", "مشاركة ملفات سريعة بين الموبايل والكمبيوتر عبر Wi-Fi", "Open-source AirDrop alternative over LAN"),
 
-            // Media
-            App("VideoLAN.VLC", "winget", "VLC Media Player", "الوسائط", "Media", "مشغّل جميع صيغ الفيديو والصوت", "Universal media player", true),
-            App("clsid2.mpc-hc", "winget", "MPC-HC", "الوسائط", "Media", "مشغل فيديو خفيف وداعم لـ HDR", "Lightweight HDR-ready video player"),
-            App("OBSProject.OBSStudio", "winget", "OBS Studio", "الوسائط", "Media", "تسجيل الشاشة والبث المباشر", "Screen recording & streaming"),
-            App("Spotify.Spotify", "winget", "Spotify", "الوسائط", "Media", "تطبيق تشغيل الموسيقى", "Music streaming desktop app"),
+            // 3. الميديا والصوت (Media & Audio)
+            App("VideoLAN.VLC", "winget", "VLC Media Player", "الميديا والصوت", "Media & Audio", "مشغّل جميع صيغ الفيديو والصوت", "Universal media player", true),
+            App("Daum.PotPlayer", "winget", "PotPlayer", "الميديا والصوت", "Media & Audio", "مشغل فيديو متقدم بدعم HDR وسلاسة عالية", "Feature-rich HDR video player"),
+            App("clsid2.mpc-hc", "winget", "MPC-HC", "الميديا والصوت", "Media & Audio", "مشغل فيديو خفيف وداعم لـ HDR", "Lightweight HDR-ready video player"),
+            App("HandBrake.HandBrake", "winget", "HandBrake", "الميديا والصوت", "Media & Audio", "تحويل وضغط ملفات الفيديو مجاناً", "Open-source video transcoder"),
+            App("OBSProject.OBSStudio", "winget", "OBS Studio", "الميديا والصوت", "Media & Audio", "تسجيل الشاشة والبث المباشر", "Screen recording & streaming"),
+            App("Audacity.Audacity", "winget", "Audacity", "الميديا والصوت", "Media & Audio", "محرر صوتيات مجاني ومفتوح المصدر", "Free open-source audio editor"),
+            App("Spotify.Spotify", "winget", "Spotify", "الميديا والصوت", "Media & Audio", "تطبيق تشغيل الموسيقى", "Music streaming desktop app"),
+            App("FxSound.FxSound", "winget", "FxSound", "الميديا والصوت", "Media & Audio", "تحسين ورفع جودة الصوت ومعادل EQ مجاني", "Free audio booster & equalizer"),
+            App("CodecGuide.K-LiteCodecPack.Mega", "winget", "K-Lite Mega Codec Pack", "الميديا والصوت", "Media & Audio", "حزمة ترميز شاملة لكل صيغ الفيديو والصوت", "Complete audio/video codec pack"),
+            App("ShareX.ShareX", "winget", "ShareX", "الميديا والصوت", "Media & Audio", "التقاط شاشة وتصوير احترافي بدون إعلانات", "Advanced screenshot & capture tool"),
+            App("FastStone.Viewer", "winget", "FastStone Image Viewer", "الميديا والصوت", "Media & Audio", "مستعرض صور سريع وخفيف مع تعديل بسيط", "Fast lightweight image viewer"),
 
-            // Gaming & Social
-            App("Valve.Steam", "winget", "Steam", "الألعاب والتواصل", "Gaming & Social", "منصة الألعاب الأولى", "Primary PC gaming launcher", true),
-            App("EpicGames.EpicGamesLauncher", "winget", "Epic Games Launcher", "الألعاب والتواصل", "Gaming & Social", "متجر وألعاب Epic", "Epic Games Store launcher"),
-            App("Discord.Discord", "winget", "Discord", "الألعاب والتواصل", "Gaming & Social", "تواصل صوتي وكتابي للألعاب", "Gaming voice & chat app"),
-            App("Telegram.TelegramDesktop", "winget", "Telegram Desktop", "الألعاب والتواصل", "Gaming & Social", "تطبيق تيليغرام الرسمي لسطح المكتب", "Official Telegram desktop client"),
-            App("9NKSQGP7F2NH", "msstore", "WhatsApp (MS Store)", "الألعاب والتواصل", "Gaming & Social", "تطبيق واتساب الرسمي من متجر مايكروسوفت", "Official WhatsApp from Microsoft Store"),
+            // 4. المحادثة والتواصل (Communication)
+            App("Discord.Discord", "winget", "Discord", "المحادثة والتواصل", "Communication", "تواصل صوتي وكتابي للألعاب", "Gaming voice & chat app"),
+            App("Telegram.TelegramDesktop", "winget", "Telegram Desktop", "المحادثة والتواصل", "Communication", "تطبيق تيليغرام الرسمي لسطح المكتب", "Official Telegram desktop client"),
+            App("9NKSQGP7F2NH", "msstore", "WhatsApp (MS Store)", "المحادثة والتواصل", "Communication", "تطبيق واتساب الرسمي من متجر مايكروسوفت", "Official WhatsApp from Microsoft Store"),
+            App("Zoom.Zoom", "winget", "Zoom Workplace", "المحادثة والتواصل", "Communication", "اجتماعات الفيديو والعمل عن بُعد", "Video conferencing client"),
+            App("Microsoft.Teams", "winget", "Microsoft Teams", "المحادثة والتواصل", "Communication", "تطبيق الاجتماعات والفرق من مايكروسوفت", "Microsoft Teams desktop app"),
+            App("Element.Element", "winget", "Element", "المحادثة والتواصل", "Communication", "محادثة مشفّرة ومفتوحة المصدر (Matrix)", "Encrypted open-source Matrix client"),
+            App("Mozilla.Thunderbird", "winget", "Mozilla Thunderbird", "المحادثة والتواصل", "Communication", "عميل بريد إلكتروني مجاني ومفتوح المصدر", "Free open-source email client"),
 
-            // Dev & System Tools
-            App("Microsoft.VisualStudioCode", "winget", "Visual Studio Code", "التطوير والنظام", "Dev & System", "محرر البرمجة الأشهر من مايكروسوفت", "Popular Microsoft code editor"),
-            App("Git.Git", "winget", "Git for Windows", "التطوير والنظام", "Dev & System", "نظام إدارة النسخ البرمجية", "Git CLI & tools"),
-            App("Microsoft.WindowsTerminal", "winget", "Windows Terminal", "التطوير والنظام", "Dev & System", "طرفية ويندوز الحديثة", "Modern tabbed Windows Terminal"),
-            App("namazso.PawnIO", "winget", "PawnIO Signed Driver", "التطوير والنظام", "Dev & System", "تعريف موقّع لقراءة حرارة المعالج والمراوح بأمان", "Signed Defender-safe CPU/fan telemetry driver"),
-            App("Rufus.Rufus", "winget", "Rufus", "التطوير والنظام", "Dev & System", "حرق ملفات ISO على الفلاشة", "Bootable USB creator"),
-            App("RustDesk.RustDesk", "winget", "RustDesk", "التطوير والنظام", "Dev & System", "سطح مكتب بعيد مفتوح المصدر", "Open-source remote desktop")
+            // 5. الألعاب واللانشرات (Gaming & Launchers)
+            App("Valve.Steam", "winget", "Steam", "الألعاب واللانشرات", "Gaming & Launchers", "منصة الألعاب الأولى", "Primary PC gaming launcher", true),
+            App("EpicGames.EpicGamesLauncher", "winget", "Epic Games Launcher", "الألعاب واللانشرات", "Gaming & Launchers", "متجر وألعاب Epic", "Epic Games Store launcher"),
+            App("ElectronicArts.EADesktop", "winget", "EA App", "الألعاب واللانشرات", "Gaming & Launchers", "منصة ألعاب Electronic Arts الرسمية", "Official EA PC gaming launcher"),
+            App("Ubisoft.Connect", "winget", "Ubisoft Connect", "الألعاب واللانشرات", "Gaming & Launchers", "منصة ألعاب Ubisoft الرسمية", "Official Ubisoft PC launcher"),
+            App("GOG.Galaxy", "winget", "GOG Galaxy", "الألعاب واللانشرات", "Gaming & Launchers", "منصة ألعاب بدون DRM وتجميع المكتبات", "DRM-free gaming launcher"),
+            App("Blizzard.BattleNet", "winget", "Battle.net", "الألعاب واللانشرات", "Gaming & Launchers", "منصة ألعاب Blizzard و Call of Duty", "Official Blizzard launcher"),
+            App("Playnite.Playnite", "winget", "Playnite", "الألعاب واللانشرات", "Gaming & Launchers", "مجمّع ألعاب موحّد مفتوح المصدر", "Unified open-source game library"),
+            App("HeroicGamesLauncher.HeroicGamesLauncher", "winget", "Heroic Games Launcher", "الألعاب واللانشرات", "Gaming & Launchers", "لانشر خفيف مفتوح المصدر لـ Epic و GOG", "Open-source Epic/GOG launcher"),
+            App("Guru3D.Afterburner", "winget", "MSI Afterburner", "الألعاب واللانشرات", "Gaming & Launchers", "مراقبة الأداء وضبط كرت الشاشة", "GPU monitoring & overclocking utility"),
+            App("Guru3D.RTSS", "winget", "RivaTuner (RTSS)", "الألعاب واللانشرات", "Gaming & Launchers", "عداد FPS دقيق داخل الألعاب وتثبيت الإطارات", "In-game FPS limiter & OSD"),
+            App("CXWorld.CapFrameX", "winget", "CapFrameX", "الألعاب واللانشرات", "Gaming & Launchers", "تحليل دقيق لإطارات الألعاب و 1% Low", "Accurate frame-time & 1% Low analyzer"),
+
+            // 6. تطبيقات المتجر والشركات المصنّعة (Store & OEM Hardware)
+            App("9NZ98VNK5X1S", "msstore", "Intel® Application Optimization", "تطبيقات المتجر والعتاد", "Store & OEM Hardware", "تحسين أداء ألعاب معالجات Intel الجيل 14 (APO)", "Intel APO gaming optimization (official Store)"),
+            App("9P8K5G2MWW6Z", "msstore", "Intel® Graphics Software", "تطبيقات المتجر والعتاد", "Store & OEM Hardware", "لوحة تحكم كرت Intel المدمج الرسمية", "Official Intel integrated GPU software"),
+            App("9NF8H0H7WMLT", "msstore", "NVIDIA Control Panel", "تطبيقات المتجر والعتاد", "Store & OEM Hardware", "لوحة تحكم كرت NVIDIA الرسمية", "Official NVIDIA GPU Control Panel"),
+            App("9P2B8MCSVPLN", "msstore", "Realtek Audio Control", "تطبيقات المتجر والعتاد", "Store & OEM Hardware", "إعدادات الصوت والسماعات الرسمية لبطاقة Realtek", "Official Realtek Audio Console"),
+            App("9WZDNCRFJ4MV", "msstore", "Lenovo Vantage", "تطبيقات المتجر والعتاد", "Store & OEM Hardware", "إعدادات جهاز Lenovo والتحديثات الرسمية", "Official Lenovo Vantage app"),
+            App("9PCMMNB260TX", "msstore", "Lenovo Hotkeys", "تطبيقات المتجر والعتاد", "Store & OEM Hardware", "مؤشرات اختصارات لوحة مفاتيح Lenovo (Fn)", "Official Lenovo Fn hotkey OSD"),
+            App("9N0866FS04W8", "msstore", "Dolby Access", "تطبيقات المتجر والعتاد", "Store & OEM Hardware", "صوت Dolby Atmos المحيطي لأجهزة Legion", "Official Dolby Atmos spatial audio"),
+            App("9N6F0JV38PH1", "msstore", "Thunderbolt™ Control Center", "تطبيقات المتجر والعتاد", "Store & OEM Hardware", "إدارة منافذ Thunderbolt الرسمية", "Official Thunderbolt management app"),
+            App("9MZNG5HZWZ1T", "msstore", "Intel® Rapid Storage Technology", "تطبيقات المتجر والعتاد", "Store & OEM Hardware", "إدارة أقراص NVMe و RAID من Intel", "Official Intel RST storage app"),
+            App("BartoszCichecki.LenovoLegionToolkit", "winget", "Lenovo Legion Toolkit", "تطبيقات المتجر والعتاد", "Store & OEM Hardware", "بديل خفيف مفتوح المصدر لـ Lenovo Vantage", "Lightweight open-source Vantage alternative"),
+
+            // 7. المكتب والإنتاجية (Office & Productivity)
+            App("TheDocumentFoundation.LibreOffice", "winget", "LibreOffice", "المكتب والإنتاجية", "Office & Productivity", "حزمة أوفيس مجانية متكاملة", "Free open-source office suite"),
+            App("ONLYOFFICE.DesktopEditors", "winget", "ONLYOFFICE Desktop", "المكتب والإنتاجية", "Office & Productivity", "بديل أوفيس متوافق تماماً مع ملفات Word و Excel", "MS Office-compatible free suite"),
+            App("SumatraPDF.SumatraPDF", "winget", "SumatraPDF", "المكتب والإنتاجية", "Office & Productivity", "قارئ PDF خفيف وسريع جداً", "Ultra-lightweight fast PDF reader"),
+            App("KDE.Okular", "winget", "Okular", "المكتب والإنتاجية", "Office & Productivity", "قارئ ومعلّق PDF مفتوح المصدر", "Open-source PDF reader & annotator"),
+            App("Adobe.Acrobat.Reader.64-bit", "winget", "Adobe Acrobat Reader", "المكتب والإنتاجية", "Office & Productivity", "قارئ PDF الرسمي من Adobe", "Official Adobe PDF reader"),
+            App("Obsidian.Obsidian", "winget", "Obsidian", "المكتب والإنتاجية", "Office & Productivity", "تدوين ملاحظات محلي بملفات Markdown", "Local-first Markdown knowledge base"),
+            App("Notion.Notion", "winget", "Notion", "المكتب والإنتاجية", "Office & Productivity", "تنظيم المشاريع والملاحظات والمهام", "Workspace notes & project app"),
+            App("Notepad++.Notepad++", "winget", "Notepad++", "المكتب والإنتاجية", "Office & Productivity", "محرر نصوص وأكواد سريع", "Fast text & code editor"),
+            App("Microsoft.PowerToys", "winget", "Microsoft PowerToys", "المكتب والإنتاجية", "Office & Productivity", "حزمة أدوات مايكروسوفت الاحترافية", "Official Microsoft power-user utilities"),
+            App("CharlesMilette.TranslucentTB", "winget", "TranslucentTB", "المكتب والإنتاجية", "Office & Productivity", "جعل شريط المهام شفافاً وأنيقاً", "Transparent Win11 taskbar utility"),
+            App("QL-Win.QuickLook", "winget", "QuickLook", "المكتب والإنتاجية", "Office & Productivity", "معاينة فورية للملفات بالضغط على مسطرة Space", "Spacebar quick file preview"),
+
+            // 8. الحزم البرمجية الضرورية (Runtimes & Essentials)
+            App("Microsoft.VCRedist.2015+.x64", "winget", "VC++ 2015–2022 (x64)", "الحزم البرمجية الضرورية", "Runtimes & Essentials", "مكتبات أساسية لتشغيل الألعاب والبرامج", "Essential 64-bit gaming & app runtime", true),
+            App("Microsoft.VCRedist.2015+.x86", "winget", "VC++ 2015–2022 (x86)", "الحزم البرمجية الضرورية", "Runtimes & Essentials", "مكتبات 32-بت للألعاب والبرامج", "Essential 32-bit gaming runtime", true),
+            App("Microsoft.DotNet.DesktopRuntime.8", "winget", ".NET Desktop Runtime 8", "الحزم البرمجية الضرورية", "Runtimes & Essentials", "بيئة تشغيل تطبيقات سطح المكتب الحديثة", ".NET 8 desktop runtime"),
+            App("Microsoft.DotNet.DesktopRuntime.9", "winget", ".NET Desktop Runtime 9", "الحزم البرمجية الضرورية", "Runtimes & Essentials", "أحدث بيئة تشغيل تطبيقات .NET", ".NET 9 desktop runtime"),
+            App("Microsoft.DirectX", "winget", "DirectX End-User Runtime", "الحزم البرمجية الضرورية", "Runtimes & Essentials", "مكتبات DirectX للألعاب الكلاسيكية والحديثة", "Legacy DirectX redistributables"),
+            App("OpenAL.OpenAL", "winget", "OpenAL", "الحزم البرمجية الضرورية", "Runtimes & Essentials", "مكتبة صوت ثلاثية الأبعاد للألعاب", "Open Audio Library runtime for games"),
+            App("EclipseAdoptium.Temurin.21.JRE", "winget", "Java Temurin 21 (JRE)", "الحزم البرمجية الضرورية", "Runtimes & Essentials", "بيئة جافا الرسمية مفتوحة المصدر", "Free OpenJDK 21 runtime"),
+
+            // 9. الأمان والشبكة (Security & Network)
+            App("Bitwarden.Bitwarden", "winget", "Bitwarden", "الأمان والشبكة", "Security & Network", "مدير كلمات مرور مفتوح المصدر وآمن", "Open-source password manager"),
+            App("KeePassXCTeam.KeePassXC", "winget", "KeePassXC", "الأمان والشبكة", "Security & Network", "خزنة كلمات مرور محلية 100% بدون سحابة", "Offline open-source password vault"),
+            App("Proton.ProtonVPN", "winget", "Proton VPN", "الأمان والشبكة", "Security & Network", "VPN موثوق بخطة مجانية غير محدودة البيانات", "Trusted VPN with free unlimited tier"),
+            App("Cloudflare.Warp", "winget", "Cloudflare WARP (1.1.1.1)", "الأمان والشبكة", "Security & Network", "تسريع وتشفير DNS واتصال الإنترنت مجاناً", "Fast private DNS & WARP client"),
+            App("WireGuard.WireGuard", "winget", "WireGuard", "الأمان والشبكة", "Security & Network", "عميل VPN سريع وخفيف مفتوح المصدر", "Fast minimal open-source VPN client"),
+            App("Malwarebytes.Malwarebytes", "winget", "Malwarebytes Free", "الأمان والشبكة", "Security & Network", "فحص وإزالة البرمجيات الخبيثة عند الطلب", "On-demand malware scanner"),
+            App("GlassWire.GlassWire", "winget", "GlassWire", "الأمان والشبكة", "Security & Network", "مراقبة استهلاك الشبكة واتصالات البرامج", "Network usage monitor & firewall UI"),
+            App("RustDesk.RustDesk", "winget", "RustDesk", "الأمان والشبكة", "Security & Network", "سطح مكتب بعيد مفتوح المصدر", "Open-source remote desktop"),
+
+            // 10. التصميم والتطوير وفحص العتاد (Design, Dev & Hardware)
+            App("GIMP.GIMP", "winget", "GIMP", "التصميم والتطوير", "Design & Dev", "محرر صور مجاني قوي (بديل Photoshop)", "Free open-source image editor"),
+            App("dotPDN.PaintDotNet", "winget", "Paint.NET", "التصميم والتطوير", "Design & Dev", "محرر صور سريع وسهل الاستخدام", "Fast lightweight raster editor"),
+            App("Inkscape.Inkscape", "winget", "Inkscape", "التصميم والتطوير", "Design & Dev", "تصميم رسوميات متجهة SVG (بديل Illustrator)", "Open-source vector graphics editor"),
+            App("BlenderFoundation.Blender", "winget", "Blender", "التصميم والتطوير", "Design & Dev", "تصميم ثلاثي الأبعاد ومونتاج مجاني بالكامل", "Free 3D modeling & animation suite"),
+            App("KDE.Krita", "winget", "Krita", "التصميم والتطوير", "Design & Dev", "رسم رقمي احترافي مفتوح المصدر", "Open-source digital painting app"),
+            App("Microsoft.VisualStudioCode", "winget", "Visual Studio Code", "التصميم والتطوير", "Design & Dev", "محرر البرمجة الأشهر من مايكروسوفت", "Popular Microsoft code editor"),
+            App("Git.Git", "winget", "Git for Windows", "التصميم والتطوير", "Design & Dev", "نظام إدارة النسخ البرمجية", "Git CLI & tools"),
+            App("Python.Python.3.12", "winget", "Python 3.12", "التصميم والتطوير", "Design & Dev", "لغة بايثون الرسمية لسطح المكتب", "Official Python 3.12 runtime"),
+            App("OpenJS.NodeJS.LTS", "winget", "Node.js LTS", "التصميم والتطوير", "Design & Dev", "بيئة تشغيل JavaScript المستقرة", "Node.js Long-Term Support runtime"),
+            App("Microsoft.WindowsTerminal", "winget", "Windows Terminal", "التصميم والتطوير", "Design & Dev", "طرفية ويندوز الحديثة", "Modern tabbed Windows Terminal"),
+            App("CPUID.CPU-Z", "winget", "CPU-Z", "التصميم والتطوير", "Design & Dev", "معلومات تفصيلية للمعالج واللوحة والرام", "Detailed CPU/Motherboard/RAM info"),
+            App("TechPowerUp.GPU-Z", "winget", "GPU-Z", "التصميم والتطوير", "Design & Dev", "معلومات تفصيلية لكرت الشاشة", "Detailed GPU specs & sensors"),
+            App("REALiX.HWiNFO", "winget", "HWiNFO64", "التصميم والتطوير", "Design & Dev", "أدق أداة مجانية لفحص الحساسات والحرارة", "Comprehensive hardware sensor monitor"),
+            App("CrystalDewWorld.CrystalDiskInfo", "winget", "CrystalDiskInfo", "التصميم والتطوير", "Design & Dev", "فحص صحة وحرارة أقراص SSD/NVMe", "SSD/NVMe SMART health monitor"),
+            App("CrystalDewWorld.CrystalDiskMark", "winget", "CrystalDiskMark", "التصميم والتطوير", "Design & Dev", "قياس سرعة القراءة والكتابة للأقراص", "SSD/NVMe speed benchmark"),
+            App("namazso.PawnIO", "winget", "PawnIO Signed Driver", "التصميم والتطوير", "Design & Dev", "تعريف موقّع لقراءة حرارة المعالج والمراوح بأمان", "Signed Defender-safe CPU/fan telemetry driver")
         };
     }
 

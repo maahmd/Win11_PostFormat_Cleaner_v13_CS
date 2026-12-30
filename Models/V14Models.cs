@@ -11,8 +11,10 @@ public sealed class ManagedPackageItem : INotifyPropertyChanged
 {
     private bool _selected;
     private bool _isPinnedOrIgnored;
+    private bool _isSessionIgnored;
     private bool _hasUpdate;
     private string _availableVersion = "";
+    private System.Windows.Media.ImageSource? _appIcon;
 
     public bool Selected
     {
@@ -45,6 +47,15 @@ public sealed class ManagedPackageItem : INotifyPropertyChanged
     public string UninstallString { get; set; } = "";
     public string QuietUninstallString { get; set; } = "";
     public string UninstallRegistryKeyPath { get; set; } = "";
+    public string DisplayIconPath { get; set; } = "";
+    public string RemoteIconUrl { get; set; } = "";
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public System.Windows.Media.ImageSource? AppIcon
+    {
+        get => _appIcon;
+        set { if (!ReferenceEquals(_appIcon, value)) { _appIcon = value; OnPropertyChanged(); } }
+    }
 
     public bool HasUpdate
     {
@@ -70,12 +81,35 @@ public sealed class ManagedPackageItem : INotifyPropertyChanged
             if (_isPinnedOrIgnored != value)
             {
                 _isPinnedOrIgnored = value;
+                if (value) Selected = false;
                 OnPropertyChanged();
+                OnPropertyChanged(nameof(IsEffectivelyIgnored));
+                OnPropertyChanged(nameof(StatusSortRank));
                 OnPropertyChanged(nameof(StatusBadgeText));
                 OnPropertyChanged(nameof(StatusColorHex));
             }
         }
     }
+
+    public bool IsSessionIgnored
+    {
+        get => _isSessionIgnored;
+        set
+        {
+            if (_isSessionIgnored != value)
+            {
+                _isSessionIgnored = value;
+                if (value) Selected = false;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(IsEffectivelyIgnored));
+                OnPropertyChanged(nameof(StatusSortRank));
+                OnPropertyChanged(nameof(StatusBadgeText));
+                OnPropertyChanged(nameof(StatusColorHex));
+            }
+        }
+    }
+
+    public bool IsEffectivelyIgnored => IsPinnedOrIgnored || IsSessionIgnored;
 
     public bool IsStoreApp { get; set; }
     public double? EstimatedSizeMB { get; set; }
@@ -87,7 +121,7 @@ public sealed class ManagedPackageItem : INotifyPropertyChanged
     public string SizeDisplayText => EstimatedSizeMB.HasValue
         ? (EstimatedSizeMB.Value >= 1024 ? $"{EstimatedSizeMB.Value / 1024.0:F2} GB" : $"{EstimatedSizeMB.Value:F1} MB")
         : "—";
-    public int StatusSortRank => HasUpdate ? 0 : (IsPinnedOrIgnored ? 2 : (Source.Equals("local", StringComparison.OrdinalIgnoreCase) ? 3 : 1));
+    public int StatusSortRank => IsEffectivelyIgnored ? 3 : (HasUpdate ? 0 : (Source.Equals("local", StringComparison.OrdinalIgnoreCase) ? 2 : 1));
 
     public string VersionTransitionText => HasUpdate && !string.IsNullOrWhiteSpace(AvailableVersion)
         ? $"\u2066{(string.IsNullOrWhiteSpace(InstalledVersion) ? "?" : InstalledVersion)} -> {AvailableVersion}\u2069"
@@ -104,7 +138,8 @@ public sealed class ManagedPackageItem : INotifyPropertyChanged
     {
         get
         {
-            if (IsPinnedOrIgnored) return L.T("مثبّت/متجاهَل 📌", "Pinned/Ignored 📌");
+            if (IsPinnedOrIgnored) return L.T("🚫 متجاهَل دائماً", "🚫 Ignored (Always)");
+            if (IsSessionIgnored) return L.T("⏭️ متجاهَل هذه المرة", "⏭️ Skipped (Once)");
             if (HasUpdate) return L.T("تحديث متاح ⬆️", "Update ⬆️");
             if (Source.Equals("local", StringComparison.OrdinalIgnoreCase)) return L.T("محلي (Win32)", "Local (Win32)");
             return L.T("محدّث ✓", "Up to date ✓");
@@ -115,7 +150,8 @@ public sealed class ManagedPackageItem : INotifyPropertyChanged
     {
         get
         {
-            if (IsPinnedOrIgnored) return "#F59E0B";
+            if (IsPinnedOrIgnored) return "#6E7681";
+            if (IsSessionIgnored) return "#8B949E";
             if (HasUpdate) return "#3B82F6";
             if (Source.Equals("local", StringComparison.OrdinalIgnoreCase)) return "#9CA6BA";
             return "#10B981";
@@ -173,6 +209,25 @@ public sealed class StarterPackAppItem : INotifyPropertyChanged
     public string StatusText => IsAlreadyInstalled
         ? L.T("مثبّت مسبقاً ✓", "Installed ✓")
         : L.T("جاهز للتثبيت", "Ready");
+
+    public bool MatchesFilter(string? category, string? query)
+    {
+        if (!string.IsNullOrWhiteSpace(category) && !category.Equals("ALL", StringComparison.OrdinalIgnoreCase))
+        {
+            bool catMatch = CategoryAr.Equals(category, StringComparison.OrdinalIgnoreCase)
+                         || CategoryEn.Equals(category, StringComparison.OrdinalIgnoreCase)
+                         || Category.Equals(category, StringComparison.OrdinalIgnoreCase);
+            if (!catMatch) return false;
+        }
+        if (string.IsNullOrWhiteSpace(query)) return true;
+        string q = query.Trim();
+        return Name.Contains(q, StringComparison.OrdinalIgnoreCase)
+            || Id.Contains(q, StringComparison.OrdinalIgnoreCase)
+            || CategoryAr.Contains(q, StringComparison.OrdinalIgnoreCase)
+            || CategoryEn.Contains(q, StringComparison.OrdinalIgnoreCase)
+            || DescAr.Contains(q, StringComparison.OrdinalIgnoreCase)
+            || DescEn.Contains(q, StringComparison.OrdinalIgnoreCase);
+    }
 
     public void NotifyLanguageChanged()
     {

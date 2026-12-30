@@ -58,6 +58,38 @@ public static class ReleaseHighlightsCatalog
     {
         new()
         {
+            Id = "feat_v17_ignore_store_icons_packs",
+            IntroducedInVersion = "17.0.0",
+            PageIndex = 4,
+            TargetTag = "software_manager_hero",
+            Icon = SymbolRegular.AppsAddIn24,
+            GlowHex = "#3B82F6",
+            TitleAr = "WinMax v17.0.0: تجاهل التحديثات (مرة/دائم) + بحث متجر Microsoft (Intel APO) + أيقونات البرامج + 96 برنامج مجاني",
+            TitleEn = "WinMax v17.0.0: Ignore Updates (Once/Always) + MS Store Search (Intel APO) + App Icons + 96 Free Apps",
+            ShortChipAr = "🚫 تجاهل + متجر + أيقونات",
+            ShortChipEn = "🚫 Ignore + Store + Icons",
+            DescAr = "تجاهل أي تحديث برنامج أو تعريف هذه المرة فقط أو دائماً، بحث وتثبيت تطبيقات متجر Microsoft المخفية (مثل Intel Application Optimization)، أيقونة كل تطبيق بجانب اسمه، إصلاح اكتشاف تحديثات WinGet المقتطعة، و96 برنامجاً مجانياً وموثوقاً في باقات ما بعد الفرمتة.",
+            DescEn = "Ignore any app or driver update once or permanently, search & install hidden OEM Microsoft Store apps (like Intel Application Optimization), real app icons next to every name, fixed WinGet truncated update detection, and 96 verified free starter pack apps.",
+            HighlightOnFreshUpgrade = true
+        },
+        new()
+        {
+            Id = "feat_v17_toasts_battery_declutter",
+            IntroducedInVersion = "17.0.0",
+            PageIndex = 5,
+            TargetTag = "drivers_hero",
+            Icon = SymbolRegular.Alert24,
+            GlowHex = "#10B981",
+            TitleAr = "إشعارات تحديثات قابلة للنقر بالخلفية + عمر البطارية بالدورات + واجهة مبسّطة بالكامل",
+            TitleEn = "Clickable Background Update Toasts + Battery Cycle Lifespan + Streamlined UI",
+            ShortChipAr = "🔔 إشعارات + واجهة مبسّطة",
+            ShortChipEn = "🔔 Toasts + Clean UI",
+            DescAr = "إشعارات ويندوز باسم WinMax تفتح مباشرةً تبويب التحديثات أو التعريفات حتى عند إغلاق البرنامج، عرض عدد التحديثات الجديدة في التبويب، عمر البطارية المتبقي في الشريط الجانبي، دمج السجل والإعدادات، وإزالة كل العناصر والتكرارات غير الضرورية.",
+            DescEn = "Branded WinMax clickable toast notifications opening Updates or Drivers even while closed, live update counts on tab headers, battery cycle lifespan in the sidebar, merged log bar, and full UI decluttering.",
+            HighlightOnFreshUpgrade = true
+        },
+        new()
+        {
             Id = "feat_multisource_drivers_bios_16_0",
             IntroducedInVersion = "16.0.0",
             PageIndex = 5,

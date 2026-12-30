@@ -1,3 +1,4 @@
+using Microsoft.Win32;
 using System.Diagnostics;
 using System.IO;
 using System.Security;
@@ -9,7 +10,7 @@ namespace Win11Cleaner.Core;
 
 /// <summary>
 /// Configurable periodic update checker for Software (WinGet/Store) and Drivers/BIOS (WUA + OEM + NVIDIA).
-/// Zero background footprint unless the user explicitly enables the lightweight Task Scheduler notifier.
+/// Registers WinMax.Suite AUMID and winmax:// URI protocol for clickable background Toast alerts.
 /// </summary>
 public static class PeriodicUpdateCheckService
 {
@@ -17,6 +18,53 @@ public static class PeriodicUpdateCheckService
     public const string NotifierTaskName = "PeriodicUpdateNotifier";
     public const string NotifierFullTaskName = NotifierTaskFolder + NotifierTaskName;
     public const string NotifierCliArgument = "--check-updates-notify";
+    public const string ToastAppId = "WinMax.Suite";
+
+    public static void EnsureToastProtocolAndShortcutRegistered()
+    {
+        try
+        {
+            string? exe = Environment.ProcessPath;
+            if (string.IsNullOrWhiteSpace(exe) || !exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || !File.Exists(exe))
+                return;
+
+            using (var protoKey = Registry.CurrentUser.CreateSubKey(@"Software\Classes\winmax"))
+            {
+                protoKey?.SetValue("", "URL:WinMax Protocol");
+                protoKey?.SetValue("URL Protocol", "");
+            }
+            using (var cmdKey = Registry.CurrentUser.CreateSubKey(@"Software\Classes\winmax\shell\open\command"))
+            {
+                cmdKey?.SetValue("", $"\"{exe}\" \"%1\"");
+            }
+
+            string toastIconPath = Path.Combine(RuntimePaths.DataDir, "winmax_toast.ico");
+            if (!File.Exists(toastIconPath))
+            {
+                try
+                {
+                    var resStream = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/Assets/app.ico"));
+                    if (resStream != null)
+                    {
+                        Directory.CreateDirectory(RuntimePaths.DataDir);
+                        using var fs = File.Create(toastIconPath);
+                        resStream.Stream.CopyTo(fs);
+                    }
+                }
+                catch { }
+            }
+
+            using var aumidKey = Registry.CurrentUser.CreateSubKey($@"Software\Classes\AppUserModelId\{ToastAppId}");
+            if (aumidKey != null)
+            {
+                aumidKey.SetValue("DisplayName", "WinMax");
+                aumidKey.SetValue("IconBackgroundColor", "001829");
+                if (File.Exists(toastIconPath))
+                    aumidKey.SetValue("IconUri", toastIconPath);
+            }
+        }
+        catch { }
+    }
 
     public static bool IsCheckDue(string? lastCheckUtc, int intervalHours)
     {
@@ -74,25 +122,36 @@ public static class PeriodicUpdateCheckService
         _ => 7
     };
 
-    public static async Task<bool> SendWindowsToastNotificationAsync(string title, string body)
+    public static async Task<bool> SendWindowsToastNotificationAsync(
+        string title,
+        string body,
+        string launchUri = "winmax://updates",
+        bool includeDriversButton = false)
     {
+        EnsureToastProtocolAndShortcutRegistered();
         try
         {
-            string safeTitle = (title ?? "").Replace("'", "''").Replace("\r", " ").Replace("\n", " ");
-            string safeBody = (body ?? "").Replace("'", "''").Replace("\r", " ").Replace("\n", " ");
+            string xmlEscTitle = SecurityElement.Escape((title ?? "").Replace("\r", " ").Replace("\n", " ")) ?? "WinMax";
+            string xmlEscBody = SecurityElement.Escape((body ?? "").Replace("\r", " ").Replace("\n", " ")) ?? "";
+            string xmlEscLaunch = SecurityElement.Escape(launchUri) ?? "winmax://updates";
+            string btnApps = SecurityElement.Escape(L.T("فتح التحديثات في WinMax", "Open Updates in WinMax")) ?? "Open Updates";
+            string btnDrv = SecurityElement.Escape(L.T("مدير التعريفات", "Driver Manager")) ?? "Driver Manager";
+
+            string actionsXml = includeDriversButton
+                ? $"<actions><action content=\"{btnApps}\" arguments=\"winmax://updates\" activationType=\"protocol\"/><action content=\"{btnDrv}\" arguments=\"winmax://drivers\" activationType=\"protocol\"/></actions>"
+                : $"<actions><action content=\"{btnApps}\" arguments=\"{xmlEscLaunch}\" activationType=\"protocol\"/></actions>";
+
+            string toastXml = $@"<toast activationType=""protocol"" launch=""{xmlEscLaunch}""><visual><binding template=""ToastGeneric""><text>{xmlEscTitle}</text><text>{xmlEscBody}</text></binding></visual>{actionsXml}</toast>";
+            string psEscXml = toastXml.Replace("'", "''");
+
             string ps = $@"
                 $ErrorActionPreference = 'SilentlyContinue'
                 [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] > $null
                 [Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime] > $null
-                $template = [Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent([Windows.UI.Notifications.ToastTemplateType]::ToastText02)
                 $xml = [Windows.Data.Xml.Dom.XmlDocument]::new()
-                $xml.LoadXml($template.GetXml())
-                $texts = $xml.GetElementsByTagName('text')
-                $texts.Item(0).AppendChild($xml.CreateTextNode('{safeTitle}')) > $null
-                $texts.Item(1).AppendChild($xml.CreateTextNode('{safeBody}')) > $null
+                $xml.LoadXml('{psEscXml}')
                 $toast = [Windows.UI.Notifications.ToastNotification]::new($xml)
-                $appId = '{{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}}\WindowsPowerShell\v1.0\powershell.exe'
-                [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($appId).Show($toast)
+                [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('{ToastAppId}').Show($toast)
             ";
             var res = await ProcessHelper.RunPowerShellAsync(ps, 15_000);
             return res.ExitCode == 0;
@@ -105,6 +164,7 @@ public static class PeriodicUpdateCheckService
 
     public static async Task<bool> RegisterBackgroundNotifierTaskAsync(PeriodicUpdateCheckSettings s, Action<string>? log)
     {
+        EnsureToastProtocolAndShortcutRegistered();
         string? exe = Environment.ProcessPath;
         if (string.IsNullOrWhiteSpace(exe) || !exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || !File.Exists(exe))
         {
@@ -215,17 +275,25 @@ public static class PeriodicUpdateCheckService
 
         if (pc.SoftwareIntervalHours > 0 && IsCheckDue(pc.LastSoftwareCheckUtc, pc.SoftwareIntervalHours))
         {
+            var ignoredApps = PackageManagerService.LoadLocalIgnoredIds();
             var apps = await PackageManagerService.ScanInstalledAndUpdatesAsync(log, saveLatestUbundle: true);
-            appUpdates = apps.Count(a => a.HasUpdate && !a.IsPinnedOrIgnored);
+            appUpdates = apps.Count(a => a.HasUpdate && !a.IsPinnedOrIgnored && !ignoredApps.Contains(a.Id));
             pc.LastSoftwareCheckUtc = DateTime.UtcNow.ToString("O");
             changed = true;
         }
 
         if (pc.DriverIntervalHours > 0 && IsCheckDue(pc.LastDriverCheckUtc, pc.DriverIntervalHours))
         {
+            var ignoredDrvs = settings.IgnoredDrivers ?? new List<IgnoredDriverEntry>();
             var drv = await DriverManagerService.ScanAllDriverSourcesAsync(log);
-            drvUpdates = drv.NewUpdates.Count;
-            hasBios = drv.NewUpdates.Any(d => d.IsBiosOrFirmware);
+            var activeDrvs = drv.NewUpdates
+                .Where(d => !d.IsMissingDevicePlaceholder &&
+                            !ignoredDrvs.Any(ig =>
+                                string.Equals(ig.Key, d.IgnoreKey, StringComparison.OrdinalIgnoreCase) &&
+                                (string.IsNullOrWhiteSpace(ig.Version) || string.Equals(ig.Version, d.Version, StringComparison.OrdinalIgnoreCase))))
+                .ToList();
+            drvUpdates = activeDrvs.Count;
+            hasBios = activeDrvs.Any(d => d.IsBiosOrFirmware);
             pc.LastDriverCheckUtc = DateTime.UtcNow.ToString("O");
             changed = true;
         }
@@ -239,9 +307,12 @@ public static class PeriodicUpdateCheckService
             if (appUpdates > 0) parts.Add(L.T($"{appUpdates} تحديث برامج", $"{appUpdates} app update(s)"));
             if (drvUpdates > 0) parts.Add(L.T($"{drvUpdates} تعريف/BIOS", $"{drvUpdates} driver/BIOS update(s)"));
             string biosNote = hasBios ? L.T(" (يتضمن BIOS جديد!)", " (includes new BIOS!)") : "";
+            string launchUri = appUpdates == 0 && drvUpdates > 0 ? "winmax://drivers" : "winmax://updates";
             await SendWindowsToastNotificationAsync(
                 L.T("WinMax — تحديثات جديدة متوفرة!", "WinMax — Updates Available!"),
-                string.Join(" • ", parts) + biosNote);
+                string.Join(" • ", parts) + biosNote,
+                launchUri,
+                includeDriversButton: drvUpdates > 0 && appUpdates > 0);
         }
     }
 }

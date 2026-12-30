@@ -50,6 +50,7 @@ public partial class MainWindow
 
         _packView = CollectionViewSource.GetDefaultView(_starterPacks);
         dgStarterPacks.ItemsSource = _packView;
+        PopulateStarterPackCategories();
         GridSortHelper.ApplySort(_packView, "Category", _packSortDesc, "Name", false);
 
         PopulateStarterPacks();
@@ -114,6 +115,12 @@ public partial class MainWindow
         colPackStatus.Header = L.T("الحالة", "Status");
         colPackDesc.Header = L.T("الوصف", "Description");
 
+        if (btnSoftIgnoreMenu != null)
+            btnSoftIgnoreMenu.Content = L.T("تجاهل ▾", "Ignore ▾");
+        if (txtStarterPackSearch != null)
+            txtStarterPackSearch.PlaceholderText = L.T("ابحث في 96 برنامجاً مجانياً وموثوقاً...", "Search 96 free trusted apps...");
+        PopulateStarterPackCategories();
+
         int updDay = cmbUpdSchedDayOfWeek.SelectedIndex >= 0
             ? cmbUpdSchedDayOfWeek.SelectedIndex
             : Math.Clamp(_settings.ScheduledUpdates?.DayOfWeek ?? 5, 0, 6);
@@ -143,6 +150,7 @@ public partial class MainWindow
         if (IsLoaded)
         {
             var rb = _settings.RamBooster ?? new RamBoosterSettings();
+            brdRamBoosterStatus.Visibility = rb.AutoBoostOnGameLaunch ? Visibility.Visible : Visibility.Collapsed;
             txtRamBoosterStatus.Text = rb.AutoBoostOnGameLaunch
                 ? L.T($"مراقب الألعاب مفعّل — يحرّر الرام تلقائياً عند تشغيل ({string.Join(", ", rb.WatchedExecutables)}).",
                       $"Game watcher enabled — auto-boosts RAM when ({string.Join(", ", rb.WatchedExecutables)}) launches.")
@@ -172,7 +180,8 @@ public partial class MainWindow
         chkRamPurgeStandby.IsChecked = rb.PurgeStandbyList;
         chkRamIgnoreAlreadyOpen.IsChecked = rb.IgnoreAlreadyRunningOnStart;
         RefreshWatchedGamesChips();
-        txtRamBoosterStatus.Text = rb.AutoBoostOnGameLaunch
+        brdRamBoosterStatus.Visibility = rb.AutoBoostOnGameLaunch ? Visibility.Visible : Visibility.Collapsed;
+            txtRamBoosterStatus.Text = rb.AutoBoostOnGameLaunch
             ? L.T($"مراقب الألعاب مفعّل — يحرّر الرام تلقائياً عند تشغيل ({string.Join(", ", rb.WatchedExecutables)}).",
                   $"Game watcher enabled — auto-boosts RAM when ({string.Join(", ", rb.WatchedExecutables)}) launches.")
             : L.T("المراقبة التلقائية معطّلة (صفر استهلاك بالخلفية). يمكنك استخدام زر «تحرير الرام الآن» يدوياً أو تفعيل المراقب لألعابك.",
@@ -222,6 +231,7 @@ public partial class MainWindow
             _ = Dispatcher.InvokeAsync(() =>
             {
                 if (watcherActive)
+                    brdRamBoosterStatus.Visibility = Visibility.Visible;
                     txtRamBoosterStatus.Text = L.T(
                         $"🟢 مراقب الألعاب نشط في Task Scheduler ({string.Join(", ", _settings.RamBooster.WatchedExecutables)}).",
                         $"🟢 Game watcher active in Task Scheduler ({string.Join(", ", _settings.RamBooster.WatchedExecutables)}).");
@@ -443,6 +453,7 @@ public partial class MainWindow
         await RunBusyAsync(L.T("جارٍ حفظ وتطبيق مراقب الألعاب...", "Saving game RAM watcher..."), async () =>
         {
             bool ok = await Task.Run(() => RamOptimizerService.SetAutoGameWatcherEnabledAsync(_settings.RamBooster, AppendLog));
+            brdRamBoosterStatus.Visibility = _settings.RamBooster.AutoBoostOnGameLaunch ? Visibility.Visible : Visibility.Collapsed;
             txtRamBoosterStatus.Text = _settings.RamBooster.AutoBoostOnGameLaunch
                 ? (ok
                     ? L.T($"🟢 مفعّل ونشط — سيُحرّر الرام تلقائياً عند فتح ({string.Join(", ", _settings.RamBooster.WatchedExecutables)}).",
@@ -548,6 +559,7 @@ public partial class MainWindow
 
     private void PopulateStarterPacks()
     {
+        // Categories synced after load
         var list = PackageManagerService.GetStarterPacksCatalog(_softPackages);
         _starterPacks.Clear();
         foreach (var s in list) _starterPacks.Add(s);
@@ -563,7 +575,7 @@ public partial class MainWindow
             1 => p.HasUpdate,
             2 => p.Source == "winget",
             3 => p.Source == "msstore",
-            4 => p.IsPinnedOrIgnored,
+            4 => p.IsEffectivelyIgnored,
             _ => true
         };
         if (!passFilter) return false;
@@ -579,8 +591,8 @@ public partial class MainWindow
     {
         if (txtSoftStats == null) return;
         int total = _softPackages.Count;
-        int updates = _softPackages.Count(p => p.HasUpdate && !p.IsPinnedOrIgnored);
-        int pinned = _softPackages.Count(p => p.IsPinnedOrIgnored);
+        int updates = _softPackages.Count(p => p.HasUpdate && !p.IsEffectivelyIgnored);
+        int pinned = _softPackages.Count(p => p.IsEffectivelyIgnored);
         int wg = _softPackages.Count(p => p.Source is "winget" or "msstore");
 
         txtSoftStats.Text = L.T(
@@ -714,7 +726,7 @@ public partial class MainWindow
 
     private async void BtnSoftUpdateAll_Click(object sender, RoutedEventArgs e)
     {
-        var targets = _softPackages.Where(p => p.HasUpdate && !p.IsPinnedOrIgnored).ToList();
+        var targets = _softPackages.Where(p => p.HasUpdate && !p.IsEffectivelyIgnored).ToList();
         if (targets.Count == 0)
         {
             System.Windows.MessageBox.Show(
@@ -1377,4 +1389,219 @@ public partial class MainWindow
         SystemTweaks = _tweaks.Where(t => t.Selected).Select(t => t.Id).ToList(),
         RemoveAppxIds = _apps.Where(a => a.Selected).Select(a => a.Name).ToList()
     };
+
+    // ==================== v17.0.0: IGNORE UPDATES (ONCE / PERMANENT) + STARTER PACK FILTERS ====================
+
+    private void PopulateStarterPackCategories()
+    {
+        if (cmbStarterPackCategory == null) return;
+        string? prev = (cmbStarterPackCategory.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Tag?.ToString();
+        cmbStarterPackCategory.Items.Clear();
+        cmbStarterPackCategory.Items.Add(new System.Windows.Controls.ComboBoxItem
+        {
+            Content = L.T("كل الفئات (الكل)", "All Categories"),
+            Tag = "ALL"
+        });
+
+        var cats = _starterPacks
+            .Select(x => (x.CategoryAr, x.CategoryEn))
+            .Distinct()
+            .ToList();
+        foreach (var (ar, en) in cats)
+        {
+            cmbStarterPackCategory.Items.Add(new System.Windows.Controls.ComboBoxItem
+            {
+                Content = L.T(ar, en),
+                Tag = ar
+            });
+        }
+
+        int sel = 0;
+        if (!string.IsNullOrWhiteSpace(prev))
+        {
+            for (int i = 0; i < cmbStarterPackCategory.Items.Count; i++)
+            {
+                if ((cmbStarterPackCategory.Items[i] as System.Windows.Controls.ComboBoxItem)?.Tag?.ToString() == prev)
+                {
+                    sel = i;
+                    break;
+                }
+            }
+        }
+        cmbStarterPackCategory.SelectedIndex = sel;
+    }
+
+    private void StarterPackFilter_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_packView == null) return;
+        string cat = (cmbStarterPackCategory?.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Tag?.ToString() ?? "ALL";
+        string q = txtStarterPackSearch?.Text?.Trim() ?? "";
+        _packView.Filter = obj => obj is StarterPackAppItem item && item.MatchesFilter(cat, q);
+        _packView.Refresh();
+    }
+
+    private int GetTotalIgnoredUpdatesCount()
+    {
+        int appIgnored = _softPackages.Count(p => p.IsEffectivelyIgnored);
+        int drvIgnored = _driverUpdates.Count(d => d.IsEffectivelyIgnored);
+        int permOnlyDrv = (_settings.IgnoredDrivers?.Count ?? 0);
+        return appIgnored + Math.Max(drvIgnored, permOnlyDrv);
+    }
+
+    private void BtnSoftIgnoreMenu_Click(object sender, RoutedEventArgs e)
+    {
+        var menu = new System.Windows.Controls.ContextMenu();
+        var targets = _softPackages.Where(p => p.Selected).ToList();
+        if (targets.Count == 0 && dgSoftware.SelectedItem is ManagedPackageItem single)
+            targets.Add(single);
+
+        var miOnce = new System.Windows.Controls.MenuItem
+        {
+            Header = L.T("⏭️ تجاهل هذه المرة فقط (المحدد)", "⏭️ Skip This Time Only (Selected)"),
+            IsEnabled = targets.Count > 0
+        };
+        miOnce.Click += (_, _) => IgnoreSoftwareItemsOnce(targets);
+        menu.Items.Add(miOnce);
+
+        var miPerm = new System.Windows.Controls.MenuItem
+        {
+            Header = L.T("🚫 تجاهل بشكل دائم (المحدد)", "🚫 Ignore Permanently (Selected)"),
+            IsEnabled = targets.Count > 0
+        };
+        miPerm.Click += async (_, _) => await IgnoreSoftwareItemsPermanentlyAsync(targets);
+        menu.Items.Add(miPerm);
+
+        var miUnignore = new System.Windows.Controls.MenuItem
+        {
+            Header = L.T("✅ إلغاء التجاهل (المحدد)", "✅ Unignore Selected"),
+            IsEnabled = targets.Any(t => t.IsEffectivelyIgnored)
+        };
+        miUnignore.Click += async (_, _) => await UnignoreSoftwareItemsAsync(targets);
+        menu.Items.Add(miUnignore);
+
+        menu.Items.Add(new System.Windows.Controls.Separator());
+
+        int totalIgnored = GetTotalIgnoredUpdatesCount();
+        var miManage = new System.Windows.Controls.MenuItem
+        {
+            Header = L.T($"📋 إدارة التحديثات المتجاهَلة ({totalIgnored})...", $"📋 Manage Ignored Updates ({totalIgnored})...")
+        };
+        miManage.Click += (_, _) => OpenIgnoredUpdatesDialog();
+        menu.Items.Add(miManage);
+
+        menu.PlacementTarget = btnSoftIgnoreMenu;
+        menu.IsOpen = true;
+    }
+
+    private void IgnoreSoftwareItemsOnce(IReadOnlyList<ManagedPackageItem> targets)
+    {
+        foreach (var p in targets)
+        {
+            p.IsSessionIgnored = true;
+            p.Selected = false;
+        }
+        _softView?.Refresh();
+        UpdateSoftwareStats();
+        AppendLog(L.T($"[تجاهل مؤقت] تم تجاهل {targets.Count} برنامج هذه المرة فقط.", $"[Skipped Once] Skipped {targets.Count} app(s) for this session."));
+    }
+
+    private async Task IgnoreSoftwareItemsPermanentlyAsync(IReadOnlyList<ManagedPackageItem> targets)
+    {
+        foreach (var p in targets)
+        {
+            p.IsSessionIgnored = false;
+            p.Selected = false;
+            await PackageManagerService.SetPackagePinnedOrIgnoredAsync(p, true, AppendLog);
+        }
+        _softView?.Refresh();
+        UpdateSoftwareStats();
+    }
+
+    private async Task UnignoreSoftwareItemsAsync(IReadOnlyList<ManagedPackageItem> targets)
+    {
+        foreach (var p in targets)
+        {
+            p.IsSessionIgnored = false;
+            if (p.IsPinnedOrIgnored)
+                await PackageManagerService.SetPackagePinnedOrIgnoredAsync(p, false, AppendLog);
+        }
+        _softView?.Refresh();
+        UpdateSoftwareStats();
+    }
+
+    private void OpenIgnoredUpdatesDialog()
+    {
+        var rows = new List<Win11Cleaner.UI.IgnoredEntryRow>();
+
+        foreach (var p in _softPackages.Where(x => x.IsPinnedOrIgnored))
+            rows.Add(new Win11Cleaner.UI.IgnoredEntryRow { Kind = "APP_PERM", Key = p.Id, TypeLabel = L.T("برنامج", "App"), Name = p.Name, Version = p.AvailableVersion, ModeLabel = L.T("🚫 دائم", "🚫 Permanent") });
+        foreach (var p in _softPackages.Where(x => !x.IsPinnedOrIgnored && x.IsSessionIgnored))
+            rows.Add(new Win11Cleaner.UI.IgnoredEntryRow { Kind = "APP_SESSION", Key = p.Id, TypeLabel = L.T("برنامج", "App"), Name = p.Name, Version = p.AvailableVersion, ModeLabel = L.T("⏭️ هذه المرة", "⏭️ This Time") });
+
+        foreach (var ig in _settings.IgnoredDrivers ?? new List<IgnoredDriverEntry>())
+            rows.Add(new Win11Cleaner.UI.IgnoredEntryRow { Kind = "DRV_PERM", Key = ig.Key, TypeLabel = L.T("تعريف/BIOS", "Driver/BIOS"), Name = ig.Title, Version = ig.Version, ModeLabel = L.T("🚫 دائم", "🚫 Permanent") });
+        foreach (var d in _driverUpdates.Where(x => !x.IsPermanentlyIgnored && x.IsSessionIgnored))
+            rows.Add(new Win11Cleaner.UI.IgnoredEntryRow { Kind = "DRV_SESSION", Key = d.IgnoreKey, TypeLabel = L.T("تعريف/BIOS", "Driver/BIOS"), Name = d.Title, Version = d.Version, ModeLabel = L.T("⏭️ هذه المرة", "⏭️ This Time") });
+
+        var dlg = new Win11Cleaner.UI.IgnoredUpdatesDialog(
+            this,
+            rows,
+            onUnignoreSingle: row =>
+            {
+                if (row.Kind == "APP_SESSION")
+                {
+                    var pkg = _softPackages.FirstOrDefault(x => x.Id.Equals(row.Key, StringComparison.OrdinalIgnoreCase));
+                    if (pkg != null) pkg.IsSessionIgnored = false;
+                }
+                else if (row.Kind == "APP_PERM")
+                {
+                    var pkg = _softPackages.FirstOrDefault(x => x.Id.Equals(row.Key, StringComparison.OrdinalIgnoreCase));
+                    if (pkg != null) _ = PackageManagerService.SetPackagePinnedOrIgnoredAsync(pkg, false, AppendLog);
+                    else
+                    {
+                        var set = PackageManagerService.LoadLocalIgnoredIds();
+                        set.Remove(row.Key);
+                        PackageManagerService.SaveLocalIgnoredIds(set);
+                    }
+                }
+                else if (row.Kind == "DRV_SESSION")
+                {
+                    foreach (var d in _driverUpdates.Where(x => x.IgnoreKey.Equals(row.Key, StringComparison.OrdinalIgnoreCase)))
+                        d.IsSessionIgnored = false;
+                }
+                else if (row.Kind == "DRV_PERM")
+                {
+                    _settings.IgnoredDrivers?.RemoveAll(x => x.Key.Equals(row.Key, StringComparison.OrdinalIgnoreCase));
+                    BackupAndProfileService.SaveSettings(RuntimePaths.SettingsPath, _settings);
+                    foreach (var d in _driverUpdates.Where(x => x.IgnoreKey.Equals(row.Key, StringComparison.OrdinalIgnoreCase)))
+                        d.IsPermanentlyIgnored = false;
+                }
+            },
+            onRestoreAll: () =>
+            {
+                foreach (var p in _softPackages)
+                {
+                    p.IsSessionIgnored = false;
+                    if (p.IsPinnedOrIgnored) _ = PackageManagerService.SetPackagePinnedOrIgnoredAsync(p, false, AppendLog);
+                }
+                PackageManagerService.SaveLocalIgnoredIds(Array.Empty<string>());
+                _settings.IgnoredDrivers?.Clear();
+                BackupAndProfileService.SaveSettings(RuntimePaths.SettingsPath, _settings);
+                foreach (var d in _driverUpdates)
+                {
+                    d.IsSessionIgnored = false;
+                    d.IsPermanentlyIgnored = false;
+                }
+            });
+
+        dlg.ShowDialog();
+        if (dlg.ChangedAny)
+        {
+            _softView?.Refresh();
+            UpdateSoftwareStats();
+            _drvUpdView?.Refresh();
+            UpdateDriverStats();
+        }
+    }
+
 }

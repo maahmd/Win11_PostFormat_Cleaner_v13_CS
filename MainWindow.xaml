@@ -3,7 +3,7 @@
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  xmlns:localui="clr-namespace:Win11Cleaner.UI"
-                 Title="WinMax — v16.0.0 | Mohamad Saad"
+                 Title="WinMax — v17.0.0 | Mohamad Saad"
                  Icon="Assets/app.ico"
                  Height="780" Width="1180" MinHeight="520" MinWidth="820"
                  WindowStartupLocation="CenterScreen"
@@ -345,7 +345,7 @@
 
         <!-- Native Windows 11 Mica TitleBar with Custom App Shield Icon -->
         <ui:TitleBar x:Name="mainTitleBar" Grid.Row="0"
-                     Title="WinMax — v16.0.0 | Mohamad Saad"
+                     Title="WinMax — v17.0.0 | Mohamad Saad"
                      ShowMinimize="True" ShowMaximize="True" ShowClose="True"
                      Height="38">
             <ui:TitleBar.Icon>
@@ -375,18 +375,10 @@
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="{DynamicResource S_BrandTitle}" FontSize="16.5" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}"/>
                                 <Border Background="{DynamicResource BadgeBg}" CornerRadius="5" Padding="6,2" Margin="0,3,0,0" HorizontalAlignment="Left">
-                                    <TextBlock x:Name="txtSidebarVer" Text="v16.0.0" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BadgeFg}"/>
+                                    <TextBlock x:Name="txtSidebarVer" Text="v17.0.0" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BadgeFg}"/>
                                 </Border>
                             </StackPanel>
                         </StackPanel>
-
-                        <Border x:Name="brdInsiderPill" Background="{DynamicResource WarningBg}" BorderBrush="{DynamicResource WarningFg}" BorderThickness="0.6"
-                                CornerRadius="8" Padding="9,5" Margin="0,11,0,0" Visibility="Collapsed">
-                            <StackPanel Orientation="Horizontal">
-                                <ui:SymbolIcon Symbol="ShieldCheckmark24" FontSize="15" Foreground="{DynamicResource WarningFg}" Margin="0,0,7,0" VerticalAlignment="Center"/>
-                                <TextBlock Text="{DynamicResource S_InsiderBadge}" Foreground="{DynamicResource WarningFg}" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Border>
                     </StackPanel>
 
                     <!-- Bottom Telemetry, Controls & Developer Signature -->
@@ -405,9 +397,9 @@
                                     <ui:SymbolIcon Symbol="Gauge24" FontSize="14" Foreground="{DynamicResource AccentBright}" DockPanel.Dock="Left" Margin="0,0,6,0" VerticalAlignment="Center"/>
                                     <TextBlock Text="{DynamicResource S_SidebarHealthLabel}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource FgPrimary}" VerticalAlignment="Center"/>
                                 </DockPanel>
-                                <TextBlock x:Name="txtDbVersionHeader" Text="..." FontSize="11" Foreground="{DynamicResource FgSecondary}" TextWrapping="Wrap"/>
                                 <TextBlock x:Name="txtRamMiniHeader" Text="—" FontSize="11" Foreground="{DynamicResource FgSecondary}" Margin="0,3,0,2" TextWrapping="Wrap"/>
-                                <TextBlock x:Name="txtThermalMiniHeader" Text="..." FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentBright}" Margin="0,0,0,5" TextWrapping="Wrap" FlowDirection="LeftToRight" HorizontalAlignment="Left"/>
+                                <TextBlock x:Name="txtThermalMiniHeader" Text="..." FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentBright}" Margin="0,0,0,3" TextWrapping="Wrap" FlowDirection="LeftToRight" HorizontalAlignment="Left"/>
+                                <TextBlock x:Name="txtBatteryLifeMiniHeader" Text="" FontSize="10.8" FontWeight="SemiBold" Foreground="{DynamicResource SuccessBrush}" Margin="0,0,0,5" TextWrapping="Wrap" Visibility="Collapsed"/>
                                 <ProgressBar x:Name="pbMiniRam" Height="5" Minimum="0" Maximum="100" Value="0"/>
                                 <Border Background="{DynamicResource BadgeBg}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="0.6"
                                         CornerRadius="6" Padding="7,3" Margin="0,7,0,0" HorizontalAlignment="Stretch">
@@ -419,31 +411,17 @@
                             </StackPanel>
                         </localui:FluentCard>
 
-                        <!-- Segmented Theme + Language Bar -->
-                        <Grid Margin="0,0,0,8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="6"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <ui:Button x:Name="btnToggleTheme" Grid.Column="0"
-                                       ToolTip="{DynamicResource S_BtnToggleThemeTip}"
-                                       Appearance="Secondary"
-                                       HorizontalAlignment="Stretch"
-                                       Click="BtnToggleTheme_Click">
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                    <ui:SymbolIcon x:Name="iconTheme" Symbol="WeatherSunny20" FontSize="15" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                    <TextBlock Text="{DynamicResource S_BtnToggleTheme}" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </ui:Button>
-                            <ui:Button x:Name="btnToggleLang" Grid.Column="2"
-                                       Icon="{ui:SymbolIcon LocalLanguage20}"
-                                       Content="English"
-                                       ToolTip="{DynamicResource S_BtnToggleLangTip}"
-                                       Appearance="Secondary"
-                                       HorizontalAlignment="Stretch"
-                                       Click="BtnToggleLang_Click"/>
-                        </Grid>
+                        
+
+                        <!-- Language Switcher (Theme moved to Settings) -->
+                        <ui:Button x:Name="btnToggleLang"
+                                   Icon="{ui:SymbolIcon LocalLanguage20}"
+                                   Content="English"
+                                   ToolTip="{DynamicResource S_BtnToggleLangTip}"
+                                   Appearance="Secondary"
+                                   HorizontalAlignment="Stretch"
+                                   Margin="0,0,0,8"
+                                   Click="BtnToggleLang_Click"/>
 
                         <!-- Developer Card -->
                         <localui:FluentCard Padding="10,7" CornerRadius="10" AccentGlowColor="#60A5FA" EnableClickRipple="True">
@@ -474,9 +452,6 @@
                                         <ui:SymbolIcon Grid.Column="0" Symbol="ShieldLock24" FontSize="16" VerticalAlignment="Center" Margin="0,0,9,0"/>
                                         <TextBlock Grid.Column="1" Text="{DynamicResource S_NavPolicies}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
                                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,0,0">
-                                            <Border x:Name="badgeNewNav0" Background="{DynamicResource PurpleSoft}" BorderBrush="{DynamicResource PurpleFg}" BorderThickness="0.7" CornerRadius="8" Padding="4,1" Margin="0,0,4,0" VerticalAlignment="Center" Visibility="Collapsed" ToolTip="{DynamicResource S_BadgeNewTooltip}">
-                                                <TextBlock Text="✨" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource PurpleFg}"/>
-                                            </Border>
                                             <Border x:Name="badgeDriftNav" Background="{DynamicResource BadgeBg}" CornerRadius="9" Padding="6,1.5" VerticalAlignment="Center">
                                                 <TextBlock x:Name="txtBadgeDriftNav" Text="12" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource BadgeFg}"/>
                                             </Border>
@@ -495,9 +470,6 @@
                                         <ui:SymbolIcon Grid.Column="0" Symbol="Options24" FontSize="16" VerticalAlignment="Center" Margin="0,0,9,0"/>
                                         <TextBlock Grid.Column="1" Text="{DynamicResource S_NavTweaks}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
                                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,0,0">
-                                            <Border x:Name="badgeNewNav1" Background="{DynamicResource PurpleSoft}" BorderBrush="{DynamicResource PurpleFg}" BorderThickness="0.7" CornerRadius="8" Padding="4,1" Margin="0,0,4,0" VerticalAlignment="Center" Visibility="Collapsed" ToolTip="{DynamicResource S_BadgeNewTooltip}">
-                                                <TextBlock Text="✨" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource PurpleFg}"/>
-                                            </Border>
                                             <Border Background="{DynamicResource BadgeBg}" CornerRadius="9" Padding="6,1.5" VerticalAlignment="Center">
                                                 <TextBlock x:Name="txtBadgeTweaksNav" Text="39" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource BadgeFg}"/>
                                             </Border>
@@ -521,9 +493,6 @@
                                         </Grid.ColumnDefinitions>
                                         <ui:SymbolIcon Grid.Column="0" Symbol="Gauge24" FontSize="16" VerticalAlignment="Center" Margin="0,0,9,0"/>
                                         <TextBlock Grid.Column="1" Text="{DynamicResource S_NavHardware}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
-                                        <Border x:Name="badgeNewNav2" Grid.Column="2" Background="{DynamicResource PurpleSoft}" BorderBrush="{DynamicResource PurpleFg}" BorderThickness="0.7" CornerRadius="8" Padding="4,1" Margin="6,0,0,0" VerticalAlignment="Center" Visibility="Collapsed" ToolTip="{DynamicResource S_BadgeNewTooltip}">
-                                            <TextBlock Text="✨" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource PurpleFg}"/>
-                                        </Border>
                                     </Grid>
                                 </RadioButton>
 
@@ -537,9 +506,6 @@
                                         </Grid.ColumnDefinitions>
                                         <ui:SymbolIcon Grid.Column="0" Symbol="Broom24" FontSize="16" VerticalAlignment="Center" Margin="0,0,9,0"/>
                                         <TextBlock Grid.Column="1" Text="{DynamicResource S_NavCleanup}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
-                                        <Border x:Name="badgeNewNav3" Grid.Column="2" Background="{DynamicResource PurpleSoft}" BorderBrush="{DynamicResource PurpleFg}" BorderThickness="0.7" CornerRadius="8" Padding="4,1" Margin="6,0,0,0" VerticalAlignment="Center" Visibility="Collapsed" ToolTip="{DynamicResource S_BadgeNewTooltip}">
-                                            <TextBlock Text="✨" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource PurpleFg}"/>
-                                        </Border>
                                     </Grid>
                                 </RadioButton>
 
@@ -554,9 +520,6 @@
                                         <ui:SymbolIcon Grid.Column="0" Symbol="AppsAddIn24" FontSize="16" VerticalAlignment="Center" Margin="0,0,9,0"/>
                                         <TextBlock Grid.Column="1" Text="{DynamicResource S_NavSoftware}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
                                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,0,0">
-                                            <Border x:Name="badgeNewNav4" Background="{DynamicResource PurpleSoft}" BorderBrush="{DynamicResource PurpleFg}" BorderThickness="0.7" CornerRadius="8" Padding="4,1" Margin="0,0,4,0" VerticalAlignment="Center" Visibility="Collapsed" ToolTip="{DynamicResource S_BadgeNewTooltip}">
-                                                <TextBlock Text="✨" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource PurpleFg}"/>
-                                            </Border>
                                             <Border x:Name="badgeUpdatesNav" Background="{DynamicResource SuccessSoft}" BorderBrush="{DynamicResource SuccessBrush}" BorderThickness="0.6" CornerRadius="9" Padding="6,1.5" VerticalAlignment="Center" Visibility="Collapsed">
                                                 <TextBlock x:Name="txtBadgeUpdatesNav" Text="0" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource SuccessBrush}"/>
                                             </Border>
@@ -575,9 +538,6 @@
                                         <ui:SymbolIcon Grid.Column="0" Symbol="PlugConnected24" FontSize="16" VerticalAlignment="Center" Margin="0,0,9,0"/>
                                         <TextBlock Grid.Column="1" Text="{DynamicResource S_NavDrivers}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
                                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,0,0">
-                                            <Border x:Name="badgeNewNav5" Background="{DynamicResource PurpleSoft}" BorderBrush="{DynamicResource PurpleFg}" BorderThickness="0.7" CornerRadius="8" Padding="4,1" Margin="0,0,4,0" VerticalAlignment="Center" Visibility="Collapsed" ToolTip="{DynamicResource S_BadgeNewTooltip}">
-                                                <TextBlock Text="✨" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource PurpleFg}"/>
-                                            </Border>
                                             <Border x:Name="badgeDriversNav" Background="{DynamicResource WarningBg}" BorderBrush="{DynamicResource WarningFg}" BorderThickness="0.6" CornerRadius="9" Padding="6,1.5" VerticalAlignment="Center" Visibility="Collapsed">
                                                 <TextBlock x:Name="txtBadgeDriversNav" Text="0" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource WarningFg}"/>
                                             </Border>
@@ -593,11 +553,8 @@
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
-                                        <ui:SymbolIcon Grid.Column="0" Symbol="CloudArrowDown24" FontSize="16" VerticalAlignment="Center" Margin="0,0,9,0"/>
+                                        <ui:SymbolIcon Grid.Column="0" Symbol="Settings24" FontSize="16" VerticalAlignment="Center" Margin="0,0,9,0"/>
                                         <TextBlock Grid.Column="1" Text="{DynamicResource S_NavProfile}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
-                                        <Border x:Name="badgeNewNav6" Grid.Column="2" Background="{DynamicResource PurpleSoft}" BorderBrush="{DynamicResource PurpleFg}" BorderThickness="0.7" CornerRadius="8" Padding="4,1" Margin="6,0,0,0" VerticalAlignment="Center" Visibility="Collapsed" ToolTip="{DynamicResource S_BadgeNewTooltip}">
-                                            <TextBlock Text="✨" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource PurpleFg}"/>
-                                        </Border>
                                     </Grid>
                                 </RadioButton>
                             </StackPanel>
@@ -730,39 +687,6 @@
                             <!-- Clickable Quick-Jump Feature Pills -->
                             <WrapPanel x:Name="pnlWhatsNewChips" Orientation="Horizontal" Margin="48,8,0,0"/>
                         </StackPanel>
-                    </localui:FluentCard>
-
-                    <!-- 3. First-Visit Per-Tab New Feature Spotlight Banner (Shown ONLY on first visit to a tab with new features) -->
-                    <localui:FluentCard x:Name="brdTabNewFeatureBanner" Visibility="Collapsed"
-                                        CornerRadius="11" Padding="13,10" Margin="0,0,0,10"
-                                        Background="{DynamicResource CyanSoft}"
-                                        BorderBrush="{DynamicResource CyanFg}"
-                                        BorderThickness="1.3"
-                                        AccentGlowColor="#06B6D4">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <Border Grid.Column="0" Width="34" Height="34" CornerRadius="9"
-                                    Background="{DynamicResource BgCardInset}" BorderBrush="{DynamicResource CyanFg}" BorderThickness="0.8"
-                                    Margin="0,0,11,0" VerticalAlignment="Top">
-                                <ui:SymbolIcon Symbol="FlashSparkle20" FontSize="18" Foreground="{DynamicResource CyanFg}"/>
-                            </Border>
-                            <StackPanel Grid.Column="1" Margin="0,0,12,0" VerticalAlignment="Center">
-                                <TextBlock Text="{DynamicResource S_TabNewBannerTitle}"
-                                           Foreground="{DynamicResource CyanFg}"
-                                           FontSize="12.5" FontWeight="Bold"
-                                           TextWrapping="Wrap"/>
-                                <StackPanel x:Name="pnlTabNewItems" Margin="0,4,0,0"/>
-                            </StackPanel>
-                            <ui:Button x:Name="btnAckTabNewFeatures" Grid.Column="2"
-                                       Icon="{ui:SymbolIcon Checkmark16}"
-                                       Content="{DynamicResource S_TabNewBannerGotIt}"
-                                       Appearance="Secondary" Padding="10,5" VerticalAlignment="Top"
-                                       Click="BtnAckTabNewFeatures_Click"/>
-                        </Grid>
                     </localui:FluentCard>
                 </StackPanel>
 
@@ -937,8 +861,6 @@
                         </Border>
 
                         </Grid>
-
-                        <TextBlock Grid.Row="4" Text="{DynamicResource S_PolFooterNote}" Foreground="{DynamicResource FgSecondary}" FontSize="11.5" Margin="2,8,2,0" TextWrapping="Wrap"/>
                     </Grid>
 
                     <!-- ==================== PAGE 1: System Control Tweaks (39 Reversible) ==================== -->
@@ -974,11 +896,6 @@
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,6">
                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
-                                        <Border x:Name="brdNewPillTweaksBar" Visibility="Collapsed"
-                                                Background="{DynamicResource PurpleSoft}" BorderBrush="{DynamicResource PurpleFg}" BorderThickness="0.8"
-                                                CornerRadius="8" Padding="8,3" Margin="0,0,8,0" VerticalAlignment="Center">
-                                            <TextBlock Text="{DynamicResource S_BadgeNewShort}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource PurpleFg}"/>
-                                        </Border>
                                         <TextBlock Text="{DynamicResource S_SortLabel}" Foreground="{DynamicResource FgSecondary}" FontSize="12" VerticalAlignment="Center" Margin="0,0,5,0"/>
                                         <ComboBox x:Name="cmbTweaksSort" Width="120" SelectedIndex="0" SelectionChanged="TweaksSort_Changed">
                                             <ComboBoxItem Content="{DynamicResource S_SortCategory}" Tag="Category"/>
@@ -1002,28 +919,7 @@
                                     <ui:Button x:Name="btnClearAllTweaks" Icon="{ui:SymbolIcon SelectAllOff20}" Content="{DynamicResource S_BtnClearAllTweaks}" Margin="0,0,6,4" Click="BtnClearAllTweaks_Click"/>
                                     <ui:Button x:Name="btnUndoSelectedTweaks" Icon="{ui:SymbolIcon ArrowUndo24}" Content="{DynamicResource S_BtnUndoTweaks}" Margin="0,0,6,4" Click="BtnUndoSelectedTweaks_Click"/>
                                     <ui:Button x:Name="btnRestartExplorer" Icon="{ui:SymbolIcon ArrowClockwise28}" Content="{DynamicResource S_BtnRestartExplorer}" Margin="0,0,0,4" Click="BtnRestartExplorer_Click"/>
-                                </WrapPanel>
-
-                                <!-- Explorer Apply Behavior Strip (Restart Explorer Now vs Apply After PC Reboot) -->
-                                <Border Background="{DynamicResource BgCardInset}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1"
-                                        CornerRadius="8" Padding="10,6" Margin="0,2,0,0">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                        </Grid.ColumnDefinitions>
-                                        <ui:ToggleSwitch x:Name="chkRestartExplorerOnApply" Grid.Column="0" IsChecked="True"
-                                                         Content="{DynamicResource S_ChkRestartExplorerOnApply}"
-                                                         Checked="ChkRestartExplorerOnApply_Changed" Unchecked="ChkRestartExplorerOnApply_Changed"
-                                                         Margin="0,0,10,0"/>
-                                        <Border x:Name="brdExplorerModePill" Grid.Column="1" CornerRadius="6" Padding="8,3"
-                                                Background="{DynamicResource SuccessSoft}" VerticalAlignment="Center">
-                                            <TextBlock x:Name="txtExplorerModePill" FontSize="11.5" FontWeight="SemiBold"
-                                                       Foreground="{DynamicResource SuccessBrush}" TextWrapping="Wrap"/>
-                                        </Border>
-                                    </Grid>
-                                </Border>
-                            </StackPanel>
+                                </WrapPanel></StackPanel>
                         </localui:FluentCard>
 
                         <Border Grid.Row="2" Background="{DynamicResource BgCard}" CornerRadius="11" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" ClipToBounds="True">
@@ -1090,8 +986,6 @@
                                         <TextBlock Text="{DynamicResource S_HwSubtitle}" Foreground="{DynamicResource FgSecondary}" FontSize="12.5" Margin="0,2,0,0" TextWrapping="Wrap"/>
                                     </StackPanel>
                                     <WrapPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <ui:Button x:Name="btnToggleHwOverlay" Icon="{ui:SymbolIcon Games24}" Content="{DynamicResource S_BtnFloatingHudShort}"
-                                                   Appearance="Primary" Margin="0,0,8,2" Click="BtnToggleHwOverlay_Click"/>
                                         <ui:ToggleSwitch x:Name="chkLiveHwPolling" IsChecked="True" Margin="0,0,8,2" VerticalAlignment="Center"
                                                          Content="{DynamicResource S_HwLivePolling}"
                                                          Checked="ChkLiveHwPolling_Changed" Unchecked="ChkLiveHwPolling_Changed"/>
@@ -1099,29 +993,6 @@
                                                    Appearance="Secondary" Margin="0,0,0,2" Click="BtnHealthSnapshot_Click"/>
                                     </WrapPanel>
                                 </Grid>
-
-                                <!-- Compact System Identity & Uptime Strip -->
-                                <Border Background="{DynamicResource BgCardInset}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1"
-                                        CornerRadius="9" Padding="12,7" Margin="0,0,0,12">
-                                    <WrapPanel Orientation="Horizontal">
-                                        <StackPanel Orientation="Horizontal" Margin="0,0,16,2">
-                                            <ui:SymbolIcon Symbol="DeveloperBoard20" FontSize="14" Foreground="{DynamicResource AccentBright}" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                            <TextBlock x:Name="txtSysCpuBanner" Text="..." FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource FgPrimary}" VerticalAlignment="Center"/>
-                                        </StackPanel>
-                                        <StackPanel Orientation="Horizontal" Margin="0,0,16,2">
-                                            <ui:SymbolIcon Symbol="Clock20" FontSize="14" Foreground="{DynamicResource CyanFg}" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                            <TextBlock x:Name="txtSysUptimeBanner" Text="..." FontSize="12" Foreground="{DynamicResource FgSecondary}" VerticalAlignment="Center"/>
-                                        </StackPanel>
-                                        <StackPanel Orientation="Horizontal" Margin="0,0,16,2">
-                                            <ui:SymbolIcon Symbol="PulseSquare24" FontSize="14" Foreground="{DynamicResource PurpleFg}" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                            <TextBlock x:Name="txtCardProcs" Text="—" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource FgSecondary}" VerticalAlignment="Center"/>
-                                        </StackPanel>
-                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
-                                            <ui:SymbolIcon Symbol="Bot24" FontSize="14" Foreground="{DynamicResource SuccessBrush}" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                            <TextBlock x:Name="txtCardAiSvc" Text="—" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource FgSecondary}" VerticalAlignment="Center"/>
-                                        </StackPanel>
-                                    </WrapPanel>
-                                </Border>
 
                                 <!-- Global Keyboard Shortcut (Hotkey) Card for FPS Monitor HUD -->
                                 <localui:FluentCard x:Name="cardHudHotkey" Padding="13,10" Margin="0,0,0,12" AccentGlowColor="#06B6D4">
@@ -1189,14 +1060,6 @@
                                 </localui:FluentCard>
 
                                 <!-- First-Visit NEW Feature Ribbon above Hardware Monitor Hero Cards -->
-                                <Border x:Name="brdNewRibbonHw" Visibility="Collapsed"
-                                        Background="{DynamicResource PurpleSoft}" BorderBrush="{DynamicResource PurpleFg}" BorderThickness="1"
-                                        CornerRadius="8" Padding="10,5" Margin="0,0,0,8" HorizontalAlignment="Left">
-                                    <StackPanel Orientation="Horizontal">
-                                        <ui:SymbolIcon Symbol="Sparkle20" FontSize="14" Foreground="{DynamicResource PurpleFg}" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                        <TextBlock Text="{DynamicResource S_NewRibbonHw}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PurpleFg}" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                                    </StackPanel>
-                                </Border>
 
                                 <!-- 4 Primary Interactive Hover-Lifting Hardware Hero Cards with Live Sparklines -->
                                 <UniformGrid x:Name="ugHwHeroCards" Columns="4" Margin="0,0,0,12">
@@ -1332,11 +1195,6 @@
                                                 <TextBlock Text="{DynamicResource S_DrivesTitle}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}" TextWrapping="Wrap"/>
                                                 <TextBlock Text="{DynamicResource S_DrivesSubtitle}" Foreground="{DynamicResource FgSecondary}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                             </StackPanel>
-                                            <Border x:Name="brdNewPillDrives" Grid.Column="2" Visibility="Collapsed"
-                                                    Background="{DynamicResource PurpleSoft}" BorderBrush="{DynamicResource PurpleFg}" BorderThickness="0.8"
-                                                    CornerRadius="8" Padding="9,4" VerticalAlignment="Top">
-                                                <TextBlock Text="{DynamicResource S_BadgeNewFeature}" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource PurpleFg}"/>
-                                            </Border>
                                         </Grid>
 
                                         <WrapPanel Orientation="Horizontal" Margin="0,0,0,10">
@@ -1351,29 +1209,6 @@
 
                                         <!-- Dynamic Per-Drive Storage Tiles (C:, D:, E:, ... with NVMe Temp + Before/After Delta) -->
                                         <StackPanel x:Name="pnlDrivesList"/>
-                                    </StackPanel>
-                                </localui:FluentCard>
-
-                                <!-- Laptop Health & Sleep Diagnostics -->
-                                <localui:FluentCard Padding="16" Margin="0,0,0,4" AccentGlowColor="#06B6D4">
-                                    <StackPanel>
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto"/>
-                                                <ColumnDefinition Width="*"/>
-                                            </Grid.ColumnDefinitions>
-                                            <Border Grid.Column="0" Style="{StaticResource SmallIconMedallion}" Background="{DynamicResource CyanSoft}">
-                                                <ui:SymbolIcon Symbol="LaptopSettings24" FontSize="16" Foreground="{DynamicResource CyanFg}"/>
-                                            </Border>
-                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                <TextBlock Text="{DynamicResource S_DiagTitle}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}" TextWrapping="Wrap"/>
-                                                <TextBlock Text="{DynamicResource S_DiagDesc}" Foreground="{DynamicResource FgSecondary}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
-                                            </StackPanel>
-                                        </Grid>
-                                        <WrapPanel Orientation="Horizontal" Margin="0,10,0,0">
-                                            <ui:Button x:Name="btnHealthSnapshot" Icon="{ui:SymbolIcon Gauge24}" Content="{DynamicResource S_BtnHealthSnap}" Margin="0,0,8,4" Click="BtnHealthSnapshot_Click"/>
-                                            <ui:Button x:Name="btnSleepStudyReport" Icon="{ui:SymbolIcon BatteryCharge24}" Content="{DynamicResource S_BtnSleepStudy}" Margin="0,0,0,4" Click="BtnSleepStudy_Click"/>
-                                        </WrapPanel>
                                     </StackPanel>
                                 </localui:FluentCard>
                             </StackPanel>
@@ -1416,11 +1251,6 @@
                                                 <TextBlock Text="{DynamicResource S_RamBoostTitle}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}" TextWrapping="Wrap"/>
                                                 <TextBlock Text="{DynamicResource S_RamBoostDesc}" Foreground="{DynamicResource FgSecondary}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                             </StackPanel>
-                                            <Border x:Name="brdNewPillRamBooster" Grid.Column="2" Visibility="Collapsed"
-                                                    Background="{DynamicResource PurpleSoft}" BorderBrush="{DynamicResource PurpleFg}" BorderThickness="0.8"
-                                                    CornerRadius="8" Padding="8,3" Margin="0,0,8,0" VerticalAlignment="Center">
-                                                <TextBlock Text="{DynamicResource S_BadgeNewShort}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource PurpleFg}"/>
-                                            </Border>
                                             <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
                                                 <ui:Button x:Name="btnRamLastReport" Icon="{ui:SymbolIcon DocumentText20}"
                                                            Content="{DynamicResource S_BtnLastRamReport}" Appearance="Secondary"
@@ -1447,7 +1277,7 @@
                                             </StackPanel>
                                         </Border>
 
-                                        <Border Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="0.6" CornerRadius="8" Padding="10,7">
+                                        <Border x:Name="brdRamBoosterStatus" Visibility="Collapsed" Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="0.6" CornerRadius="8" Padding="10,7">
                                             <TextBlock x:Name="txtRamBoosterStatus" Text="..." Foreground="{DynamicResource FgPrimary}" FontSize="12" TextWrapping="Wrap"/>
                                         </Border>
                                     </StackPanel>
@@ -1541,20 +1371,6 @@
                                         </Border>
                                     </StackPanel>
                                 </localui:FluentCard>
-
-                                <!-- Quick Post-Format Shortcuts -->
-                                <localui:FluentCard Padding="15,13" AccentGlowColor="#3B82F6">
-                                    <StackPanel>
-                                        <TextBlock Text="{DynamicResource S_ShortcutsTitle}" FontSize="14.5" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}" Margin="0,0,0,10" TextWrapping="Wrap"/>
-                                        <WrapPanel Orientation="Horizontal">
-                                            <ui:Button Icon="{ui:SymbolIcon WrenchScrewdriver24}" Content="{DynamicResource S_BtnDevMgmt}" Margin="0,0,8,6" Click="BtnOpenDeviceManager_Click"/>
-                                            <ui:Button Icon="{ui:SymbolIcon Rocket24}" Content="{DynamicResource S_BtnStartupApps}" Margin="0,0,8,6" Click="BtnOpenStartupApps_Click"/>
-                                            <ui:Button Icon="{ui:SymbolIcon ArrowSync24}" Content="{DynamicResource S_BtnWinUpdate}" Margin="0,0,8,6" Click="BtnOpenWindowsUpdate_Click"/>
-                                            <ui:Button Icon="{ui:SymbolIcon Power24}" Content="{DynamicResource S_BtnPowerCpl}" Margin="0,0,8,6" Click="BtnOpenPowerCpl_Click"/>
-                                            <ui:Button Icon="{ui:SymbolIcon FolderOpen24}" Content="{DynamicResource S_BtnOpenLogs}" Appearance="Secondary" Margin="0,0,0,6" Click="BtnOpenLogsFolder_Click"/>
-                                        </WrapPanel>
-                                    </StackPanel>
-                                </localui:FluentCard>
                             </StackPanel>
                         </ScrollViewer>
                     </Grid>
@@ -1583,11 +1399,6 @@
                                 <TextBlock Text="{DynamicResource S_SoftTitle}" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}" TextWrapping="Wrap"/>
                                 <TextBlock Text="{DynamicResource S_SoftSubtitle}" Foreground="{DynamicResource FgSecondary}" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap"/>
                             </StackPanel>
-                            <Border x:Name="brdNewPillSoftware" Grid.Column="2" Visibility="Collapsed"
-                                    Background="{DynamicResource PurpleSoft}" BorderBrush="{DynamicResource PurpleFg}" BorderThickness="0.8"
-                                    CornerRadius="8" Padding="8,3" Margin="0,0,8,0" VerticalAlignment="Center">
-                                <TextBlock Text="{DynamicResource S_BadgeNewShort}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource PurpleFg}"/>
-                            </Border>
                             <ui:Button x:Name="btnSoftScanTop" Grid.Column="3"
                                        Icon="{ui:SymbolIcon ArrowSync24}"
                                        Content="{DynamicResource S_BtnSoftScan}"
@@ -1651,6 +1462,7 @@
                                             <ui:Button x:Name="btnSoftUpdateSel" Icon="{ui:SymbolIcon ArrowDownload20}" Content="{DynamicResource S_BtnSoftUpdateSel}" Appearance="Primary" Margin="0,0,7,2" Click="BtnSoftUpdateSelected_Click"/>
                                             <ui:Button x:Name="btnSoftUpdateAll" Icon="{ui:SymbolIcon Rocket24}" Content="{DynamicResource S_BtnSoftUpdateAll}" Appearance="Success" Margin="0,0,7,2" Click="BtnSoftUpdateAll_Click"/>
                                             <ui:Button x:Name="btnSoftDeepUninstall" Icon="{ui:SymbolIcon Broom24}" Content="{DynamicResource S_BtnSoftDeepUninstall}" Appearance="Danger" Margin="0,0,7,2" Click="BtnSoftDeepUninstall_Click"/>
+                                            <ui:Button x:Name="btnSoftIgnoreMenu" Icon="{ui:SymbolIcon Prohibit20}" Content="تجاهل ▾" Appearance="Secondary" Margin="0,0,7,2" Click="BtnSoftIgnoreMenu_Click"/>
                                             <ui:Button x:Name="btnSoftMoreTools" Icon="{ui:SymbolIcon WrenchScrewdriver24}" Content="{DynamicResource S_BtnSoftMoreTools}" Appearance="Secondary" Margin="0,0,0,2" Click="BtnSoftMoreTools_Click"/>
                                         </WrapPanel>
                                     </StackPanel>
@@ -1667,7 +1479,7 @@
                                                     <DataTrigger Binding="{Binding HasUpdate}" Value="True">
                                                         <Setter Property="Background" Value="{DynamicResource AccentSoft}"/>
                                                     </DataTrigger>
-                                                    <DataTrigger Binding="{Binding IsPinnedOrIgnored}" Value="True">
+                                                    <DataTrigger Binding="{Binding IsEffectivelyIgnored}" Value="True">
                                                         <Setter Property="Background" Value="{DynamicResource RowWarnBg}"/>
                                                     </DataTrigger>
                                                     <Trigger Property="IsMouseOver" Value="True">
@@ -1684,7 +1496,16 @@
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>
-                                            <DataGridTextColumn x:Name="colSoftName" Header="App" Binding="{Binding Name}" Width="210" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextElement}"/>
+                                            <DataGridTemplateColumn x:Name="colSoftName" Header="App" Width="240" SortMemberPath="Name" IsReadOnly="True">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0">
+                                                            <Image Source="{Binding AppIcon}" Width="18" Height="18" Margin="0,0,8,0" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                                            <TextBlock Text="{Binding Name}" VerticalAlignment="Center" FontWeight="Medium" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
                                             <DataGridTextColumn x:Name="colSoftVer" Header="Version" Binding="{Binding VersionTransitionText}" Width="145" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextNoWrap}"/>
                                             <DataGridTextColumn x:Name="colSoftDate" Header="Install Date" Binding="{Binding InstallDateText}" Width="96" SortMemberPath="InstallDateSortKey" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextNoWrap}"/>
                                             <DataGridTextColumn x:Name="colSoftSize" Header="Size" Binding="{Binding SizeDisplayText}" Width="78" SortMemberPath="SizeSortKey" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextNoWrap}"/>
@@ -1865,23 +1686,34 @@
                                     <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="*"/>
                                 </Grid.RowDefinitions>
-                                <localui:FluentCard Grid.Row="0" Padding="12" Margin="0,0,0,8" AccentGlowColor="#10B981">
-                                    <DockPanel>
-                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                            <TextBlock Text="{DynamicResource S_SortLabel}" Foreground="{DynamicResource FgSecondary}" FontSize="12" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                                            <ComboBox x:Name="cmbPackSort" Width="115" SelectedIndex="0" SelectionChanged="PackSort_Changed">
-                                                <ComboBoxItem Content="{DynamicResource S_SortCategory}" Tag="Category"/>
-                                                <ComboBoxItem Content="{DynamicResource S_SortName}" Tag="Name"/>
-                                                <ComboBoxItem Content="{DynamicResource S_SortStatus}" Tag="StatusText"/>
-                                            </ComboBox>
-                                            <ui:Button x:Name="btnPackSortDir" Content="↑" MinWidth="34" Padding="6,6" Margin="4,0,0,0" ToolTip="{DynamicResource S_SortDirTip}" Appearance="Secondary" Click="PackSortDir_Click"/>
-                                        </StackPanel>
+                                <localui:FluentCard Grid.Row="0" Padding="12,10" Margin="0,0,0,8" AccentGlowColor="#10B981">
+                                    <StackPanel>
+                                        <Grid Margin="0,0,0,8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="8"/>
+                                                <ColumnDefinition Width="185"/>
+                                                <ColumnDefinition Width="8"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <ui:TextBox x:Name="txtStarterPackSearch" Grid.Column="0" Icon="{ui:SymbolIcon SearchSquare20}" ClearButtonEnabled="True" PlaceholderText="ابحث في 96 برنامجاً مجانياً وموثوقاً..." TextChanged="StarterPackFilter_Changed"/>
+                                            <ComboBox x:Name="cmbStarterPackCategory" Grid.Column="2" SelectionChanged="StarterPackFilter_Changed"/>
+                                            <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <TextBlock Text="{DynamicResource S_SortLabel}" Foreground="{DynamicResource FgSecondary}" FontSize="12" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                                <ComboBox x:Name="cmbPackSort" Width="115" SelectedIndex="0" SelectionChanged="PackSort_Changed">
+                                                    <ComboBoxItem Content="{DynamicResource S_SortCategory}" Tag="Category"/>
+                                                    <ComboBoxItem Content="{DynamicResource S_SortName}" Tag="Name"/>
+                                                    <ComboBoxItem Content="{DynamicResource S_SortStatus}" Tag="StatusText"/>
+                                                </ComboBox>
+                                                <ui:Button x:Name="btnPackSortDir" Content="↑" MinWidth="34" Padding="6,6" Margin="4,0,0,0" ToolTip="{DynamicResource S_SortDirTip}" Appearance="Secondary" Click="PackSortDir_Click"/>
+                                            </StackPanel>
+                                        </Grid>
                                         <WrapPanel Orientation="Horizontal">
                                             <ui:Button x:Name="btnPacksSelectRec" Icon="{ui:SymbolIcon Sparkle20}" Content="{DynamicResource S_BtnSoftPacksRec}" Appearance="Secondary" Margin="0,0,8,2" Click="BtnPacksSelectRec_Click"/>
                                             <ui:Button x:Name="btnPacksClear" Content="{DynamicResource S_BtnClearAllTweaks}" Appearance="Secondary" Margin="0,0,8,2" Click="BtnPacksClear_Click"/>
                                             <ui:Button x:Name="btnInstallStarterPacks" Icon="{ui:SymbolIcon ArrowDownload20}" Content="{DynamicResource S_BtnSoftPacksInstall}" Appearance="Success" Margin="0,0,0,2" Click="BtnInstallStarterPacks_Click"/>
                                         </WrapPanel>
-                                    </DockPanel>
+                                    </StackPanel>
                                 </localui:FluentCard>
                                 <Border Grid.Row="1" Background="{DynamicResource BgCard}" CornerRadius="11" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" ClipToBounds="True">
                                     <DataGrid x:Name="dgStarterPacks" Style="{StaticResource FluentDataGridBase}" AutoGenerateColumns="False" CanUserAddRows="False">
@@ -2026,11 +1858,6 @@
                                 <TextBlock Text="{DynamicResource S_DrvTitle}" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}" TextWrapping="Wrap"/>
                                 <TextBlock Text="{DynamicResource S_DrvSubtitle}" Foreground="{DynamicResource FgSecondary}" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap"/>
                             </StackPanel>
-                            <Border x:Name="brdNewPillDrivers" Grid.Column="2" Visibility="Collapsed"
-                                    Background="{DynamicResource PurpleSoft}" BorderBrush="{DynamicResource PurpleFg}" BorderThickness="0.8"
-                                    CornerRadius="8" Padding="8,3" Margin="0,0,8,0" VerticalAlignment="Center">
-                                <TextBlock Text="{DynamicResource S_BadgeNewShort}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource PurpleFg}"/>
-                            </Border>
                             <ui:Button x:Name="btnDrvScanTop" Grid.Column="3"
                                        Icon="{ui:SymbolIcon ArrowSync24}"
                                        Content="{DynamicResource S_BtnDrvScanAll}"
@@ -2040,14 +1867,9 @@
 
                         <!-- Safety Guarantee Banner + 6 Sub-View Switcher Pills -->
                         <StackPanel Grid.Row="1" Margin="0,0,0,10">
-                            <Border Background="{DynamicResource SuccessSoft}" BorderBrush="{DynamicResource SuccessBrush}" BorderThickness="0.7" CornerRadius="9" Padding="11,6" Margin="0,0,0,8">
-                                <TextBlock Text="{DynamicResource S_DrvSafetyBanner}" Foreground="{DynamicResource FgPrimary}" FontSize="11.5" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                            </Border>
                             <Border Background="{DynamicResource BgCardInset}" CornerRadius="10" Padding="6" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1">
                                 <WrapPanel Orientation="Horizontal">
                                     <RadioButton x:Name="rbDrvTabUpdates" GroupName="DrvTabs" IsChecked="True" Margin="0,0,6,2" Padding="11,5" Style="{StaticResource {x:Type ToggleButton}}" Content="{DynamicResource S_DrvTabNewUpdates}" Checked="DrvSubTab_Checked"/>
-                                    <RadioButton x:Name="rbDrvTabOemCatalog" GroupName="DrvTabs" Margin="0,0,6,2" Padding="11,5" Style="{StaticResource {x:Type ToggleButton}}" Content="{DynamicResource S_DrvTabOemCatalog}" Checked="DrvSubTab_Checked"/>
-                                    <RadioButton x:Name="rbDrvTabDevices" GroupName="DrvTabs" Margin="0,0,6,2" Padding="11,5" Style="{StaticResource {x:Type ToggleButton}}" Content="{DynamicResource S_DrvTabDevices}" Checked="DrvSubTab_Checked"/>
                                     <RadioButton x:Name="rbDrvTabBackup" GroupName="DrvTabs" Margin="0,0,6,2" Padding="11,5" Style="{StaticResource {x:Type ToggleButton}}" Content="{DynamicResource S_DrvTabBackup}" Checked="DrvSubTab_Checked"/>
                                     <RadioButton x:Name="rbDrvTabStore" GroupName="DrvTabs" Margin="0,0,6,2" Padding="11,5" Style="{StaticResource {x:Type ToggleButton}}" Content="{DynamicResource S_DrvTabStore}" Checked="DrvSubTab_Checked"/>
                                     <RadioButton x:Name="rbDrvTabSchedule" GroupName="DrvTabs" Margin="0,0,0,2" Padding="11,5" Style="{StaticResource {x:Type ToggleButton}}" Content="{DynamicResource S_DrvTabSchedule}" Checked="DrvSubTab_Checked"/>
@@ -2091,7 +1913,7 @@
                                         </Grid>
                                         <WrapPanel Orientation="Horizontal">
                                             <ui:Button x:Name="btnDrvInstallSelected" Icon="{ui:SymbolIcon ArrowDownload20}" Content="{DynamicResource S_BtnDrvInstallSel}" Appearance="Success" Margin="0,0,7,2" Click="BtnDrvInstallSelected_Click"/>
-                                            <ui:Button x:Name="btnDrvOpenOemWeb" Icon="{ui:SymbolIcon Globe24}" Content="{DynamicResource S_BtnDrvOpenOemWeb}" Appearance="Secondary" Margin="0,0,7,2" Click="BtnDrvOpenOemWeb_Click"/>
+                                            <ui:Button x:Name="btnDrvIgnoreMenu" Icon="{ui:SymbolIcon Prohibit20}" Content="تجاهل ▾" Appearance="Secondary" Margin="0,0,7,2" Click="BtnDrvIgnoreMenu_Click"/>
                                             <ui:Button x:Name="btnDrvSelectAll" Content="{DynamicResource S_BtnSelectAllTweaks}" Appearance="Secondary" Margin="0,0,7,2" Click="BtnDrvSelectAll_Click"/>
                                             <ui:Button x:Name="btnDrvClearAll" Content="{DynamicResource S_BtnClearAllTweaks}" Appearance="Secondary" Margin="0,0,7,2" Click="BtnDrvClearAll_Click"/>
                                             <ui:Button x:Name="btnDrvOpenDevMgmtTop" Icon="{ui:SymbolIcon WrenchScrewdriver24}" Content="{DynamicResource S_BtnDrvOpenDevMgmt}" Appearance="Secondary" Margin="0,0,0,2" Click="BtnOpenDeviceManager_Click"/>
@@ -2147,189 +1969,7 @@
                                         </DataGrid.Columns>
                                     </DataGrid>
                                 </Border>
-                            </Grid>
-
-                            <!-- Sub-View 2: Full Manufacturer OEM Catalog (Compared Against Installed) -->
-                            <Grid x:Name="pnlDrvOemCatalog" Visibility="Collapsed">
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="*" MinHeight="140"/>
-                                </Grid.RowDefinitions>
-
-                                <localui:FluentCard Grid.Row="0" Padding="12,10" Margin="0,0,0,8" AccentGlowColor="#8B5CF6">
-                                    <StackPanel>
-                                        <TextBlock Text="{DynamicResource S_OemCatalogHint}" FontSize="11.8" Foreground="{DynamicResource FgSecondary}" TextWrapping="Wrap" Margin="0,0,0,8"/>
-                                        <Grid Margin="0,0,0,8">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="8"/>
-                                                <ColumnDefinition Width="195"/>
-                                                <ColumnDefinition Width="8"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-                                            <ui:TextBox x:Name="txtOemSearch" Grid.Column="0" PlaceholderText="{DynamicResource S_OemSearchPlaceholder}" TextChanged="OemFilter_Changed"/>
-                                            <ComboBox x:Name="cmbOemFilter" Grid.Column="2" SelectedIndex="0" SelectionChanged="OemFilter_Changed">
-                                                <ComboBoxItem Content="{DynamicResource S_OemFilterAll}"/>
-                                                <ComboBoxItem Content="{DynamicResource S_OemFilterNew}"/>
-                                                <ComboBoxItem Content="{DynamicResource S_OemFilterBios}"/>
-                                                <ComboBoxItem Content="{DynamicResource S_OemFilterInstalled}"/>
-                                                <ComboBoxItem Content="{DynamicResource S_OemFilterOlder}"/>
-                                            </ComboBox>
-                                            <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
-                                                <TextBlock Text="{DynamicResource S_SortLabel}" Foreground="{DynamicResource FgSecondary}" FontSize="12" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                                                <ComboBox x:Name="cmbOemSort" Width="125" SelectedIndex="0" SelectionChanged="OemSort_Changed">
-                                                    <ComboBoxItem Content="{DynamicResource S_SortStatus}" Tag="InstallStateSortRank"/>
-                                                    <ComboBoxItem Content="{DynamicResource S_SortDateNew}" Tag="ReleaseDateSortKey"/>
-                                                    <ComboBoxItem Content="{DynamicResource S_SortName}" Tag="Title"/>
-                                                    <ComboBoxItem Content="{DynamicResource S_SortClass}" Tag="DeviceClass"/>
-                                                    <ComboBoxItem Content="{DynamicResource S_SortSize}" Tag="SizeBytes"/>
-                                                </ComboBox>
-                                                <ui:Button x:Name="btnOemSortDir" Content="↑" MinWidth="34" Padding="6,6" Margin="4,0,0,0" ToolTip="{DynamicResource S_SortDirTip}" Appearance="Secondary" Click="OemSortDir_Click"/>
-                                            </StackPanel>
-                                        </Grid>
-                                        <WrapPanel Orientation="Horizontal">
-                                            <ui:Button x:Name="btnOemDownloadSel" Icon="{ui:SymbolIcon ArrowDownload20}" Content="{DynamicResource S_BtnOemDownloadSel}" Appearance="Primary" Margin="0,0,7,2" Click="BtnOemDownloadSel_Click"/>
-                                            <ui:Button x:Name="btnOemOpenWeb" Icon="{ui:SymbolIcon Globe24}" Content="{DynamicResource S_BtnDrvOpenOemWeb}" Appearance="Secondary" Margin="0,0,7,2" Click="BtnOemOpenWeb_Click"/>
-                                        </WrapPanel>
-                                    </StackPanel>
-                                </localui:FluentCard>
-
-                                <Border Grid.Row="1" Background="{DynamicResource BgCard}" CornerRadius="11" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" ClipToBounds="True">
-                                    <DataGrid x:Name="dgOemCatalog" Style="{StaticResource FluentDataGridBase}" AutoGenerateColumns="False" CanUserAddRows="False">
-                                        <DataGrid.RowStyle>
-                                            <Style TargetType="DataGridRow">
-                                                <Setter Property="Cursor" Value="Hand"/>
-                                                <EventSetter Event="PreviewMouseLeftButtonDown" Handler="DgSelectableRow_PreviewMouseLeftButtonDown"/>
-                                                <EventSetter Event="PreviewMouseRightButtonDown" Handler="DgRow_PreviewMouseRightButtonDown"/>
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding InstallStateCode}" Value="UPDATE">
-                                                        <Setter Property="Background" Value="{DynamicResource AccentSoft}"/>
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding InstallStateCode}" Value="INSTALLED">
-                                                        <Setter Property="Background" Value="{DynamicResource RowOkBg}"/>
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding InstallStateCode}" Value="OLDER">
-                                                        <Setter Property="Opacity" Value="0.68"/>
-                                                    </DataTrigger>
-                                                    <Trigger Property="IsMouseOver" Value="True">
-                                                        <Setter Property="Background" Value="{DynamicResource RowHoverTint}"/>
-                                                    </Trigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </DataGrid.RowStyle>
-                                        <DataGrid.Columns>
-                                            <DataGridTemplateColumn x:Name="colOemSel" Header="✓" Width="48" SortMemberPath="Selected">
-                                                <DataGridTemplateColumn.CellTemplate>
-                                                    <DataTemplate>
-                                                        <CheckBox IsChecked="{Binding Selected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="0" Padding="0" Cursor="Hand"/>
-                                                    </DataTemplate>
-                                                </DataGridTemplateColumn.CellTemplate>
-                                            </DataGridTemplateColumn>
-                                            <DataGridTextColumn x:Name="colOemTitle" Header="Package" Binding="{Binding DisplayTitle}" Width="280" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextElement}"/>
-                                            <DataGridTextColumn x:Name="colOemState" Header="Comparison" Binding="{Binding InstallStateBadgeText}" Width="115" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextNoWrap}"/>
-                                            <DataGridTextColumn x:Name="colOemVer" Header="Version" Binding="{Binding VersionDisplayText}" Width="160" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextNoWrap}"/>
-                                            <DataGridTextColumn x:Name="colOemClass" Header="Class" Binding="{Binding DeviceClass}" Width="115" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextNoWrap}"/>
-                                            <DataGridTextColumn x:Name="colOemSource" Header="Source" Binding="{Binding SourceBadgeText}" Width="130" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextNoWrap}"/>
-                                            <DataGridTextColumn x:Name="colOemDate" Header="Date" Binding="{Binding ReleaseDate}" Width="92" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextNoWrap}"/>
-                                            <DataGridTextColumn x:Name="colOemSize" Header="Size" Binding="{Binding SizeText}" Width="*" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextNoWrap}"/>
-                                        </DataGrid.Columns>
-                                    </DataGrid>
-                                </Border>
-                            </Grid>
-
-                            <!-- Sub-View 3: Local Devices + GPU/Chipset/OEM Hub + Clean SDIO Bridge -->
-                            <Grid x:Name="pnlDrvDevices" Visibility="Collapsed">
-                                <Grid.RowDefinitions>
-                                    <RowDefinition x:Name="rowDrvDevicesTop" Height="185" MinHeight="96" MaxHeight="440"/>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="*" MinHeight="140"/>
-                                </Grid.RowDefinitions>
-
-                                <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                                <Grid x:Name="grdDrvOemSdio" Margin="0,0,2,2">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition x:Name="colDrvOem" Width="1.35*" MinWidth="220"/>
-                                        <ColumnDefinition Width="12"/>
-                                        <ColumnDefinition x:Name="colDrvSdio" Width="*" MinWidth="180"/>
-                                    </Grid.ColumnDefinitions>
-                                    <GridSplitter x:Name="splitDrvOemSdio" Grid.Column="1" Style="{StaticResource FluentGridSplitterV}" DragCompleted="LayoutSplitter_DragCompleted"/>
-
-                                    <localui:FluentCard x:Name="cardDrvOemHub" Grid.Column="0" Padding="13" AccentGlowColor="#3B82F6">
-                                        <StackPanel>
-                                            <TextBlock Text="{DynamicResource S_DrvOemTitle}" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}" Margin="0,0,0,6" TextWrapping="Wrap"/>
-                                            <StackPanel x:Name="pnlDrvOemDetails"/>
-                                        </StackPanel>
-                                    </localui:FluentCard>
-
-                                    <localui:FluentCard x:Name="cardDrvSdioBridge" Grid.Column="2" Padding="13" AccentGlowColor="#8B5CF6">
-                                        <StackPanel>
-                                            <TextBlock Text="{DynamicResource S_DrvSdioTitle}" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}" Margin="0,0,0,4" TextWrapping="Wrap"/>
-                                            <TextBlock Text="{DynamicResource S_DrvSdioDesc}" FontSize="11.5" Foreground="{DynamicResource FgSecondary}" TextWrapping="Wrap" Margin="0,0,0,10"/>
-                                            <ui:Button x:Name="btnDrvLaunchSdio" Icon="{ui:SymbolIcon Toolbox24}" Content="{DynamicResource S_BtnDrvLaunchSdio}" Appearance="Secondary" Click="BtnDrvLaunchSdio_Click"/>
-                                        </StackPanel>
-                                    </localui:FluentCard>
-                                </Grid>
-                                </ScrollViewer>
-
-                                <GridSplitter x:Name="splitDrvDevices" Grid.Row="1" Style="{StaticResource FluentGridSplitterH}" DragCompleted="LayoutSplitter_DragCompleted"/>
-
-                                <Grid Grid.Row="2">
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="*"/>
-                                    </Grid.RowDefinitions>
-                                    <DockPanel Grid.Row="0" Margin="0,2,0,8">
-                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                            <TextBlock Text="{DynamicResource S_SortLabel}" Foreground="{DynamicResource FgSecondary}" FontSize="12" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                                            <ComboBox x:Name="cmbDevSort" Width="125" SelectedIndex="0" SelectionChanged="DevSort_Changed">
-                                                <ComboBoxItem Content="{DynamicResource S_SortStatus}" Tag="StatusSortRank"/>
-                                                <ComboBoxItem Content="{DynamicResource S_SortDateNew}" Tag="DriverDateSortKey"/>
-                                                <ComboBoxItem Content="{DynamicResource S_SortName}" Tag="Name"/>
-                                                <ComboBoxItem Content="{DynamicResource S_SortClass}" Tag="DeviceClass"/>
-                                                <ComboBoxItem Content="{DynamicResource S_SortProvider}" Tag="Provider"/>
-                                            </ComboBox>
-                                            <ui:Button x:Name="btnDevSortDir" Content="↑" MinWidth="34" Padding="6,6" Margin="4,0,0,0" ToolTip="{DynamicResource S_SortDirTip}" Appearance="Secondary" Click="DevSortDir_Click"/>
-                                        </StackPanel>
-                                        <WrapPanel Orientation="Horizontal">
-                                            <ui:Button x:Name="btnDrvSearchHwid" Icon="{ui:SymbolIcon Search24}" Content="{DynamicResource S_BtnDrvSearchHwid}" Appearance="Primary" Margin="0,0,8,2" Click="BtnDrvSearchHwid_Click"/>
-                                            <ui:Button Icon="{ui:SymbolIcon WrenchScrewdriver24}" Content="{DynamicResource S_BtnDrvOpenDevMgmt}" Appearance="Secondary" Margin="0,0,0,2" Click="BtnOpenDeviceManager_Click"/>
-                                        </WrapPanel>
-                                    </DockPanel>
-
-                                    <Border Grid.Row="1" Background="{DynamicResource BgCard}" CornerRadius="11" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" ClipToBounds="True">
-                                        <DataGrid x:Name="dgLocalDevices" Style="{StaticResource FluentDataGridBase}" AutoGenerateColumns="False" CanUserAddRows="False">
-                                            <DataGrid.RowStyle>
-                                                <Style TargetType="DataGridRow">
-                                                    <EventSetter Event="PreviewMouseRightButtonDown" Handler="DgRow_PreviewMouseRightButtonDown"/>
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding StatusCode}" Value="MISSING">
-                                                            <Setter Property="Background" Value="{DynamicResource RowDangerBg}"/>
-                                                        </DataTrigger>
-                                                        <DataTrigger Binding="{Binding StatusCode}" Value="ERROR">
-                                                            <Setter Property="Background" Value="{DynamicResource RowWarnBg}"/>
-                                                        </DataTrigger>
-                                                        <Trigger Property="IsMouseOver" Value="True">
-                                                            <Setter Property="Background" Value="{DynamicResource RowHoverTint}"/>
-                                                        </Trigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </DataGrid.RowStyle>
-                                            <DataGrid.Columns>
-                                                <DataGridTextColumn x:Name="colDevStatus" Header="Status" Binding="{Binding StatusDisplay}" Width="125" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextNoWrap}"/>
-                                                <DataGridTextColumn x:Name="colDevName" Header="Device Name" Binding="{Binding Name}" Width="240" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextElement}"/>
-                                                <DataGridTextColumn x:Name="colDevClass" Header="Class" Binding="{Binding DeviceClass}" Width="105" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextNoWrap}"/>
-                                                <DataGridTextColumn x:Name="colDevProvider" Header="Provider" Binding="{Binding Provider}" Width="140" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextNoWrap}"/>
-                                                <DataGridTextColumn x:Name="colDevVer" Header="Version" Binding="{Binding DriverVersion}" Width="110" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextNoWrap}"/>
-                                                <DataGridTextColumn x:Name="colDevDate" Header="Date" Binding="{Binding DriverDate}" Width="95" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextNoWrap}"/>
-                                                <DataGridTextColumn x:Name="colDevInf" Header="INF" Binding="{Binding InfName}" Width="95" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextNoWrap}"/>
-                                                <DataGridTextColumn x:Name="colDevHwid" Header="Hardware ID" Binding="{Binding HardwareId}" Width="*" IsReadOnly="True" ElementStyle="{StaticResource FluentDataGridTextNoWrap}"/>
-                                            </DataGrid.Columns>
-                                        </DataGrid>
-                                    </Border>
-                                </Grid>
-                            </Grid>
-
-                            <!-- Sub-View 4: 1-Click All-Drivers Backup & Offline Restore -->
+                            </Grid><!-- Sub-View 4: 1-Click All-Drivers Backup & Offline Restore -->
                             <ScrollViewer x:Name="pnlDrvBackup" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                                 <localui:FluentCard x:Name="cardDrvBackup" Padding="18" Margin="0,0,0,12" AccentGlowColor="#10B981">
                                     <StackPanel>
@@ -2449,7 +2089,7 @@
 
                                         <ui:ToggleSwitch x:Name="chkDrvPeriodicToast" Margin="0,4" IsChecked="True" Content="{DynamicResource S_ChkPeriodicToast}"/>
                                         <ui:ToggleSwitch x:Name="chkDrvPeriodicBattery" Margin="0,4" IsChecked="True" Content="{DynamicResource S_ChkPeriodicBattery}"/>
-                                        <ui:ToggleSwitch x:Name="chkDrvPeriodicBgTask" Margin="0,4" IsChecked="False" Content="{DynamicResource S_ChkPeriodicBgTask}"/>
+                                        <ui:ToggleSwitch x:Name="chkDrvPeriodicBgTask" Margin="0,4" IsChecked="True" Content="{DynamicResource S_ChkPeriodicBgTask}"/>
 
                                         <WrapPanel Orientation="Horizontal" Margin="0,10,0,0">
                                             <ui:Button x:Name="btnDrvPeriodicSave" Icon="{ui:SymbolIcon Save16}" Content="{DynamicResource S_BtnPeriodicSave}" Appearance="Primary" Margin="0,0,8,4" Click="BtnPeriodicSave_Click"/>
@@ -2478,14 +2118,25 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <Border Grid.Column="0" Style="{StaticResource IconMedallion}" Background="{DynamicResource PurpleSoft}">
-                                <ui:SymbolIcon Symbol="CloudArrowDown24" FontSize="21" Foreground="{DynamicResource PurpleFg}"/>
+                                <ui:SymbolIcon Symbol="Settings24" FontSize="21" Foreground="{DynamicResource PurpleFg}"/>
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                 <TextBlock Text="{DynamicResource S_ProfHubTitle}" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}" TextWrapping="Wrap"/>
                                 <TextBlock Text="{DynamicResource S_ProfHubSubtitle}" Foreground="{DynamicResource FgSecondary}" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap"/>
                             </StackPanel>
+                            <ui:Button x:Name="btnToggleTheme" Grid.Column="2"
+                                       ToolTip="{DynamicResource S_BtnToggleThemeTip}"
+                                       Appearance="Secondary"
+                                       VerticalAlignment="Center"
+                                       Click="BtnToggleTheme_Click">
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                    <ui:SymbolIcon x:Name="iconTheme" Symbol="WeatherSunny20" FontSize="15" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{DynamicResource S_BtnToggleTheme}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </ui:Button>
                         </Grid>
 
                         <!-- 3 Clean Sub-Tab Switcher Pills -->
@@ -2517,11 +2168,6 @@
                                                     <TextBlock Text="{DynamicResource S_CloudTitle}" FontWeight="Bold" FontSize="15" Foreground="{DynamicResource FgPrimary}" TextWrapping="Wrap"/>
                                                     <TextBlock Text="{DynamicResource S_CloudSubtitle}" Foreground="{DynamicResource FgSecondary}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                                 </StackPanel>
-                                                <Border x:Name="brdNewPillCloudBackup" Grid.Column="2" Visibility="Collapsed"
-                                                        Background="{DynamicResource PurpleSoft}" BorderBrush="{DynamicResource PurpleFg}" BorderThickness="0.8"
-                                                        CornerRadius="8" Padding="9,4" VerticalAlignment="Top">
-                                                    <TextBlock Text="{DynamicResource S_BadgeNewShort}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource PurpleFg}"/>
-                                                </Border>
                                             </Grid>
 
                                             <!-- Latest Detected Dated Snapshot Banner -->
@@ -2734,11 +2380,6 @@
                                                     <TextBlock Text="{DynamicResource S_Card5Author}" Foreground="{DynamicResource FgPrimary}" FontWeight="SemiBold" FontSize="12.5" Margin="0,3,0,2" TextWrapping="Wrap"/>
                                                     <TextBlock Text="{DynamicResource S_Card5Desc}" Foreground="{DynamicResource FgSecondary}" FontSize="12" TextWrapping="Wrap"/>
                                                 </StackPanel>
-                                                <Border x:Name="brdNewPillWhatsNew" Grid.Column="2" Visibility="Collapsed"
-                                                        Background="{DynamicResource PurpleSoft}" BorderBrush="{DynamicResource PurpleFg}" BorderThickness="0.8"
-                                                        CornerRadius="8" Padding="9,4" VerticalAlignment="Top">
-                                                    <TextBlock Text="{DynamicResource S_BadgeNewShort}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource PurpleFg}"/>
-                                                </Border>
                                             </Grid>
                                             <WrapPanel Orientation="Horizontal" Margin="0,10,0,0">
                                                 <ui:Button x:Name="btnOpenWhatsNew" Icon="{ui:SymbolIcon Sparkle20}" Content="{DynamicResource S_BtnWhatsNewModal}" Appearance="Primary" Margin="0,0,8,4" Click="BtnOpenWhatsNew_Click"/>
@@ -2756,58 +2397,6 @@
                     </Grid>
                 </Grid>
 
-                    <!-- ==================== LIVE ASYNC STATUS BAR WITH PULSING LED, SPEED & % ==================== -->
-                    <localui:FluentCard Grid.Row="1" CornerRadius="10" Padding="12,8" Margin="0,10,0,2" AccentGlowColor="#3B82F6">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="195"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-
-                        <!-- Pulsing Status Indicator -->
-                        <Grid Grid.Column="0" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,8,0">
-                            <Ellipse x:Name="dotStatusPulse" Width="10" Height="10" Fill="{DynamicResource SuccessBrush}" Opacity="0.4"
-                                     HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            <Ellipse x:Name="dotStatus" Width="10" Height="10" Fill="{DynamicResource SuccessBrush}"
-                                     HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Grid>
-
-                        <TextBlock x:Name="txtAsyncStatus" Grid.Column="1" Text="..." Foreground="{DynamicResource FgPrimary}" FontSize="12.5" FontWeight="Medium" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
-
-                        <!-- Live Download Speed Pill (Visible while downloading updates) -->
-                        <Border x:Name="brdStatusSpeed" Grid.Column="2" Visibility="Collapsed"
-                                FlowDirection="LeftToRight"
-                                Background="{DynamicResource CyanSoft}" BorderBrush="{DynamicResource CyanFg}" BorderThickness="0.7"
-                                CornerRadius="6" Padding="8,2.5" Margin="8,0,0,0" VerticalAlignment="Center">
-                            <StackPanel Orientation="Horizontal" FlowDirection="LeftToRight">
-                                <ui:SymbolIcon Symbol="ArrowDownload16" FontSize="12" Foreground="{DynamicResource CyanFg}" Margin="0,0,4,0" VerticalAlignment="Center"/>
-                                <TextBlock x:Name="txtStatusSpeed" Text="0 KB/s" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource CyanFg}" VerticalAlignment="Center" FlowDirection="LeftToRight"/>
-                            </StackPanel>
-                        </Border>
-
-                        <ProgressBar x:Name="pbMain" Grid.Column="3" Height="7" Minimum="0" Maximum="100" Value="0" Margin="10,0,6,0"/>
-
-                        <!-- Live Percentage Pill (Visible during downloads and progress batches) -->
-                        <Border x:Name="brdStatusPct" Grid.Column="4" Visibility="Collapsed"
-                                FlowDirection="LeftToRight"
-                                Background="{DynamicResource BadgeBg}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="0.7"
-                                CornerRadius="6" Padding="7,2.5" Margin="0,0,8,0" VerticalAlignment="Center">
-                            <TextBlock x:Name="txtStatusPct" Text="0%" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource BadgeFg}" FlowDirection="LeftToRight"/>
-                        </Border>
-
-                        <ui:Button x:Name="btnToggleLog" Grid.Column="5" Padding="10,4" FontSize="11.5" Appearance="Secondary" Click="BtnToggleLog_Click">
-                            <StackPanel Orientation="Horizontal">
-                                <ui:SymbolIcon x:Name="iconToggleLog" Symbol="ChevronDown20" FontSize="14" Margin="0,0,5,0" VerticalAlignment="Center"/>
-                                <TextBlock x:Name="txtToggleLog" Text="Hide Log" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </ui:Button>
-                    </Grid>
-                </localui:FluentCard>
-
                 </Grid>
 
                 <GridSplitter x:Name="splitLogDrawer" Grid.Row="2" Style="{StaticResource FluentGridSplitterH}" DragCompleted="LayoutSplitter_DragCompleted"/>
@@ -2822,11 +2411,36 @@
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
-                        <Border Grid.Row="0" Background="{DynamicResource BgTableHeader}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1" Padding="10,4">
-                            <StackPanel Orientation="Horizontal">
-                                <ui:SymbolIcon Symbol="WindowConsole20" FontSize="13" Foreground="{DynamicResource AccentBright}" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                <TextBlock Text="{DynamicResource S_LogConsoleLabel}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource FgSecondary}" VerticalAlignment="Center"/>
-                            </StackPanel>
+                        <Border Grid.Row="0" Background="{DynamicResource BgTableHeader}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1" Padding="10,5">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="150"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                                    <ui:SymbolIcon Symbol="WindowConsole20" FontSize="13" Foreground="{DynamicResource AccentBright}" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{DynamicResource S_LogConsoleLabel}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource FgSecondary}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <Grid Grid.Column="1" Width="14" Height="14" VerticalAlignment="Center" Margin="0,0,6,0">
+                                    <Ellipse x:Name="dotStatusPulse" Width="8" Height="8" Fill="{DynamicResource SuccessBrush}" Opacity="0.4" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Ellipse x:Name="dotStatus" Width="8" Height="8" Fill="{DynamicResource SuccessBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Grid>
+                                <TextBlock x:Name="txtAsyncStatus" Grid.Column="2" Text="جاهز" Foreground="{DynamicResource FgPrimary}" FontSize="11.5" FontWeight="Medium" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                                <ProgressBar x:Name="pbMain" Grid.Column="3" Height="6" Minimum="0" Maximum="100" Value="0" Margin="10,0,6,0" VerticalAlignment="Center"/>
+                                <Border x:Name="brdStatusPct" Grid.Column="4" Visibility="Collapsed" FlowDirection="LeftToRight" Background="{DynamicResource BadgeBg}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="0.7" CornerRadius="6" Padding="6,1.5" Margin="0,0,8,0" VerticalAlignment="Center">
+                                    <TextBlock x:Name="txtStatusPct" Text="0%" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource BadgeFg}" FlowDirection="LeftToRight"/>
+                                </Border>
+                                <ui:Button x:Name="btnToggleLog" Grid.Column="5" Padding="9,3" FontSize="11" Appearance="Secondary" Click="BtnToggleLog_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <ui:SymbolIcon x:Name="iconToggleLog" Symbol="ChevronDown20" FontSize="13" Margin="0,0,4,0" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="txtToggleLog" Text="Hide Log" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </ui:Button>
+                            </Grid>
                         </Border>
                         <TextBox x:Name="txtLog" Grid.Row="1" IsReadOnly="True" TextWrapping="Wrap"
                                  VerticalScrollBarVisibility="Auto"

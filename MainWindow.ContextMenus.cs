@@ -24,8 +24,6 @@ public partial class MainWindow
         AttachDynamicMenu(dgCatalogResults, BuildCatalogMenu);
         AttachDynamicMenu(dgStarterPacks, BuildStarterPackMenu);
         AttachDynamicMenu(dgDriverUpdates, BuildDriverUpdateMenu);
-        AttachDynamicMenu(dgOemCatalog, BuildOemCatalogMenu);
-        AttachDynamicMenu(dgLocalDevices, BuildLocalDeviceMenu);
         AttachDynamicMenu(dgDriverStore, BuildDriverStoreMenu);
     }
 
@@ -386,7 +384,7 @@ public partial class MainWindow
     // ==================== 7b. OEM CATALOG (dgOemCatalog) ====================
     private void BuildOemCatalogMenu(ContextMenu menu)
     {
-        if (dgOemCatalog.SelectedItem is DriverUpdateItem drv)
+        if (dgDriverUpdates.SelectedItem is DriverUpdateItem drv)
         {
             menu.Items.Add(MakeMenuItem(
                 L.T("⬇️ تنزيل / تثبيت هذه الحزمة", "⬇️ Download / Install This Package"),
@@ -423,7 +421,7 @@ public partial class MainWindow
     // ==================== 8. LOCAL HARDWARE DEVICES (dgLocalDevices) ====================
     private void BuildLocalDeviceMenu(ContextMenu menu)
     {
-        if (dgLocalDevices.SelectedItem is LocalHardwareDeviceItem dev)
+        if (false && dgDriverUpdates.SelectedItem is LocalHardwareDeviceItem dev)
         {
             if (!string.IsNullOrWhiteSpace(dev.HardwareId))
             {

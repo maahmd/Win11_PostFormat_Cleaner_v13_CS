@@ -18,11 +18,57 @@ public enum DriverSourceType
 public sealed class DriverUpdateItem : INotifyPropertyChanged
 {
     private bool _selected;
+    private bool _isSessionIgnored;
+    private bool _isPermanentlyIgnored;
+
     public bool Selected
     {
         get => _selected;
         set { if (_selected != value) { _selected = value; OnPropertyChanged(); } }
     }
+
+    public bool IsSessionIgnored
+    {
+        get => _isSessionIgnored;
+        set
+        {
+            if (_isSessionIgnored != value)
+            {
+                _isSessionIgnored = value;
+                if (value) Selected = false;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(IsEffectivelyIgnored));
+                OnPropertyChanged(nameof(InstallStateBadgeText));
+                OnPropertyChanged(nameof(InstallStateSortRank));
+                OnPropertyChanged(nameof(TypeBadgeText));
+            }
+        }
+    }
+
+    public bool IsPermanentlyIgnored
+    {
+        get => _isPermanentlyIgnored;
+        set
+        {
+            if (_isPermanentlyIgnored != value)
+            {
+                _isPermanentlyIgnored = value;
+                if (value) Selected = false;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(IsEffectivelyIgnored));
+                OnPropertyChanged(nameof(InstallStateBadgeText));
+                OnPropertyChanged(nameof(InstallStateSortRank));
+                OnPropertyChanged(nameof(TypeBadgeText));
+            }
+        }
+    }
+
+    public bool IsEffectivelyIgnored => IsSessionIgnored || IsPermanentlyIgnored;
+    public bool IsMissingDevicePlaceholder { get; init; }
+
+    public string IgnoreKey => IsBiosOrFirmware
+        ? "bios|system_firmware"
+        : $"{DeviceClass}|{(!string.IsNullOrWhiteSpace(HardwareId) ? HardwareId : Title)}".Trim().ToLowerInvariant();
 
     public string Id { get; init; } = "";
     public string Title { get; init; } = "";
@@ -43,7 +89,7 @@ public sealed class DriverUpdateItem : INotifyPropertyChanged
     public bool IsWhql { get; init; } = true;
     public bool IsBiosOrFirmware { get; init; }
     public bool IsVerifiedNewUpdate { get; set; } = true;
-    /// <summary>"UPDATE" | "INSTALLED" | "OLDER" | "CATALOG"</summary>
+    /// <summary>"UPDATE" | "INSTALLED" | "OLDER" | "CATALOG" | "MISSING"</summary>
     public string InstallStateCode { get; set; } = "UPDATE";
     public object? WuaUpdateObject { get; init; }
 
@@ -61,22 +107,35 @@ public sealed class DriverUpdateItem : INotifyPropertyChanged
             ? $"\u2066{InstalledVersion} -> {Version}\u2069"
             : (string.IsNullOrWhiteSpace(Version) ? "—" : Version);
 
-    public string InstallStateBadgeText => InstallStateCode switch
+    public string InstallStateBadgeText
     {
-        "UPDATE" => L.T("🆕 تحديث جديد", "🆕 New Update"),
-        "INSTALLED" => L.T("✅ مثبّت", "✅ Installed"),
-        "OLDER" => L.T("⏪ أقدم من المثبّت", "⏪ Older"),
-        _ => L.T("📚 كتالوج", "📚 Catalog")
-    };
+        get
+        {
+            if (IsPermanentlyIgnored) return L.T("🚫 متجاهَل دائماً", "🚫 Ignored");
+            if (IsSessionIgnored) return L.T("⏭️ متجاهَل هذه المرة", "⏭️ Skipped");
+            if (IsMissingDevicePlaceholder) return L.T("⚠️ جهاز مفقود", "⚠️ Missing Device");
+            return InstallStateCode switch
+            {
+                "UPDATE" => L.T("🆕 تحديث جديد", "🆕 New Update"),
+                "INSTALLED" => L.T("✅ مثبّت", "✅ Installed"),
+                "OLDER" => L.T("⏪ أقدم من المثبّت", "⏪ Older"),
+                "MISSING" => L.T("⚠️ جهاز مفقود", "⚠️ Missing Device"),
+                _ => L.T("📚 كتالوج", "📚 Catalog")
+            };
+        }
+    }
 
-    public int InstallStateSortRank => InstallStateCode switch
-    {
-        "UPDATE" => 0,
-        "CATALOG" => 1,
-        "INSTALLED" => 2,
-        "OLDER" => 3,
-        _ => 4
-    };
+    public int InstallStateSortRank => IsEffectivelyIgnored
+        ? 5
+        : InstallStateCode switch
+        {
+            "UPDATE" => 0,
+            "MISSING" => 1,
+            "CATALOG" => 2,
+            "INSTALLED" => 3,
+            "OLDER" => 4,
+            _ => 4
+        };
 
     public string SourceBadgeText => Source switch
     {
@@ -93,6 +152,9 @@ public sealed class DriverUpdateItem : INotifyPropertyChanged
     {
         get
         {
+            if (IsPermanentlyIgnored) return L.T("🚫 متجاهَل دائماً", "🚫 Ignored");
+            if (IsSessionIgnored) return L.T("⏭️ متجاهَل هذه المرة", "⏭️ Skipped");
+            if (IsMissingDevicePlaceholder) return L.T("⚠️ جهاز مفقود", "⚠️ Missing Device");
             if (IsBiosOrFirmware) return "\u2066BIOS / Firmware\u2069";
             return IsWhql
                 ? L.T("موقّع WHQL / رسمي", "WHQL / Official")

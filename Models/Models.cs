@@ -36,6 +36,17 @@ public sealed class AppSettings
     public HardwareOverlaySettings HardwareOverlay { get; set; } = new();
     /// <summary>مقاسات فواصل السحب المرنة المحفوظة للشريط الجانبي، السجل، وكل قوائم البرنامج.</summary>
     public LayoutSizesSettings LayoutSizes { get; set; } = new();
+    /// <summary>التعريفات/BIOS المتجاهَلة بشكل دائم (لا تظهر كإشعارات ولا تُحدّث تلقائياً).</summary>
+    public List<IgnoredDriverEntry> IgnoredDrivers { get; set; } = new();
+}
+
+/// <summary>عنصر تعريف أو BIOS متجاهَل بشكل دائم.</summary>
+public sealed class IgnoredDriverEntry
+{
+    public string Key { get; set; } = "";
+    public string Title { get; set; } = "";
+    public string Version { get; set; } = "";
+    public string IgnoredAt { get; set; } = "";
 }
 
 /// <summary>إعدادات البحث الدوري التلقائي عن تحديثات البرامج والتعريفات.</summary>
@@ -49,7 +60,8 @@ public sealed class PeriodicUpdateCheckSettings
     public string LastDriverCheckUtc { get; set; } = "";
     public bool EnableWindowsToastNotifications { get; set; } = true;
     public bool SkipOnBattery { get; set; } = true;
-    public bool EnableBackgroundTask { get; set; } = false;
+    public bool EnableBackgroundTask { get; set; } = true;
+    public bool BackgroundTaskInitialized { get; set; }
 }
 
 public sealed class LayoutSizesSettings
@@ -440,6 +452,8 @@ public sealed class BatteryTelemetryInfo
     public double? WearPercent { get; set; }
     public double? DesignedMWh { get; set; }
     public double? FullChargedMWh { get; set; }
+    public int? CycleCount { get; set; }
+    public double? CycleRemainingLifePercent { get; set; }
 }
 
 public sealed class HardwareTelemetrySnapshot

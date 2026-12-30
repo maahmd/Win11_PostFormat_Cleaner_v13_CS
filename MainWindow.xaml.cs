@@ -58,8 +58,11 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     private bool _suppressHotkeyToggle;
     private bool _hudHotkeyRegistered;
 
-    public MainWindow()
+    private readonly int? _initialTabIndex;
+
+    public MainWindow(int? initialTabIndex = null)
     {
+        _initialTabIndex = initialTabIndex;
         InitializeComponent();
 
         _hwTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(5.5) };
@@ -150,7 +153,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         }
 
         if (!_isBusy)
-            txtAsyncStatus.Text = L.T("جاهز — تطبيق C# أصلي غير متزامن (Async/Await)", "Ready — Native async C# app (Async/Await)");
+            txtAsyncStatus.Text = L.T("جاهز", "Ready");
 
         // DataGrid column headers (not inside Visual Tree for DynamicResource)
         colDriftItem.Header = L.T("البند", "Item");
@@ -201,13 +204,10 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             UpdateHealthCards(_lastHealthSnap);
         if (_lastHwSnap != null)
             UpdateHardwareDashboard(_lastHwSnap, pushSparklines: false);
-        if (_lastDbVersion != null)
-            txtDbVersionHeader.Text = L.T($"قاعدة التطبيقات: {_lastDbVersion}", $"Apps DB: {_lastDbVersion}");
         if (_lastSchedStatus != null)
             ApplyScheduledTaskStatus(_lastSchedStatus);
         if (_pendingUpdate != null)
             ShowUpdateBannerIfAvailable(_pendingUpdate);
-        UpdateExplorerRestartModeBadge();
         UpdateV14LanguageHeaders();
         UpdateDriverLanguageHeaders();
         _hwOverlayWindow?.RefreshLocalization();
@@ -224,8 +224,6 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         chkAutoCheckUpdate.IsChecked = _settings.AutoCheckUpdatesOnStart;
         chkAutoRestorePoint.IsChecked = _settings.CreateRestorePointBeforeApply;
         chkAutoRegBackup.IsChecked = _settings.CreateRegistryBackupBeforeApply;
-        chkRestartExplorerOnApply.IsChecked = _settings.RestartExplorerAfterTweaks;
-        UpdateExplorerRestartModeBadge();
 
         var sc = _settings.ScheduledCleanup ?? new ScheduledCleanupSettings();
         int freqIdx = sc.Frequency switch { "Daily" => 0, "Monthly" => 2, _ => 1 };
@@ -388,16 +386,6 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
                 brdStatusPct.Visibility = Visibility.Collapsed;
             }
 
-            if (!string.IsNullOrWhiteSpace(speedBadge))
-            {
-                txtStatusSpeed.Text = speedBadge.Trim().Trim('(', ')').Trim();
-                brdStatusSpeed.Visibility = Visibility.Visible;
-            }
-            else
-            {
-                brdStatusSpeed.Visibility = Visibility.Collapsed;
-            }
-
             if (!string.IsNullOrEmpty(status)) txtAsyncStatus.Text = status;
         });
     }
@@ -410,14 +398,14 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             btnApplyPoliciesOnly, btnCheckDrift, btnRepairDrift,
             btnRescanApps, btnUninstallAppsOnly,
             btnDetectTweaks, btnApplyTweaksOnly, btnUndoSelectedTweaks, btnRestartExplorer,
-            btnRunDeepCleanup, btnHealthSnapshot, btnRefreshHwNow, btnInstallPawnIo, btnCaptureBaseline, btnSleepStudyReport, btnSchedSave,
+            btnRunDeepCleanup, btnRefreshHwNow, btnInstallPawnIo, btnCaptureBaseline, btnSchedSave,
             btnCheckUpdatesNow, btnApplySelfUpdate, btnCreateBackupNow, btnRestoreBackup,
             btnRunEverythingAll,
             btnFreeRamNow, btnSaveRamWatcher,
             btnSoftScanTop, btnSoftUpdateSel, btnSoftUpdateAll, btnSoftDeepUninstall, btnSoftMoreTools,
             btnCatalogSearch, btnCatalogInstallSelected, btnInstallStarterPacks,
             btnRunCloudBackupNow, btnOpenCloudRestoreWizard, btnCloudFetchLatest, btnGoogleDriveConnect, btnGitHubGistConnect,
-            btnDrvScanTop, btnDrvCatalogSearch, btnDrvInstallSelected, btnOemDownloadSel, btnDrvSearchHwid, btnDrvLaunchSdio, btnDrvBackupAll, btnDrvBackupCustom, btnDrvRestore, btnDrvScanStore, btnDrvCleanStore
+            btnDrvScanTop, btnDrvCatalogSearch, btnDrvInstallSelected, btnDrvBackupAll, btnDrvBackupCustom, btnDrvRestore, btnDrvScanStore, btnDrvCleanStore
         };
         var activeButtons = new HashSet<FrameworkElement>();
         foreach (var entry in _activeScans.Values)
@@ -435,7 +423,6 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             FluentMotion.UpdateStatusPulse(dotStatusPulse, true, busyCol);
             pbMain.IsIndeterminate = true;
             brdStatusPct.Visibility = Visibility.Collapsed;
-            brdStatusSpeed.Visibility = Visibility.Collapsed;
             if (!string.IsNullOrEmpty(status)) txtAsyncStatus.Text = status;
         }
         else
@@ -452,8 +439,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
                 pbMain.IsIndeterminate = false;
                 pbMain.Value = 0;
                 brdStatusPct.Visibility = Visibility.Collapsed;
-                brdStatusSpeed.Visibility = Visibility.Collapsed;
-                txtAsyncStatus.Text = status ?? L.T("جاهز — تطبيق C# أصلي غير متزامن (Async/Await)", "Ready — Native async C# app (Async/Await)");
+                txtAsyncStatus.Text = status ?? L.T("جاهز", "Ready");
             }
         }
     }
@@ -510,8 +496,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             pbMain.IsIndeterminate = false;
             pbMain.Value = 0;
             brdStatusPct.Visibility = Visibility.Collapsed;
-            brdStatusSpeed.Visibility = Visibility.Collapsed;
-            txtAsyncStatus.Text = L.T("جاهز — تطبيق C# أصلي غير متزامن (Async/Await)", "Ready — Native async C# app (Async/Await)");
+            txtAsyncStatus.Text = L.T("جاهز", "Ready");
         }
     }
 
@@ -553,12 +538,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         rowLogDrawer.MinHeight = _logExpanded ? 60 : 0;
         rowLogDrawer.Height = new GridLength(_logExpanded ? Math.Clamp(logH, 60, 440) : 0);
         rowPoliciesTop.Height = new GridLength(Math.Clamp(polH, 100, 520));
-        rowDrvDevicesTop.Height = new GridLength(Math.Clamp(ls.DrvDevicesTopHeight, 96, 440));
-
         double oemRatio = Math.Clamp(ls.DrvOemColRatio, 0.35, 3.5);
-        colDrvOem.Width = new GridLength(oemRatio, GridUnitType.Star);
-        colDrvSdio.Width = new GridLength(1, GridUnitType.Star);
-
         double gpuRatio = Math.Clamp(ls.CleanupGpuColRatio, 0.35, 3.5);
         colCleanupGpu.Width = new GridLength(gpuRatio, GridUnitType.Star);
         colCleanupFans.Width = new GridLength(1, GridUnitType.Star);
@@ -570,9 +550,6 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         if (colSidebar.ActualWidth > 0) ls.SidebarWidth = Math.Round(colSidebar.ActualWidth, 0);
         if (_logExpanded && rowLogDrawer.ActualHeight > 0) ls.LogDrawerHeight = Math.Round(rowLogDrawer.ActualHeight, 0);
         if (rowPoliciesTop.ActualHeight > 0) ls.PoliciesTopHeight = Math.Round(rowPoliciesTop.ActualHeight, 0);
-        if (rowDrvDevicesTop.ActualHeight > 0) ls.DrvDevicesTopHeight = Math.Round(rowDrvDevicesTop.ActualHeight, 0);
-        if (colDrvOem.ActualWidth > 0 && colDrvSdio.ActualWidth > 0)
-            ls.DrvOemColRatio = Math.Round(colDrvOem.ActualWidth / colDrvSdio.ActualWidth, 2);
         if (colCleanupGpu.ActualWidth > 0 && colCleanupFans.ActualWidth > 0)
             ls.CleanupGpuColRatio = Math.Round(colCleanupGpu.ActualWidth / colCleanupFans.ActualWidth, 2);
 
@@ -668,13 +645,8 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         AppendLog(L.T(
             $"[الوضع] {(RuntimePaths.IsInstalledMode ? "نسخة مثبّتة على النظام" : "نسخة محمولة (Portable)")} | مجلد البيانات والنسخ: {RuntimePaths.BaseDir}",
             $"[Mode] {(RuntimePaths.IsInstalledMode ? "Installed" : "Portable")} | Data & backups folder: {RuntimePaths.BaseDir}"));
-        if (_isInsider)
-        {
-            brdInsiderPill.Visibility = Visibility.Visible;
-            AppendLog(L.T(
-                "[حماية Insider] تم اكتشاف اشتراك Windows Insider — تم تفعيل الحماية التلقائية لمنع تعطيل Telemetry.",
-                "[Insider Safety] Windows Insider enrollment detected — Telemetry disabling is automatically skipped."));
-        }
+        if (_initialTabIndex is >= 0 and <= 6)
+            SwitchToPage(_initialTabIndex.Value);
 
         pbMain.IsIndeterminate = true;
         txtAsyncStatus.Text = L.T("جارٍ تحميل القوائم وحساسات العتاد في الخلفية...", "Loading lists & hardware sensors in background...");
@@ -695,6 +667,19 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
         _ = RunV14BackgroundStartupChecksAsync();
         _ = RunDriverStartupBackgroundCheckAsync();
+
+        if (!_settings.PeriodicChecks.BackgroundTaskInitialized)
+        {
+            _settings.PeriodicChecks.BackgroundTaskInitialized = true;
+            BackupAndProfileService.SaveSettings(RuntimePaths.SettingsPath, _settings);
+            if (_settings.PeriodicChecks.EnableBackgroundTask)
+            {
+                _ = Task.Run(async () =>
+                {
+                    try { await PeriodicUpdateCheckService.RegisterBackgroundNotifierTaskAsync(_settings.PeriodicChecks, AppendLog); } catch { }
+                });
+            }
+        }
     }
 
     private async Task RunInitialScanAsync()
@@ -744,7 +729,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
                 FluentMotion.UpdateStatusPulse(dotStatusPulse, false, okCol);
                 pbMain.IsIndeterminate = false;
                 pbMain.Value = 0;
-                txtAsyncStatus.Text = L.T("جاهز — تطبيق C# أصلي غير متزامن (Async/Await)", "Ready — Native async C# app (Async/Await)");
+                txtAsyncStatus.Text = L.T("جاهز", "Ready");
             }
         }
     }
@@ -830,28 +815,32 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         pnlProfAbout.Visibility = rbProfTabAbout.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    // ==================== RELEASE HIGHLIGHTS & PERSISTENT CURRENT-RELEASE NEW SPOTLIGHT ====================
+    // ==================== RELEASE HIGHLIGHTS (ONCE-ONLY POST-UPDATE BANNER) ====================
     private void InitializeReleaseHighlights()
     {
+        bool isFirstLaunchAfterUpgrade = !string.IsNullOrWhiteSpace(_settings.LastSeenVersion) &&
+                                         ReleaseHighlightsCatalog.CompareVersions(_settings.LastSeenVersion, App.AppVersion) < 0;
+
         // Record previous installed version before bumping LastSeenVersion when upgrading
         if (ReleaseHighlightsCatalog.CompareVersions(_settings.LastSeenVersion, App.AppVersion) < 0)
         {
             _settings.PreviousVersionBeforeUpgrade = _settings.LastSeenVersion;
             _settings.LastSeenVersion = App.AppVersion;
+            _settings.DismissedWhatsNewVersion = App.AppVersion;
             BackupAndProfileService.SaveSettings(RuntimePaths.SettingsPath, _settings);
         }
 
         var currentHighlights = ReleaseHighlightsCatalog.GetCurrentReleaseHighlights(App.AppVersion);
         _unseenHighlights = ReleaseHighlightsCatalog.GetUnseenHighlights(_settings, App.AppVersion);
         SyncTweakNewFlags();
-        RefreshNewFeatureExperience(animateBanner: true);
+        RefreshNewFeatureExperience(animateBanner: true, showOnceBanner: isFirstLaunchAfterUpgrade);
 
-        if (currentHighlights.Count > 0)
+        if (isFirstLaunchAfterUpgrade && currentHighlights.Count > 0)
         {
             string activeVer = ReleaseHighlightsCatalog.GetActiveLatestVersion(App.AppVersion);
             AppendLog(L.T(
-                $"[ما الجديد في v{activeVer}] تم إبراز {currentHighlights.Count} ميزة جديدة بشارة «✨ جديد» (تبقى مفعّلة حتى صدور تحديث أحدث).",
-                $"[What's New in v{activeVer}] Highlighted {currentHighlights.Count} current-release feature(s) with '✨ NEW' badges (stay active until a newer update replaces them)."));
+                $"[ما الجديد في v{activeVer}] تم عرض ملخص {currentHighlights.Count} ميزة جديدة لهذا التحديث (يظهر مرة واحدة فقط بعد التحديث).",
+                $"[What's New in v{activeVer}] Displayed {currentHighlights.Count} new feature highlight(s) (shown once after update only)."));
         }
     }
 
@@ -863,30 +852,21 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             t.IsNewFeature = newTweakIds.Contains(t.Id);
     }
 
-    private void RefreshNewFeatureExperience(bool animateBanner)
+    private void RefreshNewFeatureExperience(bool animateBanner, bool showOnceBanner = false)
     {
         var currentHighlights = ReleaseHighlightsCatalog.GetCurrentReleaseHighlights(App.AppVersion);
         _unseenHighlights = ReleaseHighlightsCatalog.GetUnseenHighlights(_settings, App.AppVersion);
 
-        // 1. Sidebar persistent glowing "✨ جديد / NEW" pills on every tab containing features from the active latest release
-        Border[] navBadges = { badgeNewNav0, badgeNewNav1, badgeNewNav2, badgeNewNav3, badgeNewNav4, badgeNewNav5, badgeNewNav6 };
-        for (int i = 0; i < navBadges.Length; i++)
-        {
-            bool hasNew = currentHighlights.Any(h => h.PageIndex == i);
-            navBadges[i].Visibility = hasNew ? Visibility.Visible : Visibility.Collapsed;
-            FluentMotion.SetNewBadgePulse(navBadges[i], hasNew);
-        }
-
-        // 2. Post-update top luminous "What's New in vX.Y.Z" banner with quick-jump chips (collapsible via "Got it")
-        bool showTopBanner = ReleaseHighlightsCatalog.ShouldShowPostUpdateBanner(_settings, App.AppVersion);
+        // 1. Strictly ONCE on first launch after upgrading to a newer version (zero persistent badges!)
+        bool showTopBanner = showOnceBanner && currentHighlights.Count > 0;
         if (showTopBanner)
         {
             txtWhatsNewTitle.Text = L.T(
-                $"✨ التحديث الحالي v{App.AppVersion} — {currentHighlights.Count} ميزات جديدة ومُميّزة!",
-                $"✨ Current Release v{App.AppVersion} — {currentHighlights.Count} New Feature(s)!");
+                $"✨ التحديث الجديد v{App.AppVersion} — {currentHighlights.Count} ميزات وتحديثات!",
+                $"✨ New Update v{App.AppVersion} — {currentHighlights.Count} New Feature(s)!");
             txtWhatsNewSub.Text = L.T(
-                "التبويبات التي تحتوي ميزات التحديث الحالي مضيئة دائماً بشارة «✨ جديد» حتى صدور تحديث أحدث — اضغط للانتقال مباشرةً:",
-                "Tabs with current-release features stay badged with '✨ NEW' until a newer update arrives — click any chip to jump right to it:");
+                "يظهر هذا الملخص مرة واحدة فقط بعد التحديث ولن يظهر مجدداً عند فتح البرنامج لاحقاً:",
+                "Shown once after updating — will not appear again on subsequent launches:");
 
             pnlWhatsNewChips.Children.Clear();
             foreach (var h in currentHighlights)
@@ -915,103 +895,6 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         {
             brdWhatsNewBanner.Visibility = Visibility.Collapsed;
         }
-
-        // 3. Per-Tab collapsible explanation box for current-release features (stays visible unless user clicks "Got it")
-        var tabItems = _unseenHighlights.Where(h => h.PageIndex == _activePageIndex).ToList();
-        _currentlyDisplayedTabHighlightIds = tabItems.Select(h => h.Id).ToList();
-
-        if (tabItems.Count > 0)
-        {
-            pnlTabNewItems.Children.Clear();
-            foreach (var item in tabItems)
-            {
-                var row = new StackPanel { Margin = new Thickness(0, 3, 0, 2) };
-                var titleLine = new TextBlock
-                {
-                    Text = $"• {item.Title}  (v{item.IntroducedInVersion})",
-                    FontSize = 12.5,
-                    FontWeight = FontWeights.Bold,
-                    TextWrapping = TextWrapping.Wrap
-                };
-                titleLine.SetResourceReference(TextBlock.ForegroundProperty, "FgPrimary");
-                row.Children.Add(titleLine);
-
-                var descLine = new TextBlock
-                {
-                    Text = item.Description,
-                    FontSize = 11.5,
-                    TextWrapping = TextWrapping.Wrap,
-                    Margin = new Thickness(12, 1, 0, 0)
-                };
-                descLine.SetResourceReference(TextBlock.ForegroundProperty, "FgSecondary");
-                row.Children.Add(descLine);
-                pnlTabNewItems.Children.Add(row);
-            }
-
-            bool wasHidden = brdTabNewFeatureBanner.Visibility != Visibility.Visible;
-            brdTabNewFeatureBanner.Visibility = Visibility.Visible;
-            if (wasHidden && animateBanner)
-                FluentMotion.AnimatePageEnter(brdTabNewFeatureBanner);
-        }
-        else
-        {
-            brdTabNewFeatureBanner.Visibility = Visibility.Collapsed;
-        }
-
-        // 4. Direct persistent on-feature glowing spotlight halos & inline "✨ جديد" pills for the active latest release
-        bool hwNew = currentHighlights.Any(h => h.TargetTag == "hw_hero");
-        bool drivesNew = currentHighlights.Any(h => h.TargetTag == "drives_card");
-        bool whatsNewCardNew = currentHighlights.Any(h => h.TargetTag == "whats_new_card");
-        bool tweaksToolbarNew = currentHighlights.Any(h => h.TargetTag == "tweaks_toolbar");
-        bool softwareHeroNew = currentHighlights.Any(h => h.TargetTag == "software_manager_hero");
-
-        brdNewRibbonHw.Visibility = hwNew ? Visibility.Visible : Visibility.Collapsed;
-        FluentMotion.SetNewBadgePulse(brdNewRibbonHw, hwNew);
-        FluentMotion.SetFeatureHighlightGlow(cardCpuHero, hwNew, Color.FromRgb(59, 130, 246));
-        FluentMotion.SetFeatureHighlightGlow(cardGpuHero, hwNew, Color.FromRgb(139, 92, 246));
-        FluentMotion.SetFeatureHighlightGlow(cardRamHero, hwNew, Color.FromRgb(6, 182, 212));
-        FluentMotion.SetFeatureHighlightGlow(cardCoolHero, hwNew, Color.FromRgb(16, 185, 129));
-        FluentMotion.SetFeatureHighlightGlow(cardGpusDetail, hwNew, Color.FromRgb(139, 92, 246));
-        FluentMotion.SetFeatureHighlightGlow(cardFansDetail, hwNew, Color.FromRgb(16, 185, 129));
-
-        brdNewPillDrives.Visibility = drivesNew ? Visibility.Visible : Visibility.Collapsed;
-        FluentMotion.SetNewBadgePulse(brdNewPillDrives, drivesNew);
-        FluentMotion.SetFeatureHighlightGlow(cardDrivesStorage, drivesNew, Color.FromRgb(6, 182, 212));
-
-        brdNewPillWhatsNew.Visibility = whatsNewCardNew ? Visibility.Visible : Visibility.Collapsed;
-        FluentMotion.SetNewBadgePulse(brdNewPillWhatsNew, whatsNewCardNew);
-        FluentMotion.SetFeatureHighlightGlow(cardAboutWhatsNew, whatsNewCardNew, Color.FromRgb(139, 92, 246));
-
-        brdNewPillTweaksBar.Visibility = tweaksToolbarNew ? Visibility.Visible : Visibility.Collapsed;
-        FluentMotion.SetNewBadgePulse(brdNewPillTweaksBar, tweaksToolbarNew);
-        FluentMotion.SetFeatureHighlightGlow(cardTweaksToolbar, tweaksToolbarNew, Color.FromRgb(16, 185, 129));
-
-        bool ramBoostNew = currentHighlights.Any(h => h.TargetTag == "ram_booster_card");
-        brdNewPillRamBooster.Visibility = ramBoostNew ? Visibility.Visible : Visibility.Collapsed;
-        FluentMotion.SetNewBadgePulse(brdNewPillRamBooster, ramBoostNew);
-        FluentMotion.SetFeatureHighlightGlow(cardRamBooster, ramBoostNew, Color.FromRgb(16, 185, 129));
-
-        bool hotkeyNew = currentHighlights.Any(h => h.TargetTag == "hud_hotkey_card");
-        FluentMotion.SetFeatureHighlightGlow(cardHudHotkey, hotkeyNew, Color.FromRgb(6, 182, 212));
-
-        bool cloudBackupNew = currentHighlights.Any(h => h.TargetTag == "cloud_backup_card");
-        brdNewPillCloudBackup.Visibility = cloudBackupNew ? Visibility.Visible : Visibility.Collapsed;
-        FluentMotion.SetNewBadgePulse(brdNewPillCloudBackup, cloudBackupNew);
-        FluentMotion.SetFeatureHighlightGlow(cardCloudBackup, cloudBackupNew, Color.FromRgb(139, 92, 246));
-
-        brdNewPillSoftware.Visibility = softwareHeroNew ? Visibility.Visible : Visibility.Collapsed;
-        FluentMotion.SetNewBadgePulse(brdNewPillSoftware, softwareHeroNew);
-
-        bool deepUninstNew = currentHighlights.Any(h => h.TargetTag == "deep_uninstaller_bar");
-        FluentMotion.SetFeatureHighlightGlow(cardDeepUninstallerBar, deepUninstNew, Color.FromRgb(239, 68, 68));
-
-        bool drvHeroNew = currentHighlights.Any(h => h.TargetTag == "drivers_hero");
-        bool drvOemNew = currentHighlights.Any(h => h.TargetTag == "drivers_oem_card");
-        bool drvBackupNew = currentHighlights.Any(h => h.TargetTag == "drivers_backup_card");
-        brdNewPillDrivers.Visibility = (drvHeroNew || drvOemNew || drvBackupNew) ? Visibility.Visible : Visibility.Collapsed;
-        FluentMotion.SetNewBadgePulse(brdNewPillDrivers, drvHeroNew || drvOemNew || drvBackupNew);
-        FluentMotion.SetFeatureHighlightGlow(cardDrvOemHub, drvOemNew, Color.FromRgb(59, 130, 246));
-        FluentMotion.SetFeatureHighlightGlow(cardDrvBackup, drvBackupNew, Color.FromRgb(16, 185, 129));
 
         SyncTweakNewFlags();
     }
@@ -1068,16 +951,6 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
                 {
                     rbDrvTabUpdates.IsChecked = true;
                     hdrDriversHero.BringIntoView();
-                }
-                else if (focusHighlight.TargetTag == "drivers_oem_catalog")
-                {
-                    rbDrvTabOemCatalog.IsChecked = true;
-                    hdrDriversHero.BringIntoView();
-                }
-                else if (focusHighlight.TargetTag == "drivers_oem_card")
-                {
-                    rbDrvTabDevices.IsChecked = true;
-                    cardDrvOemHub.BringIntoView();
                 }
                 else if (focusHighlight.TargetTag == "drivers_backup_card")
                 {
@@ -1405,7 +1278,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         if (_logExpanded)
         {
             double targetH = Math.Clamp(_settings.LayoutSizes?.LogDrawerHeight ?? 132.0, 64.0, 440.0);
-            brdLogContainer.Visibility = Visibility.Visible;
+            txtLog.Visibility = Visibility.Visible;
             splitLogDrawer.Visibility = Visibility.Visible;
             rowLogDrawer.MinHeight = 64;
             rowLogDrawer.Height = new GridLength(targetH);
@@ -1418,9 +1291,9 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
                 _settings.LayoutSizes.LogDrawerHeight = Math.Round(rowLogDrawer.ActualHeight, 0);
             }
             rowLogDrawer.MinHeight = 0;
-            rowLogDrawer.Height = new GridLength(0);
+            rowLogDrawer.Height = GridLength.Auto;
             splitLogDrawer.Visibility = Visibility.Collapsed;
-            brdLogContainer.Visibility = Visibility.Collapsed;
+            txtLog.Visibility = Visibility.Collapsed;
         }
         txtToggleLog.Text = _logExpanded
             ? L.T("إخفاء السجل", "Hide Log")
@@ -1490,17 +1363,10 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         txtCardRamPct.Text = L.T($"النسبة المستهلكة: {snap.RamPercent}%", $"Usage: {snap.RamPercent}%");
         pbCardRam.Value = ramPct;
         pbMiniRam.Value = ramPct;
-        txtCardProcs.Text = L.T($"العمليات: {snap.Processes}", $"Procs: {snap.Processes}");
-        string aiState = snap.WSAIFabric == "غير موجودة" && L.IsEn
-            ? "Not installed"
-            : snap.WSAIFabric == "Not installed" && !L.IsEn
-                ? "غير موجودة"
-                : snap.WSAIFabric;
-        txtCardAiSvc.Text = $"WSAIFabricSvc: {aiState}";
         txtCardCFree.Text = L.T($"الحر على C: {snap.CFreeGB} GB", $"C: Free: {snap.CFreeGB} GB");
         txtRamMiniHeader.Text = L.T(
-            $"الرام: {snap.UsedRamGB} GB ({snap.RamPercent}%)  |  عمليات: {snap.Processes}",
-            $"RAM: {snap.UsedRamGB} GB ({snap.RamPercent}%)  |  Procs: {snap.Processes}");
+            $"الرام: {snap.UsedRamGB} GB ({snap.RamPercent}%)",
+            $"RAM: {snap.UsedRamGB} GB ({snap.RamPercent}%)");
     }
 
     private static (string BgKey, string FgKey) GetThermalResourceKeys(double? tempC)
@@ -1515,19 +1381,6 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     {
         _lastHwSnap = snap;
 
-        // 1. System Identity & Uptime Strip
-        string biosPart = !string.IsNullOrWhiteSpace(_lastGpuOemProfile?.CurrentBiosVersion)
-            ? $"  •  BIOS {_lastGpuOemProfile.CurrentBiosVersion}"
-            : "";
-        txtSysCpuBanner.Text = $"{snap.CpuName} ({snap.LogicalCores}T)  •  {snap.OsVersionText}{biosPart}";
-        txtSysUptimeBanner.Text = L.T($"مدة التشغيل: {snap.UptimeText}", $"Uptime: {snap.UptimeText}");
-        txtCardProcs.Text = L.T($"العمليات: {snap.Processes}", $"Procs: {snap.Processes}");
-        string aiState = snap.WSAIFabric == "غير موجودة" && L.IsEn
-            ? "Not installed"
-            : snap.WSAIFabric == "Not installed" && !L.IsEn
-                ? "غير موجودة"
-                : snap.WSAIFabric;
-        txtCardAiSvc.Text = $"WSAIFabricSvc: {aiState}";
 
         // PawnIO signed driver hint banner
         brdPawnIoBanner.Visibility = (!_pawnIoBannerDismissed && snap.NeedsPawnIoHint)
@@ -1573,7 +1426,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         // 4. Hero Card 3: RAM
         double ramPct = Math.Clamp(snap.RamPercent, 0, 100);
         txtCardRam.Text = $"{snap.UsedRamGB} / {snap.TotalRamGB} GB";
-        txtCardRamPct.Text = L.T($"المستهلك: {snap.RamPercent}%  •  عمليات: {snap.Processes}", $"Used: {snap.RamPercent}%  •  Procs: {snap.Processes}");
+        txtCardRamPct.Text = L.T($"المستهلك: {snap.RamPercent}%", $"Used: {snap.RamPercent}%");
         pbCardRam.Value = ramPct;
         pbMiniRam.Value = ramPct;
         if (pushSparklines) sparkRam.PushValue(ramPct);
@@ -1615,11 +1468,34 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
         // 6. Sidebar Mini Telemetry Live Summary
         txtRamMiniHeader.Text = L.T(
-            $"الرام: {snap.UsedRamGB} GB ({snap.RamPercent}%)  |  عمليات: {snap.Processes}",
-            $"RAM: {snap.UsedRamGB} GB ({snap.RamPercent}%)  |  Procs: {snap.Processes}");
+            $"الرام: {snap.UsedRamGB} GB ({snap.RamPercent}%)",
+            $"RAM: {snap.UsedRamGB} GB ({snap.RamPercent}%)");
         string miniCpu = snap.CpuTempC.HasValue ? $"CPU {snap.CpuLoadPercent:F0}% ({snap.CpuTempC.Value:F0}°C)" : $"CPU {snap.CpuLoadPercent:F0}%";
         string miniGpu = primaryGpu?.TemperatureC.HasValue == true ? $"  •  GPU {primaryGpu.TemperatureC.Value:F0}°C" : "";
         txtThermalMiniHeader.Text = miniCpu + miniGpu;
+        if (snap.Battery.IsPresent)
+        {
+            double lifePct = snap.Battery.CycleRemainingLifePercent ?? (snap.Battery.HealthPercent ?? 0);
+            if (lifePct > 0)
+            {
+                txtBatteryLifeMiniHeader.Text = snap.Battery.CycleCount is > 0
+                    ? L.T($"🔋 عمر البطارية المتبقي: {lifePct:F0}% ({snap.Battery.CycleCount} دورة)",
+                          $"🔋 Battery Lifespan: {lifePct:F0}% ({snap.Battery.CycleCount} cycles)")
+                    : L.T($"🔋 عمر البطارية المتبقي: {Math.Min(100, lifePct):F0}%",
+                          $"🔋 Battery Lifespan: {Math.Min(100, lifePct):F0}%");
+                txtBatteryLifeMiniHeader.SetResourceReference(TextBlock.ForegroundProperty,
+                    lifePct >= 75 ? "SuccessBrush" : (lifePct >= 50 ? "WarningFg" : "DangerBrush"));
+                txtBatteryLifeMiniHeader.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                txtBatteryLifeMiniHeader.Visibility = Visibility.Collapsed;
+            }
+        }
+        else
+        {
+            txtBatteryLifeMiniHeader.Visibility = Visibility.Collapsed;
+        }
 
         // 7. Dynamic Multi-GPU, Fans & Per-Drive Lists
         RenderGpusList(snap.Gpus);
@@ -1982,7 +1858,6 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     private void PopulateApps(AppScanResult scan, bool autoSelectSafe)
     {
         _lastDbVersion = scan.DbVersion;
-        txtDbVersionHeader.Text = L.T($"قاعدة التطبيقات: {scan.DbVersion}", $"Apps DB: {scan.DbVersion}");
         var prev = new HashSet<string>(_apps.Where(a => a.Selected).Select(a => a.Name), StringComparer.OrdinalIgnoreCase);
 
         _suppressDangerCheck = true;
@@ -2523,9 +2398,18 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
                 await Task.Run(() => ExecutePolicyStepAsync(steps[i]));
             }
             PopulateDrift(await Task.Run(EdgeAndPoliciesService.GetPolicyDriftStatus));
+            var safetyParts = new List<string>();
+            if (_settings.CreateRestorePointBeforeApply)
+                safetyParts.Add(L.T("نقطة استعادة للنظام", "a System Restore Point"));
+            if (_settings.CreateRegistryBackupBeforeApply)
+                safetyParts.Add(L.T("نسخة احتياطية للريجستري", "a Registry backup"));
+            string safetyNote = safetyParts.Count > 0
+                ? L.T($"\n\nتم حفظ {string.Join(" و", safetyParts)} تلقائياً قبل التنفيذ.",
+                      $"\n\nSaved {string.Join(" and ", safetyParts)} automatically before applying.")
+                : "";
             System.Windows.MessageBox.Show(
-                L.T("تم تطبيق الأقفال بنجاح! يُنصح بإعادة التشغيل مرة واحدة.",
-                    "Policy locks applied successfully! A single restart is recommended."),
+                L.T($"تم تطبيق الأقفال بنجاح! يُنصح بإعادة التشغيل مرة واحدة.{safetyNote}",
+                    $"Policy locks applied successfully! A single restart is recommended.{safetyNote}"),
                 L.T("اكتمل", "Completed"), MessageBoxButton.OK, MessageBoxImage.Information);
         });
     }
@@ -2604,29 +2488,12 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     // ==================== PAGE 2: TWEAKS ====================
     private void TweakFilter_Changed(object sender, RoutedEventArgs e) => _tweaksView?.Refresh();
 
-    private void UpdateExplorerRestartModeBadge()
-    {
-        if (chkRestartExplorerOnApply == null || brdExplorerModePill == null || txtExplorerModePill == null) return;
-        bool restartNow = chkRestartExplorerOnApply.IsChecked == true;
-        if (restartNow)
-        {
-            brdExplorerModePill.SetResourceReference(Border.BackgroundProperty, "SuccessSoft");
-            txtExplorerModePill.SetResourceReference(TextBlock.ForegroundProperty, "SuccessBrush");
-            txtExplorerModePill.Text = L.T("⚡ فوري: مع إعادة تشغيل Explorer", "⚡ Instant: Restarts Explorer");
-        }
-        else
-        {
-            brdExplorerModePill.SetResourceReference(Border.BackgroundProperty, "WarningBg");
-            txtExplorerModePill.SetResourceReference(TextBlock.ForegroundProperty, "WarningFg");
-            txtExplorerModePill.Text = L.T("🔄 هادئ: بدون إعادة تشغيل Explorer (بعد إعادة التشغيل)", "🔄 Quiet: No Explorer restart (On Reboot)");
-        }
-    }
+    private void UpdateExplorerRestartModeBadge() { }
 
     private void ChkRestartExplorerOnApply_Changed(object sender, RoutedEventArgs e)
     {
-        UpdateExplorerRestartModeBadge();
         if (!IsLoaded) return;
-        _settings.RestartExplorerAfterTweaks = chkRestartExplorerOnApply.IsChecked == true;
+        /* Removed in v17.0.0 */
         BackupAndProfileService.SaveSettings(RuntimePaths.SettingsPath, _settings);
     }
 
@@ -2796,13 +2663,13 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             return;
         }
 
-        var choice = ShowTweaksApplyModeDialog(apply, sel.Count, chkRestartExplorerOnApply.IsChecked == true);
+        var choice = ShowTweaksApplyModeDialog(apply, sel.Count, _settings.RestartExplorerAfterTweaks);
         if (choice == TweaksApplyChoice.Cancel)
             return;
 
         bool restartExplorer = choice == TweaksApplyChoice.ApplyAndRestartExplorer;
-        // Sync the visible toolbar switch to match the user's chosen mode
-        chkRestartExplorerOnApply.IsChecked = restartExplorer;
+        _settings.RestartExplorerAfterTweaks = restartExplorer;
+        BackupAndProfileService.SaveSettings(RuntimePaths.SettingsPath, _settings);
 
         await RunBusyAsync(
             apply ? L.T("جارٍ تطبيق التعديلات...", "Applying tweaks...") : L.T("جارٍ التراجع عن التعديلات...", "Reverting tweaks..."),
@@ -3528,7 +3395,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             cur++; SetProgress(cur, total, L.T("التنظيف العميق للكاش...", "Deep cache cleanup..."));
             double freedMb = await Task.Run(() => SystemTweaksService.InvokeDeepCleanupAsync(tWu, sh, dw, dns, dism, AppendLog, sfc));
 
-            bool restartExplorer = chkRestartExplorerOnApply.IsChecked == true;
+            bool restartExplorer = _settings.RestartExplorerAfterTweaks;
             cur++;
             if (restartExplorer)
             {

@@ -21,7 +21,7 @@
     <sys:String x:Key="S_NavHardware">Hardware Monitor</sys:String>
     <sys:String x:Key="S_NavCleanup">Cleanup &amp; Schedule</sys:String>
     <sys:String x:Key="S_NavSoftware">Apps &amp; Updates</sys:String>
-    <sys:String x:Key="S_NavProfile">Backup &amp; Settings</sys:String>
+    <sys:String x:Key="S_NavProfile">Settings</sys:String>
     <sys:String x:Key="S_BtnUpdateNow">⬇️ Update Now</sys:String>
     <sys:String x:Key="S_BtnUpdateDetails">✨ What's New</sys:String>
     <sys:String x:Key="S_BtnDismissBannerTip">Dismiss update banner</sys:String>
@@ -66,9 +66,9 @@
     <sys:String x:Key="S_BtnClearApps">⬜ Clear All</sys:String>
 
     <!-- Page 2: System Tweaks -->
-    <sys:String x:Key="S_TweaksTitle">⚙️ System Control &amp; Tweaks (39 Reversible)</sys:String>
+    <sys:String x:Key="S_TweaksTitle">⚙️ System, Performance &amp; Privacy Tweaks</sys:String>
     <sys:String x:Key="S_TweaksSubtitle">Only newly added tweaks are auto-checked after an update — click "⭐ Recommended (My Preset)" anytime to select your 34 agreed tweaks.</sys:String>
-    <sys:String x:Key="S_BtnApplyTweaks">✅ Apply Selected Tweaks</sys:String>
+    <sys:String x:Key="S_BtnApplyTweaks">Apply Selected Tweaks</sys:String>
     <sys:String x:Key="S_SearchTweaksPlaceholder">Search tweaks (HDR, ASPM, AI, Winhance, Power...)</sys:String>
     <sys:String x:Key="S_BtnDetectTweaks">🔄 Detect Applied</sys:String>
     <sys:String x:Key="S_BtnSelectRecTweaks">⭐ Recommended (My Preset • 34)</sys:String>
@@ -205,7 +205,7 @@
     <sys:String x:Key="S_SoftTabSearch">🔎 Search &amp; Install</sys:String>
     <sys:String x:Key="S_SoftTabPacks">🎁 Starter Packs</sys:String>
     <sys:String x:Key="S_SoftTabSchedule">⏰ Scheduled Updates</sys:String>
-    <sys:String x:Key="S_SoftSearchPlaceholder">Search app name or package ID...</sys:String>
+    <sys:String x:Key="S_SoftSearchPlaceholder">Search WinGet &amp; Microsoft Store (e.g., Intel Application Optimization, Discord)...</sys:String>
     <sys:String x:Key="S_SoftFilterAll">📋 All Apps</sys:String>
     <sys:String x:Key="S_SoftFilterUpdates">⬆️ Updates Available Only</sys:String>
     <sys:String x:Key="S_SoftFilterWinGet">📦 WinGet Only</sys:String>

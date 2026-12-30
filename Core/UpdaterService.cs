@@ -377,14 +377,14 @@ public static class UpdaterService
         if (sessionStartBytes > 0)
         {
             log?.Invoke(L.T(
-                $"[استكمال مجزّأ {segmentCount}×] وُجد جزء محمّل مسبقاً للإصدار v{versionLabel} (\u2066{sessionStartBytes / 1048576.0:F2} / {totalBytes / 1048576.0:F2} MB\u2069) — جارٍ الاستكمال بـ {segmentCount} مسارات متوازية!",
-                $"[Segmented Resume {segmentCount}×] Found partial segments for v{versionLabel} ({sessionStartBytes / 1048576.0:F2} / {totalBytes / 1048576.0:F2} MB) — resuming with {segmentCount} parallel connections!"));
+                $"[استكمال التنزيل] وُجد جزء محمّل مسبقاً للإصدار v{versionLabel} (\u2066{sessionStartBytes / 1048576.0:F2} / {totalBytes / 1048576.0:F2} MB\u2069) — جارٍ الاستكمال...",
+                $"[Resume] Found partial download for v{versionLabel} ({sessionStartBytes / 1048576.0:F2} / {totalBytes / 1048576.0:F2} MB) — resuming..."));
         }
         else
         {
             log?.Invoke(L.T(
-                $"[تنزيل مجزّأ {segmentCount}×] تم تفعيل التحميل السريع المتوازي بـ {segmentCount} أجزاء (\u2066{totalBytes / 1048576.0:F2} MB\u2069) مع استكمال تلقائي لا محدود لكل جزء.",
-                $"[Segmented {segmentCount}×] Starting parallel {segmentCount}-segment download ({totalBytes / 1048576.0:F2} MB) with per-segment infinite resume."));
+                $"[تنزيل] جارٍ تنزيل الإصدار v{versionLabel} (\u2066{totalBytes / 1048576.0:F2} MB\u2069)...",
+                $"[Download] Downloading v{versionLabel} ({totalBytes / 1048576.0:F2} MB)..."));
         }
 
         var totalSw = Stopwatch.StartNew();
@@ -442,8 +442,8 @@ public static class UpdaterService
                 string etaPart = string.IsNullOrEmpty(etaStr) ? "" : $"  •  {etaStr}";
 
                 statusMsg = L.T(
-                    $"⬇️ تنزيل مجزّأ ({segmentCount}×): \u2066{mbDone:F1} / {mbTotal:F1} MB ({rawPct}%)\u2069  •  السرعة: \u2066{speedStr}\u2069{etaPart}",
-                    $"⬇️ Segmented ({segmentCount}×): {mbDone:F1} / {mbTotal:F1} MB ({rawPct}%)  •  Speed: {speedStr}{etaPart}");
+                    $"⬇️ جارٍ التنزيل: \u2066{mbDone:F1} / {mbTotal:F1} MB ({rawPct}%)\u2069  •  السرعة: \u2066{speedStr}\u2069{etaPart}",
+                    $"⬇️ Downloading: {mbDone:F1} / {mbTotal:F1} MB ({rawPct}%)  •  Speed: {speedStr}{etaPart}");
             }
             progress?.Invoke(rawPct, statusMsg, speedStr);
         }
@@ -638,8 +638,8 @@ public static class UpdaterService
         double sessionDownloaded = Math.Max(0, totalBytes - sessionStartBytes);
         double avgSpeed = totalSw.Elapsed.TotalSeconds > 0.05 ? sessionDownloaded / totalSw.Elapsed.TotalSeconds : 0;
         log?.Invoke(L.T(
-            $"[تم التنزيل المجزّأ {segmentCount}×] اكتمل \u2066{totalBytes / 1048576.0:F2} MB\u2069 في \u2066{totalSw.Elapsed.TotalSeconds:F1}s\u2069 — متوسط السرعة: \u2066{FormatTransferSpeed(avgSpeed)}\u2069.",
-            $"[Segmented Download {segmentCount}×] Completed {totalBytes / 1048576.0:F2} MB in {totalSw.Elapsed.TotalSeconds:F1}s — avg speed: {FormatTransferSpeed(avgSpeed)}."));
+            $"[تم التنزيل] اكتمل \u2066{totalBytes / 1048576.0:F2} MB\u2069 في \u2066{totalSw.Elapsed.TotalSeconds:F1}s\u2069 — متوسط السرعة: \u2066{FormatTransferSpeed(avgSpeed)}\u2069.",
+            $"[Download Complete] Completed {totalBytes / 1048576.0:F2} MB in {totalSw.Elapsed.TotalSeconds:F1}s — avg speed: {FormatTransferSpeed(avgSpeed)}."));
         return mergedLen;
     }
 
@@ -925,8 +925,8 @@ public static class UpdaterService
         try
         {
             log?.Invoke(useSetup
-                ? L.T($"جارٍ تنزيل مثبّت التحديث v{info.RemoteVersion} (WinMax_Setup_v{info.RemoteVersion}.exe) مع التجزئة السريعة (4×) والاستكمال التلقائي...", $"Downloading installer update v{info.RemoteVersion} (WinMax_Setup_v{info.RemoteVersion}.exe) with 4× segmented fast resume...")
-                : L.T($"جارٍ تنزيل الإصدار v{info.RemoteVersion} (WinMax_Portable_v{info.RemoteVersion}.exe) مع التجزئة السريعة (4×) والاستكمال التلقائي...", $"Downloading v{info.RemoteVersion} (WinMax_Portable_v{info.RemoteVersion}.exe) with 4× segmented fast resume..."));
+                ? L.T($"جارٍ تنزيل مثبّت التحديث v{info.RemoteVersion} (WinMax_Setup_v{info.RemoteVersion}.exe)...", $"Downloading installer update v{info.RemoteVersion} (WinMax_Setup_v{info.RemoteVersion}.exe)...")
+                : L.T($"جارٍ تنزيل الإصدار v{info.RemoteVersion} (WinMax_Portable_v{info.RemoteVersion}.exe)...", $"Downloading v{info.RemoteVersion} (WinMax_Portable_v{info.RemoteVersion}.exe)..."));
             progress?.Invoke(0, L.T($"بدء تنزيل الإصدار v{info.RemoteVersion}...", $"Starting download of v{info.RemoteVersion}..."), "0 KB/s");
 
             bool hashVerified = string.IsNullOrWhiteSpace(info.Sha256DownloadUrl);
@@ -948,8 +948,8 @@ public static class UpdaterService
                         catch (NotSupportedException)
                         {
                             log?.Invoke(L.T(
-                                "[تنبيه] السيرفر أوقف دعم التجزئة مؤقتاً — التحويل التلقائي للاستكمال الفردي الآمن...",
-                                "[Notice] Server stopped honoring byte ranges — falling back to single-stream resumable download..."));
+                                "[تنبيه] التحويل التلقائي للاستكمال الفردي الآمن...",
+                                "[Notice] Falling back to single-stream resumable download..."));
                             DeleteSegmentFiles(partFile, DefaultSegmentCount);
                         }
                     }

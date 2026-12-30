@@ -35,10 +35,8 @@ public partial class MainWindow
 
         _oemView = CollectionViewSource.GetDefaultView(_oemCatalog);
         _oemView.Filter = FilterOemCatalogPredicate;
-        dgOemCatalog.ItemsSource = _oemView;
 
         _devView = CollectionViewSource.GetDefaultView(_localDevices);
-        dgLocalDevices.ItemsSource = _devView;
 
         _storeView = CollectionViewSource.GetDefaultView(_driverStorePackages);
         dgDriverStore.ItemsSource = _storeView;
@@ -70,24 +68,6 @@ public partial class MainWindow
         colDrvSize.Header = L.T("الحجم", "Size");
         colDrvWhql.Header = L.T("الحالة / التوقيع", "Status / Signature");
 
-        colOemSel.Header = "✓";
-        colOemTitle.Header = L.T("الحزمة", "Package");
-        colOemState.Header = L.T("المقارنة", "Comparison");
-        colOemVer.Header = L.T("الإصدار (الحالي ← الكتالوج)", "Version");
-        colOemClass.Header = L.T("الفئة", "Class");
-        colOemSource.Header = L.T("المصدر", "Source");
-        colOemDate.Header = L.T("التاريخ", "Date");
-        colOemSize.Header = L.T("الحجم", "Size");
-
-        colDevStatus.Header = L.T("الحالة", "Status");
-        colDevName.Header = L.T("اسم الجهاز", "Device Name");
-        colDevClass.Header = L.T("الفئة", "Class");
-        colDevProvider.Header = L.T("المزوّد", "Provider");
-        colDevVer.Header = L.T("الإصدار", "Version");
-        colDevDate.Header = L.T("التاريخ", "Date");
-        colDevInf.Header = "INF";
-        colDevHwid.Header = L.T("معرّف القطعة (HWID)", "Hardware ID");
-
         colStoreSel.Header = "✓";
         colStorePub.Header = L.T("الحزمة", "Published");
         colStoreOrig.Header = L.T("ملف INF", "Original INF");
@@ -99,9 +79,9 @@ public partial class MainWindow
         colStoreSafety.Header = L.T("حالة الأمان", "Safety Status");
 
         GridSortHelper.UpdateDirectionButton(btnDrvUpdSortDir, _drvUpdSortDesc);
-        GridSortHelper.UpdateDirectionButton(btnOemSortDir, _oemSortDesc);
-        GridSortHelper.UpdateDirectionButton(btnDevSortDir, _devSortDesc);
         GridSortHelper.UpdateDirectionButton(btnStoreSortDir, _storeSortDesc);
+        if (btnDrvIgnoreMenu != null)
+            btnDrvIgnoreMenu.Content = L.T("تجاهل ▾", "Ignore ▾");
 
         foreach (var d in _driverUpdates) d.NotifyLanguageChanged();
         foreach (var o in _oemCatalog) o.NotifyLanguageChanged();
@@ -116,16 +96,22 @@ public partial class MainWindow
 
     private void UpdateDriverStats()
     {
-        int missing = _localDevices.Count(d => d.StatusCode == "MISSING");
-        int errors = _localDevices.Count(d => d.StatusCode == "ERROR");
-        int updCount = _driverUpdates.Count;
-        int oemCount = _oemCatalog.Count;
+        int missing = _driverUpdates.Count(d => d.IsMissingDevicePlaceholder && !d.IsEffectivelyIgnored);
+        int updCount = _driverUpdates.Count(d => !d.IsMissingDevicePlaceholder && !d.IsEffectivelyIgnored);
+        int ignoredCount = _driverUpdates.Count(d => d.IsEffectivelyIgnored);
         int safeOld = _driverStorePackages.Count(p => p.IsSafeToDelete);
         double safeMb = _driverStorePackages.Where(p => p.IsSafeToDelete).Sum(p => p.SizeBytes) / 1048576.0;
 
+        if (rbDrvTabUpdates != null)
+        {
+            rbDrvTabUpdates.Content = _driversFullScanDone || updCount > 0
+                ? L.T($"⬆️ التحديثات الجديدة ({updCount})", $"⬆️ New Updates ({updCount})")
+                : L.T("⬆️ التحديثات الجديدة", "⬆️ New Updates");
+        }
+
         txtDrvStats.Text = L.T(
-            $"تحديثات جديدة: {updCount}  •  كتالوج OEM: {oemCount}  •  الأجهزة: {_localDevices.Count} (ناقص: {missing} | تنبيه: {errors})  •  DriverStore قديم آمن: {safeOld} (~{safeMb:F1} MB)",
-            $"New updates: {updCount}  •  OEM Catalog: {oemCount}  •  Devices: {_localDevices.Count} (missing: {missing} | warnings: {errors})  •  Safe old DriverStore: {safeOld} (~{safeMb:F1} MB)");
+            $"تحديثات جديدة: {updCount}  •  متجاهَل: {ignoredCount}  •  أجهزة ناقصة: {missing}  •  DriverStore قديم آمن: {safeOld} (~{safeMb:F1} MB)",
+            $"New updates: {updCount}  •  Ignored: {ignoredCount}  •  Missing devices: {missing}  •  Safe old DriverStore: {safeOld} (~{safeMb:F1} MB)");
 
         if (brdDrvAllUpToDate != null)
             brdDrvAllUpToDate.Visibility = (_driversFullScanDone && updCount == 0) ? Visibility.Visible : Visibility.Collapsed;
@@ -149,20 +135,21 @@ public partial class MainWindow
 
         _lastGpuOemProfile = res.GpuOemProfile;
         RenderGpuOemHub(res.GpuOemProfile);
-        if (_lastHwSnap != null)
-        {
-            string biosPart = !string.IsNullOrWhiteSpace(res.GpuOemProfile.CurrentBiosVersion)
-                ? $"  •  BIOS {res.GpuOemProfile.CurrentBiosVersion}"
-                : "";
-            txtSysCpuBanner.Text = $"{_lastHwSnap.CpuName} ({_lastHwSnap.LogicalCores}T)  •  {_lastHwSnap.OsVersionText}{biosPart}";
-        }
-
         var existingManualCat = preserveManualCatalog
             ? _driverUpdates.Where(x => x.Source == DriverSourceType.MicrosoftCatalog && !res.NewUpdates.Any(n => n.CatalogUpdateId == x.CatalogUpdateId)).ToList()
             : new List<DriverUpdateItem>();
 
         _driverUpdates.Clear();
-        foreach (var u in res.NewUpdates) _driverUpdates.Add(u);
+        var igList = _settings.IgnoredDrivers ?? new List<IgnoredDriverEntry>();
+        foreach (var u in res.NewUpdates)
+        {
+            bool isPermIgnored = igList.Any(ig =>
+                string.Equals(ig.Key, u.IgnoreKey, StringComparison.OrdinalIgnoreCase) &&
+                (string.IsNullOrWhiteSpace(ig.Version) || string.Equals(ig.Version, u.Version, StringComparison.OrdinalIgnoreCase)));
+            u.IsPermanentlyIgnored = isPermIgnored;
+            if (isPermIgnored) u.Selected = false;
+            _driverUpdates.Add(u);
+        }
         foreach (var c in existingManualCat) _driverUpdates.Add(c);
 
         _oemCatalog.Clear();
@@ -216,127 +203,12 @@ public partial class MainWindow
         catch { }
     }
 
-    private void RenderGpuOemHub(GpuOemProfile profile)
-    {
-        pnlDrvOemDetails.Children.Clear();
-
-        string boardText = string.Join(" ", new[] { profile.Manufacturer, profile.Model }.Where(s => !string.IsNullOrWhiteSpace(s)));
-        string moboText = string.Join(" ", new[] { profile.BaseBoardManufacturer, profile.BaseBoardProduct }.Where(s => !string.IsNullOrWhiteSpace(s)));
-        string mtmPart = !string.IsNullOrWhiteSpace(profile.LenovoMachineType) ? $"  |  MTM: {profile.LenovoMachineType}" : "";
-        string biosPart = !string.IsNullOrWhiteSpace(profile.CurrentBiosVersion)
-            ? $"  |  BIOS: {profile.CurrentBiosVersion}{(string.IsNullOrWhiteSpace(profile.CurrentBiosDate) ? "" : $" ({profile.CurrentBiosDate})")}"
-            : "";
-
-        var sysLine = new TextBlock
-        {
-            Text = L.T(
-                $"الجهاز: {(string.IsNullOrWhiteSpace(boardText) ? "—" : boardText)}{mtmPart}{biosPart}  |  اللوحة: {(string.IsNullOrWhiteSpace(moboText) ? "—" : moboText)}",
-                $"System: {(string.IsNullOrWhiteSpace(boardText) ? "—" : boardText)}{mtmPart}{biosPart}  |  Board: {(string.IsNullOrWhiteSpace(moboText) ? "—" : moboText)}"),
-            FontSize = 12,
-            FontWeight = FontWeights.SemiBold,
-            TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(0, 0, 0, 6)
-        };
-        sysLine.SetResourceReference(TextBlock.ForegroundProperty, "FgPrimary");
-        pnlDrvOemDetails.Children.Add(sysLine);
-
-        foreach (var g in profile.Gpus)
-        {
-            string updateHint = !string.IsNullOrWhiteSpace(g.LatestOfficialVersion)
-                ? (g.HasUpdate
-                    ? L.T($"  •  ⚡ يتوفر أحدث WHQL: {g.LatestOfficialVersion}", $"  •  ⚡ Newer WHQL: {g.LatestOfficialVersion}")
-                    : L.T($"  •  ✅ محدّث (WHQL {g.LatestOfficialVersion})", $"  •  ✅ Up-to-date (WHQL {g.LatestOfficialVersion})"))
-                : "";
-
-            var gpuText = new TextBlock
-            {
-                Text = $"• {g.Name} ({g.Vendor}) — v{g.FormattedVersion}" + (string.IsNullOrWhiteSpace(g.DriverDate) ? "" : $" [{g.DriverDate}]") + updateHint,
-                FontSize = 11.5,
-                TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(4, 1, 0, 3)
-            };
-            gpuText.SetResourceReference(TextBlock.ForegroundProperty, g.HasUpdate ? "WarningFg" : "FgSecondary");
-            pnlDrvOemDetails.Children.Add(gpuText);
-        }
-
-        var btnRow = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
-
-        if (!string.IsNullOrWhiteSpace(profile.LenovoMachineType))
-        {
-            var lnvBtn = new Wpf.Ui.Controls.Button
-            {
-                Content = TryFindResource("S_BtnDrvVantageScan") as string ?? L.T("💻 فحص Lenovo Vantage", "💻 Scan Lenovo Vantage"),
-                Icon = new Wpf.Ui.Controls.SymbolIcon(Wpf.Ui.Controls.SymbolRegular.Laptop24),
-                Appearance = Wpf.Ui.Controls.ControlAppearance.Primary,
-                Margin = new Thickness(0, 0, 6, 4)
-            };
-            lnvBtn.Click += BtnDrvScanLenovoVantage_Click;
-            btnRow.Children.Add(lnvBtn);
-        }
-
-        var oemBtn = new Wpf.Ui.Controls.Button
-        {
-            Content = L.T("صفحة الشركة المصنّعة (OEM)", "OEM Official Support"),
-            Icon = new Wpf.Ui.Controls.SymbolIcon(Wpf.Ui.Controls.SymbolRegular.Globe24),
-            Appearance = Wpf.Ui.Controls.ControlAppearance.Secondary,
-            Margin = new Thickness(0, 0, 6, 4)
-        };
-        oemBtn.Click += (_, _) => ProcessHelper.LaunchDetached(profile.OemSupportUrl);
-        btnRow.Children.Add(oemBtn);
-
-        var chipBtn = new Wpf.Ui.Controls.Button
-        {
-            Content = L.T("تعريفات الشيبست الرسمية", "Official Chipset Drivers"),
-            Icon = new Wpf.Ui.Controls.SymbolIcon(Wpf.Ui.Controls.SymbolRegular.DeveloperBoard24),
-            Appearance = Wpf.Ui.Controls.ControlAppearance.Secondary,
-            Margin = new Thickness(0, 0, 6, 4)
-        };
-        chipBtn.Click += (_, _) => ProcessHelper.LaunchDetached(profile.ChipsetUrl);
-        btnRow.Children.Add(chipBtn);
-
-        foreach (var g in profile.Gpus.Where(x => x.Vendor is "NVIDIA" or "AMD" or "Intel").GroupBy(x => x.Vendor).Select(gr => gr.First()))
-        {
-            string url = !string.IsNullOrWhiteSpace(g.LatestOfficialUrl) ? g.LatestOfficialUrl : g.OfficialPageUrl;
-            var gpuBtn = new Wpf.Ui.Controls.Button
-            {
-                Content = g.HasUpdate && !string.IsNullOrWhiteSpace(g.LatestOfficialVersion)
-                    ? L.T($"تحميل {g.Vendor} {g.LatestOfficialVersion}", $"Download {g.Vendor} {g.LatestOfficialVersion}")
-                    : L.T($"صفحة {g.Vendor} الرسمية", $"{g.Vendor} Official Page"),
-                Appearance = g.HasUpdate ? Wpf.Ui.Controls.ControlAppearance.Primary : Wpf.Ui.Controls.ControlAppearance.Secondary,
-                Margin = new Thickness(0, 0, 6, 4)
-            };
-            gpuBtn.Click += (_, _) => ProcessHelper.LaunchDetached(url);
-            btnRow.Children.Add(gpuBtn);
-        }
-
-        if (profile.HasNvidiaGpu)
-        {
-            var nvCleanBtn = new Wpf.Ui.Controls.Button
-            {
-                Content = L.T("NVCleanstall (تثبيت NVIDIA نظيف)", "NVCleanstall (Clean NVIDIA)"),
-                Icon = new Wpf.Ui.Controls.SymbolIcon(Wpf.Ui.Controls.SymbolRegular.WrenchScrewdriver24),
-                Appearance = Wpf.Ui.Controls.ControlAppearance.Secondary,
-                Margin = new Thickness(0, 0, 6, 4)
-            };
-            nvCleanBtn.Click += async (_, _) =>
-            {
-                await RunBusyAsync(L.T("تشغيل / تثبيت NVCleanstall...", "Launching / installing NVCleanstall..."), async () =>
-                {
-                    await DriverManagerService.LaunchOrInstallNVCleanstallAsync(AppendLog);
-                });
-            };
-            btnRow.Children.Add(nvCleanBtn);
-        }
-
-        pnlDrvOemDetails.Children.Add(btnRow);
-    }
+    private void RenderGpuOemHub(GpuOemProfile profile) { }
 
     private void DrvSubTab_Checked(object sender, RoutedEventArgs e)
     {
         if (pnlDrvUpdates == null) return;
         pnlDrvUpdates.Visibility = rbDrvTabUpdates.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        pnlDrvOemCatalog.Visibility = rbDrvTabOemCatalog.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        pnlDrvDevices.Visibility = rbDrvTabDevices.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         pnlDrvBackup.Visibility = rbDrvTabBackup.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         pnlDrvStore.Visibility = rbDrvTabStore.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         pnlDrvSchedule.Visibility = rbDrvTabSchedule.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
@@ -345,7 +217,7 @@ public partial class MainWindow
     private bool FilterOemCatalogPredicate(object obj)
     {
         if (obj is not DriverUpdateItem d) return false;
-        int idx = cmbOemFilter?.SelectedIndex ?? 0;
+        int idx = 0;
         bool pass = idx switch
         {
             1 => d.InstallStateCode == "UPDATE",
@@ -356,7 +228,7 @@ public partial class MainWindow
         };
         if (!pass) return false;
 
-        string q = (txtOemSearch?.Text ?? "").Trim();
+        string q = "";
         if (string.IsNullOrEmpty(q)) return true;
         return d.Title.Contains(q, StringComparison.OrdinalIgnoreCase) ||
                d.DeviceClass.Contains(q, StringComparison.OrdinalIgnoreCase) ||
@@ -377,8 +249,7 @@ public partial class MainWindow
 
     private void ApplyOemSort()
     {
-        GridSortHelper.ApplySort(_oemView, GridSortHelper.SelectedTag(cmbOemSort, "InstallStateSortRank"), _oemSortDesc, "ReleaseDateSortKey", true);
-        GridSortHelper.UpdateDirectionButton(btnOemSortDir, _oemSortDesc);
+        
     }
 
     private void OemSort_Changed(object sender, SelectionChangedEventArgs e) { if (IsLoaded) ApplyOemSort(); }
@@ -386,8 +257,8 @@ public partial class MainWindow
 
     private void ApplyDevSort()
     {
-        GridSortHelper.ApplySort(_devView, GridSortHelper.SelectedTag(cmbDevSort, "StatusSortRank"), _devSortDesc, "Name", false);
-        GridSortHelper.UpdateDirectionButton(btnDevSortDir, _devSortDesc);
+        
+        
     }
 
     private void DevSort_Changed(object sender, SelectionChangedEventArgs e) { if (IsLoaded) ApplyDevSort(); }
@@ -411,7 +282,7 @@ public partial class MainWindow
 
     private void BtnOemOpenWeb_Click(object sender, RoutedEventArgs e)
     {
-        string url = (dgOemCatalog.SelectedItem as DriverUpdateItem)?.ProductPageUrl ?? "";
+        string url = "";
         if (string.IsNullOrWhiteSpace(url)) url = _lastGpuOemProfile?.OemSupportUrl ?? "https://pcsupport.lenovo.com/";
         ProcessHelper.LaunchDetached(url);
     }
@@ -419,7 +290,7 @@ public partial class MainWindow
     private async void BtnOemDownloadSel_Click(object sender, RoutedEventArgs e)
     {
         var selected = _oemCatalog.Where(x => x.Selected).ToList();
-        if (selected.Count == 0 && dgOemCatalog.SelectedItem is DriverUpdateItem cur)
+        if (false && dgDriverUpdates.SelectedItem is DriverUpdateItem cur)
             selected.Add(cur);
         if (selected.Count == 0)
         {
@@ -437,7 +308,7 @@ public partial class MainWindow
         {
             var res = await DriverManagerService.ScanAllDriverSourcesAsync(AppendLog, (pct, msg) => SetProgress(pct, 100, msg));
             ApplyFullDriverScanResult(res, preserveManualCatalog: true);
-            rbDrvTabOemCatalog.IsChecked = true;
+            rbDrvTabUpdates.IsChecked = true;
             _settings.PeriodicChecks.LastDriverCheckUtc = DateTime.UtcNow.ToString("O");
             BackupAndProfileService.SaveSettings(RuntimePaths.SettingsPath, _settings);
             RefreshPeriodicLastCheckedLabels();
@@ -499,7 +370,7 @@ public partial class MainWindow
 
     private async void BtnDrvInstallSelected_Click(object sender, RoutedEventArgs e)
     {
-        var selected = _driverUpdates.Where(x => x.Selected).ToList();
+        var selected = _driverUpdates.Where(x => x.Selected && !x.IsMissingDevicePlaceholder && !x.IsEffectivelyIgnored).ToList();
         if (selected.Count == 0)
         {
             System.Windows.MessageBox.Show(
@@ -606,7 +477,7 @@ public partial class MainWindow
 
     private async void BtnDrvSearchHwid_Click(object sender, RoutedEventArgs e)
     {
-        if (dgLocalDevices.SelectedItem is not LocalHardwareDeviceItem dev || string.IsNullOrWhiteSpace(dev.HardwareId))
+        if (dgDriverUpdates.SelectedItem is not DriverUpdateItem dev || string.IsNullOrWhiteSpace(dev.HardwareId))
         {
             System.Windows.MessageBox.Show(
                 L.T("اختر جهازاً من الجدول يحتوي على معرّف قطعة (HWID) للبحث عن تعريفه الرسمي.",
@@ -748,4 +619,99 @@ public partial class MainWindow
             UpdateDriverStats();
         });
     }
+
+    private void BtnDrvIgnoreMenu_Click(object sender, RoutedEventArgs e)
+    {
+        var menu = new System.Windows.Controls.ContextMenu();
+        var targets = _driverUpdates.Where(d => d.Selected && !d.IsMissingDevicePlaceholder).ToList();
+        if (targets.Count == 0 && dgDriverUpdates.SelectedItem is DriverUpdateItem single && !single.IsMissingDevicePlaceholder)
+            targets.Add(single);
+
+        var miOnce = new System.Windows.Controls.MenuItem
+        {
+            Header = L.T("⏭️ تجاهل هذه المرة فقط (المحدد)", "⏭️ Skip This Time Only (Selected)"),
+            IsEnabled = targets.Count > 0
+        };
+        miOnce.Click += (_, _) => IgnoreDriverItemsOnce(targets);
+        menu.Items.Add(miOnce);
+
+        var miPerm = new System.Windows.Controls.MenuItem
+        {
+            Header = L.T("🚫 تجاهل هذا الإصدار بشكل دائم (المحدد)", "🚫 Ignore This Version Permanently (Selected)"),
+            IsEnabled = targets.Count > 0
+        };
+        miPerm.Click += (_, _) => IgnoreDriverItemsPermanently(targets);
+        menu.Items.Add(miPerm);
+
+        var miUnignore = new System.Windows.Controls.MenuItem
+        {
+            Header = L.T("✅ إلغاء التجاهل (المحدد)", "✅ Unignore Selected"),
+            IsEnabled = targets.Any(t => t.IsEffectivelyIgnored)
+        };
+        miUnignore.Click += (_, _) => UnignoreDriverItems(targets);
+        menu.Items.Add(miUnignore);
+
+        menu.Items.Add(new System.Windows.Controls.Separator());
+
+        int totalIgnored = GetTotalIgnoredUpdatesCount();
+        var miManage = new System.Windows.Controls.MenuItem
+        {
+            Header = L.T($"📋 إدارة التحديثات المتجاهَلة ({totalIgnored})...", $"📋 Manage Ignored Updates ({totalIgnored})...")
+        };
+        miManage.Click += (_, _) => OpenIgnoredUpdatesDialog();
+        menu.Items.Add(miManage);
+
+        menu.PlacementTarget = btnDrvIgnoreMenu;
+        menu.IsOpen = true;
+    }
+
+    private void IgnoreDriverItemsOnce(IReadOnlyList<DriverUpdateItem> targets)
+    {
+        foreach (var d in targets)
+        {
+            d.IsSessionIgnored = true;
+            d.Selected = false;
+        }
+        _drvUpdView?.Refresh();
+        UpdateDriverStats();
+        AppendLog(L.T($"[تجاهل مؤقت] تم تجاهل {targets.Count} تعريف هذه المرة فقط.", $"[Skipped Once] Skipped {targets.Count} driver update(s) for this session."));
+    }
+
+    private void IgnoreDriverItemsPermanently(IReadOnlyList<DriverUpdateItem> targets)
+    {
+        _settings.IgnoredDrivers ??= new List<IgnoredDriverEntry>();
+        foreach (var d in targets)
+        {
+            d.IsSessionIgnored = false;
+            d.IsPermanentlyIgnored = true;
+            d.Selected = false;
+            _settings.IgnoredDrivers.RemoveAll(x => string.Equals(x.Key, d.IgnoreKey, StringComparison.OrdinalIgnoreCase));
+            _settings.IgnoredDrivers.Add(new IgnoredDriverEntry
+            {
+                Key = d.IgnoreKey,
+                Title = d.Title,
+                Version = d.Version,
+                IgnoredAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm")
+            });
+        }
+        BackupAndProfileService.SaveSettings(RuntimePaths.SettingsPath, _settings);
+        _drvUpdView?.Refresh();
+        UpdateDriverStats();
+        AppendLog(L.T($"[تجاهل دائم] تم تجاهل {targets.Count} تعريف/BIOS بشكل دائم.", $"[Ignored Permanently] Ignored {targets.Count} driver/BIOS update(s)."));
+    }
+
+    private void UnignoreDriverItems(IReadOnlyList<DriverUpdateItem> targets)
+    {
+        foreach (var d in targets)
+        {
+            d.IsSessionIgnored = false;
+            d.IsPermanentlyIgnored = false;
+            _settings.IgnoredDrivers?.RemoveAll(x => string.Equals(x.Key, d.IgnoreKey, StringComparison.OrdinalIgnoreCase));
+        }
+        BackupAndProfileService.SaveSettings(RuntimePaths.SettingsPath, _settings);
+        _drvUpdView?.Refresh();
+        UpdateDriverStats();
+        AppendLog(L.T($"[إلغاء التجاهل] تمت استعادة {targets.Count} تعريف.", $"[Unignored] Restored {targets.Count} driver update(s)."));
+    }
+
 }

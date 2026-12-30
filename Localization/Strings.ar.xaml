@@ -21,7 +21,7 @@
     <sys:String x:Key="S_NavHardware">مراقبة العتاد</sys:String>
     <sys:String x:Key="S_NavCleanup">التنظيف والجدولة</sys:String>
     <sys:String x:Key="S_NavSoftware">البرامج والتحديثات</sys:String>
-    <sys:String x:Key="S_NavProfile">النسخ والإعدادات</sys:String>
+    <sys:String x:Key="S_NavProfile">الإعدادات</sys:String>
     <sys:String x:Key="S_BtnUpdateNow">⬇️ تحديث الآن</sys:String>
     <sys:String x:Key="S_BtnUpdateDetails">✨ ما الجديد؟</sys:String>
     <sys:String x:Key="S_BtnDismissBannerTip">إخفاء تنبيه التحديث مؤقتاً</sys:String>
@@ -66,9 +66,9 @@
     <sys:String x:Key="S_BtnClearApps">⬜ إلغاء الكل</sys:String>
 
     <!-- Page 2: System Tweaks -->
-    <sys:String x:Key="S_TweaksTitle">⚙️ التحكم بالنظام وتخصيصاتك (39 تعديلاً قابلاً للعكس 100%)</sys:String>
+    <sys:String x:Key="S_TweaksTitle">⚙️ تعديلات النظام والأداء والخصوصية</sys:String>
     <sys:String x:Key="S_TweaksSubtitle">تُحدَّد الميزات الجديدة فقط تلقائياً بعد التحديث — واضغط «⭐ المستحسن (إعداداتي)» متى أردت تحديد بروفايلك المتفق عليه (34 تعديلاً) بضغطة.</sys:String>
-    <sys:String x:Key="S_BtnApplyTweaks">✅ تطبيق التعديلات المحددة</sys:String>
+    <sys:String x:Key="S_BtnApplyTweaks">تطبيق التعديلات المحددة</sys:String>
     <sys:String x:Key="S_SearchTweaksPlaceholder">ابحث في التعديلات (HDR، ASPM، AI، Winhance، الطاقة...)</sys:String>
     <sys:String x:Key="S_BtnDetectTweaks">🔄 فحص المطبّق</sys:String>
     <sys:String x:Key="S_BtnSelectRecTweaks">⭐ المستحسن (إعداداتي • 34)</sys:String>
@@ -205,7 +205,7 @@
     <sys:String x:Key="S_SoftTabSearch">🔎 البحث وتثبيت جديد</sys:String>
     <sys:String x:Key="S_SoftTabPacks">🎁 باقات ما بعد الفرمتة</sys:String>
     <sys:String x:Key="S_SoftTabSchedule">⏰ جدولة التحديثات</sys:String>
-    <sys:String x:Key="S_SoftSearchPlaceholder">ابحث باسم البرنامج أو المعرّف...</sys:String>
+    <sys:String x:Key="S_SoftSearchPlaceholder">ابحث في WinGet ومتجر Microsoft (مثل Intel Application Optimization أو Discord)...</sys:String>
     <sys:String x:Key="S_SoftFilterAll">📋 كل البرامج</sys:String>
     <sys:String x:Key="S_SoftFilterUpdates">⬆️ التحديثات المتاحة فقط</sys:String>
     <sys:String x:Key="S_SoftFilterWinGet">📦 WinGet فقط</sys:String>

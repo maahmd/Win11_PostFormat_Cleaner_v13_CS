@@ -1392,12 +1392,12 @@ Write-Output ""VALID=$valid;BAD=$bad;TOTAL=$($cats.Count)""
             ? TryFetchLenovoPcSupportApiAsync(oemProfile.LenovoMachineType, localDevices, oemProfile, log)
             : Task.FromResult(new List<DriverUpdateItem>());
 
-        // Auto-query Microsoft Update Catalog for up to 4 devices with missing/error drivers
+        // Auto-query Microsoft Update Catalog for up to 12 devices with missing/error drivers
         var brokenHwids = localDevices
             .Where(d => d.StatusCode is "MISSING" or "ERROR" && !string.IsNullOrWhiteSpace(d.HardwareId))
             .Select(d => d.HardwareId)
             .Distinct(StringComparer.OrdinalIgnoreCase)
-            .Take(4)
+            .Take(12)
             .ToList();
 
         Task<List<DriverUpdateItem>> missingCatTask = brokenHwids.Count > 0
@@ -1493,6 +1493,7 @@ Write-Output ""VALID=$valid;BAD=$bad;TOTAL=$($cats.Count)""
 
         // Include auto-found Catalog hits for broken/missing hardware
         var seenCat = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var coveredHwids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var c in missingCatItems)
         {
             if (seenCat.Add(c.CatalogUpdateId + c.Title))
@@ -1500,19 +1501,42 @@ Write-Output ""VALID=$valid;BAD=$bad;TOTAL=$($cats.Count)""
                 c.InstallStateCode = "UPDATE";
                 c.IsVerifiedNewUpdate = true;
                 newUpdates.Add(c);
+                if (!string.IsNullOrWhiteSpace(c.HardwareId))
+                    coveredHwids.Add(c.HardwareId);
             }
         }
 
+        // Surface any still-unresolved missing devices (Err 28/1/18) directly in NewUpdates
+        foreach (var dev in localDevices.Where(d => d.StatusCode is "MISSING" or "ERROR"))
+        {
+            if (!string.IsNullOrWhiteSpace(dev.HardwareId) && coveredHwids.Contains(dev.HardwareId))
+                continue;
+            newUpdates.Add(new DriverUpdateItem
+            {
+                Id = $"missing_{dev.HardwareId}_{dev.Name}",
+                Title = dev.Name,
+                DeviceClass = dev.DeviceClass,
+                Version = L.T($"بحاجة لتعريف (Err {dev.ConfigManagerErrorCode})", $"Driver Needed (Err {dev.ConfigManagerErrorCode})"),
+                HardwareId = dev.HardwareId,
+                Source = DriverSourceType.WuaOfficial,
+                IsWhql = false,
+                IsMissingDevicePlaceholder = true,
+                IsVerifiedNewUpdate = false,
+                InstallStateCode = "MISSING",
+                Selected = false
+            });
+        }
+
         newUpdates = newUpdates
-            .OrderBy(x => x.IsBiosOrFirmware ? 0 : 1)
+            .OrderBy(x => x.IsBiosOrFirmware ? 0 : (x.IsMissingDevicePlaceholder ? 1 : 2))
             .ThenByDescending(x => x.ReleaseDateSortKey)
             .ThenBy(x => x.Title, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
         progress?.Invoke(100, L.T("اكتمل الفحص الشامل لكل المصادر!", "All-source driver scan complete!"));
         log?.Invoke(L.T(
-            $"[ملخص التعريفات] تحديثات جديدة فعلياً: {newUpdates.Count} | كتالوج الشركة المصنّعة الكامل: {oemFullCatalog.Count} | الأجهزة المحلية: {localDevices.Count}.",
-            $"[Drivers Summary] Genuine new updates: {newUpdates.Count} | Full OEM catalog: {oemFullCatalog.Count} | Local devices: {localDevices.Count}."));
+            $"[ملخص التعريفات] تحديثات جديدة فعلياً: {newUpdates.Count(u => !u.IsMissingDevicePlaceholder)} | أجهزة ناقصة: {newUpdates.Count(u => u.IsMissingDevicePlaceholder)}.",
+            $"[Drivers Summary] Genuine new updates: {newUpdates.Count(u => !u.IsMissingDevicePlaceholder)} | Missing devices: {newUpdates.Count(u => u.IsMissingDevicePlaceholder)}."));
 
         return new FullDriverScanResult(localDevices, oemProfile, newUpdates, oemFullCatalog);
     }

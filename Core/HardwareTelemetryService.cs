@@ -36,6 +36,8 @@ public static class HardwareTelemetryService
     private static bool _batteryStaticChecked;
     private static double? _cachedBatteryDesignedMWh;
     private static double? _cachedBatteryFullMWh;
+    private static bool _batteryCycleQueried;
+    private static int? _cachedBatteryCycles;
 
     // Cached OEM laptop WMI fan reader availability (Lenovo Legion V3/V2/GameZone & ASUS ATK)
     private static bool _oemFanProbeDone;
@@ -1212,6 +1214,67 @@ public static class HardwareTelemetryService
             double hp = Math.Clamp((_cachedBatteryFullMWh.Value / _cachedBatteryDesignedMWh.Value) * 100.0, 0, 100);
             bat.HealthPercent = Math.Round(hp, 1);
             bat.WearPercent = Math.Round(100.0 - hp, 1);
+        }
+
+        if (!_batteryCycleQueried)
+        {
+            _batteryCycleQueried = true;
+            try
+            {
+                int cycles = 0;
+                using (var s3 = new ManagementObjectSearcher(@"root\WMI", "SELECT CycleCount FROM BatteryCycleCount"))
+                using (var c3 = s3.Get())
+                {
+                    foreach (ManagementBaseObject obj in c3)
+                    {
+                        using (obj)
+                        {
+                            if (obj["CycleCount"] != null)
+                            {
+                                int v = Convert.ToInt32(obj["CycleCount"]);
+                                if (v > cycles && v < 10000) cycles = v;
+                            }
+                        }
+                    }
+                }
+
+                if (cycles <= 0)
+                {
+                    string tmpXml = Path.Combine(Path.GetTempPath(), $"winmax_bat_{Guid.NewGuid():N}.xml");
+                    try
+                    {
+                        using var p = Process.Start(new ProcessStartInfo
+                        {
+                            FileName = "powercfg.exe",
+                            Arguments = $"/batteryreport /xml /output \"{tmpXml}\"",
+                            UseShellExecute = false,
+                            CreateNoWindow = true
+                        });
+                        p?.WaitForExit(4000);
+                        if (File.Exists(tmpXml))
+                        {
+                            string xml = File.ReadAllText(tmpXml);
+                            var m = System.Text.RegularExpressions.Regex.Match(xml, @"<CycleCount>\s*(\d+)\s*</CycleCount>", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                            if (m.Success && int.TryParse(m.Groups[1].Value, out int parsed) && parsed is > 0 and < 10000)
+                                cycles = parsed;
+                        }
+                    }
+                    finally
+                    {
+                        try { if (File.Exists(tmpXml)) File.Delete(tmpXml); } catch { }
+                    }
+                }
+
+                if (cycles > 0)
+                    _cachedBatteryCycles = cycles;
+            }
+            catch { }
+        }
+
+        if (_cachedBatteryCycles is > 0)
+        {
+            bat.CycleCount = _cachedBatteryCycles.Value;
+            bat.CycleRemainingLifePercent = Math.Clamp(Math.Round(((800.0 - _cachedBatteryCycles.Value) / 800.0) * 100.0, 0), 0, 100);
         }
     }
 
