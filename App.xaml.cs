@@ -16,7 +16,7 @@ public partial class App : Application
     private static string ResolveVersion()
     {
         var v = typeof(App).Assembly.GetName().Version;
-        return v != null ? $"{v.Major}.{v.Minor}.{Math.Max(0, v.Build)}" : "17.0.0";
+        return v != null ? $"{v.Major}.{v.Minor}.{Math.Max(0, v.Build)}" : "17.0.1";
     }
 
     public static int? ParseInitialTabFromArgs(string[] args)
@@ -30,6 +30,20 @@ public partial class App : Application
                 return 5;
         }
         return null;
+    }
+
+    private static bool _crashHandlersAttached;
+
+    private static void WriteCrashLog(Exception? ex, string source)
+    {
+        try
+        {
+            Directory.CreateDirectory(RuntimePaths.LogsDir);
+            string path = Path.Combine(RuntimePaths.LogsDir, $"Crash_{DateTime.Now:yyyyMMdd_HHmmss}.log");
+            string text = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] WinMax v{AppVersion} — {source}{Environment.NewLine}{ex}{Environment.NewLine}";
+            File.WriteAllText(path, text, Encoding.UTF8);
+        }
+        catch { }
     }
 
     private async void Application_Startup(object sender, StartupEventArgs e)
@@ -48,6 +62,26 @@ public partial class App : Application
         var initSettings = BackupAndProfileService.LoadSettings(RuntimePaths.SettingsPath);
         bool isHeadless = isSilent || isDeepClean || isScheduledClean || isScheduledUpdates || isScheduledBackup || isNotifyCheck || isRamWatcher;
         L.SetLanguage(L.ResolveInitialLanguage(initSettings.Language), updateWpfResources: !isHeadless);
+
+        if (!_crashHandlersAttached)
+        {
+            _crashHandlersAttached = true;
+            AppDomain.CurrentDomain.UnhandledException += (_, argsEx) =>
+                WriteCrashLog(argsEx.ExceptionObject as Exception, "AppDomain.UnhandledException");
+            DispatcherUnhandledException += (_, argsEx) =>
+            {
+                WriteCrashLog(argsEx.Exception, "DispatcherUnhandledException");
+                if (!isHeadless)
+                {
+                    MessageBox.Show(
+                        L.T($"حدث خطأ غير متوقع في WinMax وتم حفظ التفاصيل في مجلد السجلات:\n\n{argsEx.Exception.Message}\n\n{RuntimePaths.LogsDir}",
+                            $"An unexpected error occurred in WinMax. Details were saved to:\n\n{argsEx.Exception.Message}\n\n{RuntimePaths.LogsDir}"),
+                        "WinMax — Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                }
+                argsEx.Handled = true;
+                Shutdown(1);
+            };
+        }
 
         if (isRamWatcher)
         {

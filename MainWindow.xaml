@@ -3,7 +3,7 @@
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  xmlns:localui="clr-namespace:Win11Cleaner.UI"
-                 Title="WinMax — v17.0.0 | Mohamad Saad"
+                 Title="WinMax — v17.0.1 | Mohamad Saad"
                  Icon="Assets/app.ico"
                  Height="780" Width="1180" MinHeight="520" MinWidth="820"
                  WindowStartupLocation="CenterScreen"
@@ -345,7 +345,7 @@
 
         <!-- Native Windows 11 Mica TitleBar with Custom App Shield Icon -->
         <ui:TitleBar x:Name="mainTitleBar" Grid.Row="0"
-                     Title="WinMax — v17.0.0 | Mohamad Saad"
+                     Title="WinMax — v17.0.1 | Mohamad Saad"
                      ShowMinimize="True" ShowMaximize="True" ShowClose="True"
                      Height="38">
             <ui:TitleBar.Icon>
@@ -375,7 +375,7 @@
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="{DynamicResource S_BrandTitle}" FontSize="16.5" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}"/>
                                 <Border Background="{DynamicResource BadgeBg}" CornerRadius="5" Padding="6,2" Margin="0,3,0,0" HorizontalAlignment="Left">
-                                    <TextBlock x:Name="txtSidebarVer" Text="v17.0.0" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BadgeFg}"/>
+                                    <TextBlock x:Name="txtSidebarVer" Text="v17.0.1" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BadgeFg}"/>
                                 </Border>
                             </StackPanel>
                         </StackPanel>
@@ -1462,7 +1462,7 @@
                                             <ui:Button x:Name="btnSoftUpdateSel" Icon="{ui:SymbolIcon ArrowDownload20}" Content="{DynamicResource S_BtnSoftUpdateSel}" Appearance="Primary" Margin="0,0,7,2" Click="BtnSoftUpdateSelected_Click"/>
                                             <ui:Button x:Name="btnSoftUpdateAll" Icon="{ui:SymbolIcon Rocket24}" Content="{DynamicResource S_BtnSoftUpdateAll}" Appearance="Success" Margin="0,0,7,2" Click="BtnSoftUpdateAll_Click"/>
                                             <ui:Button x:Name="btnSoftDeepUninstall" Icon="{ui:SymbolIcon Broom24}" Content="{DynamicResource S_BtnSoftDeepUninstall}" Appearance="Danger" Margin="0,0,7,2" Click="BtnSoftDeepUninstall_Click"/>
-                                            <ui:Button x:Name="btnSoftIgnoreMenu" Icon="{ui:SymbolIcon Prohibit20}" Content="تجاهل ▾" Appearance="Secondary" Margin="0,0,7,2" Click="BtnSoftIgnoreMenu_Click"/>
+                                            <ui:Button x:Name="btnSoftIgnoreMenu" Icon="{ui:SymbolIcon EyeOff20}" Content="تجاهل ▾" Appearance="Secondary" Margin="0,0,7,2" Click="BtnSoftIgnoreMenu_Click"/>
                                             <ui:Button x:Name="btnSoftMoreTools" Icon="{ui:SymbolIcon WrenchScrewdriver24}" Content="{DynamicResource S_BtnSoftMoreTools}" Appearance="Secondary" Margin="0,0,0,2" Click="BtnSoftMoreTools_Click"/>
                                         </WrapPanel>
                                     </StackPanel>
@@ -1913,7 +1913,7 @@
                                         </Grid>
                                         <WrapPanel Orientation="Horizontal">
                                             <ui:Button x:Name="btnDrvInstallSelected" Icon="{ui:SymbolIcon ArrowDownload20}" Content="{DynamicResource S_BtnDrvInstallSel}" Appearance="Success" Margin="0,0,7,2" Click="BtnDrvInstallSelected_Click"/>
-                                            <ui:Button x:Name="btnDrvIgnoreMenu" Icon="{ui:SymbolIcon Prohibit20}" Content="تجاهل ▾" Appearance="Secondary" Margin="0,0,7,2" Click="BtnDrvIgnoreMenu_Click"/>
+                                            <ui:Button x:Name="btnDrvIgnoreMenu" Icon="{ui:SymbolIcon EyeOff20}" Content="تجاهل ▾" Appearance="Secondary" Margin="0,0,7,2" Click="BtnDrvIgnoreMenu_Click"/>
                                             <ui:Button x:Name="btnDrvSelectAll" Content="{DynamicResource S_BtnSelectAllTweaks}" Appearance="Secondary" Margin="0,0,7,2" Click="BtnDrvSelectAll_Click"/>
                                             <ui:Button x:Name="btnDrvClearAll" Content="{DynamicResource S_BtnClearAllTweaks}" Appearance="Secondary" Margin="0,0,7,2" Click="BtnDrvClearAll_Click"/>
                                             <ui:Button x:Name="btnDrvOpenDevMgmtTop" Icon="{ui:SymbolIcon WrenchScrewdriver24}" Content="{DynamicResource S_BtnDrvOpenDevMgmt}" Appearance="Secondary" Margin="0,0,0,2" Click="BtnOpenDeviceManager_Click"/>

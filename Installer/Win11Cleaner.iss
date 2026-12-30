@@ -3,7 +3,7 @@
 ; Builds: WinMax_Setup_v{#AppVersion}.exe (Seamless in-place upgrade preserving ProgramData & AppId)
 
 #ifndef AppVersion
-  #define AppVersion "17.0.0"
+  #define AppVersion "17.0.1"
 #endif
 #ifndef PublishDir
   #define PublishDir "..\publish_out"
